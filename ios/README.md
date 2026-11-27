@@ -63,7 +63,7 @@ ios/
     Models/                port of packages/core/src/types.ts (Foundation only)
     Core/                  port of the rest of packages/core + web/src/lib pure helpers (Foundation only)
     Session/               API client, Keychain session, App Group snapshot
-    Theme/                 design tokens (port of web/src/app/globals.css)
+    Theme/                 design tokens (port of packages/ui/src/styles/tokens.css)
   ObeliskWidget/           widgets (read the App Group snapshot)
   ObeliskShare/            share extension (creates a task through the API)
   CoreTests/               tests for Shared/Models + Shared/Core, run with plain swiftc
@@ -123,7 +123,7 @@ local notifications.
 
 ## Design rules
 
-The web's house rules (top of `web/src/app/globals.css`) apply unchanged to content:
+The web's house rules (top of `packages/ui/src/styles/tokens.css`) apply unchanged to content:
 
 - Pure bases: `#ffffff` light, `#000000` dark, everywhere content lives. Separate surfaces with
   hairlines (`Ob.border`) and faint alpha fills (`Ob.surface2`, `Ob.tint`), never grey backgrounds.

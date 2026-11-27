@@ -20,8 +20,9 @@
 ```
 obelisk/
 ├─ packages/core   공용 TypeScript: 타입, zod 스키마, 지연 예측 엔진, 자연어 파서, 뷰 필터
+├─ packages/ui     Noon(noon-ui) 디자인 시스템: 토큰, 기본·작업 화면 컴포넌트, Storybook
 ├─ backend         NestJS 12 on Bun — REST API, MCP 서버(/mcp), OAuth 2.1 인가 서버, Jev 연동, Postgres(Drizzle)
-├─ web             Next.js 16 on Bun — CSS Modules만 사용 (외부 CSS 라이브러리 없음)
+├─ web             Next.js 16 on Bun — noon-ui + CSS Modules (외부 CSS 라이브러리 없음)
 ├─ skills/obelisk  Agent Skill (SKILL.md + references + REST 헬퍼 스크립트)
 └─ docker-compose.yml
 ```
@@ -224,6 +225,28 @@ Obelisk는 직접 띄워 쓰는 프로젝트라서 서버마다 **운영자**가
 **백업 상태**: `docker-compose.yml`이 `obelisk-backups` 볼륨을 backend에 **읽기 전용**으로 연결해서 마지막 백업 시각·크기·개수를 보여 주고, 하루가 넘도록 새 백업이 없으면 경고합니다. 백업 파일을 내려받는 기능은 없습니다.
 
 **공지**: 배너는 모든 사용자 화면 맨 위에 한 줄로 보이고(300자), 닫으면 그 브라우저에서는 내용이 바뀔 때까지 다시 보이지 않습니다. 전체 메일은 정지되지 않고 가입이 끝난 계정(또는 메일을 확인한 계정만)에 한 통씩 1.5초 간격으로 보내고, 진행 상황을 보여 주며 멈출 수 있습니다. 메일함 SMTP는 하루 보내기 한도가 있으니(Gmail 약 500통) 사용자가 많으면 나눠 보내세요.
+
+## 디자인 시스템 (Noon)
+
+화면의 토큰과 컴포넌트는 Obelisk의 디자인 시스템 Noon(패키지 이름 `noon-ui`)에 있습니다. 원본은 비공개 레포 [luvxxxu/noon](https://github.com/luvxxxu/noon)이고, 이 레포의 `packages/ui`에는 같은 내용이 git subtree로 들어 있어서 Obelisk는 지금처럼 토큰 없이 빌드됩니다. 웹 앱은 이 패키지를 소스 그대로 가져다 쓰고, 화면별 스타일만 각자의 CSS Module에 둡니다. 공개 npm에는 올리지 않습니다.
+
+Noon에서 바뀐 것을 가져오기:
+
+```bash
+bun run noon:pull
+```
+
+Obelisk에서 `packages/ui`를 고쳤다면 Noon으로 보내기:
+
+```bash
+bun run noon:push
+```
+
+```bash
+bun run storybook
+```
+
+http://localhost:6006 에서 토큰, 하우스 룰, 모든 컴포넌트를 라이트/다크로 볼 수 있습니다. 자세한 사용법과 규칙은 [packages/ui/README.md](packages/ui/README.md)와 [CONTRIBUTING.md](packages/ui/CONTRIBUTING.md)에 있습니다.
 
 ## 로컬 개발
 
