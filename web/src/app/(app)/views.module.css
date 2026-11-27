@@ -1,5 +1,5 @@
 /* Shared styles for the list pages (오늘 · 인박스 · 예정 · 전체 작업 · 완료 기록 · 프로젝트).
-   Tokens only; shared primitives come from components/ui.module.css. */
+   Tokens only; shared primitives come from noon-ui. */
 
 /* ───────── 오늘: header progress (a quiet pill of plain text) */
 

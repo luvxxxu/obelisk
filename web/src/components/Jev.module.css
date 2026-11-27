@@ -2,71 +2,7 @@
    Its mark is the plain `scale` icon in muted ink; suggestions sit in --tint wells and hairline lists.
    Colour appears only where it means something (warn = over capacity, priority ink on the flag). */
 
-.mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-2);
-  flex-shrink: 0;
-}
-
-/* ───────── priority pill + confidence */
-
-/* priority: plain text + a small flag in the priority's ink */
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 20px;
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-  white-space: nowrap;
-}
-
-.pill[data-strong] {
-  color: var(--text);
-  font-weight: 500;
-}
-
-.pillFlag {
-  flex-shrink: 0;
-  color: var(--tone);
-}
-
-.conf {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--fs-xs);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-3);
-  min-width: 64px;
-  justify-content: flex-end;
-}
-
-.confTrack {
-  position: relative;
-  width: 28px;
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--surface-3);
-  overflow: hidden;
-}
-
-.confBar {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: var(--radius-full);
-  background: var(--text-3);
-}
-
-.conf[data-sure] {
-  color: var(--text-2);
-}
-
-.conf[data-sure] .confBar {
-  background: var(--text);
-}
+/* Jev mark, priority pill and confidence live in noon-ui (domain/Signals). */
 
 /* ───────── dialog layout */
 

@@ -1,4 +1,4 @@
-/* Time tracking: estimate field, timer, entries, the running pill, on-time odds. */
+/* Time tracking: estimate field, timer, entries, the running pill. (On-time odds: noon-ui OddsBadge.) */
 
 .trigger {
   display: inline-flex;
@@ -424,40 +424,5 @@
   margin-top: 12px;
   font-size: var(--fs-xs);
   line-height: 1.5;
-  color: var(--text-3);
-}
-
-/* ───────── odds */
-
-.odds {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: var(--radius-full);
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  cursor: default;
-}
-
-.odds[data-tone='ok'] {
-  background: var(--ok-soft);
-  color: var(--ok-text);
-}
-
-.odds[data-tone='warn'] {
-  background: var(--warn-soft);
-  color: var(--warn-text);
-}
-
-.odds[data-tone='danger'] {
-  background: var(--danger-soft);
-  color: var(--danger-text);
-}
-
-.odds[data-tone='muted'] {
-  background: var(--surface-2);
   color: var(--text-3);
 }

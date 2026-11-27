@@ -1,33 +1,5 @@
-/* Context menu (right-click a task). The panel and rows are ui.popover / ui.menuItem; this adds only
-   what a menu opened at a point, with submenus, needs. */
-
-.menu {
-  /* a context menu never scrolls unless the window is tiny; long submenus (projects) still do */
-  max-height: calc(100vh - 16px);
-  outline: none;
-}
-
-.menu:focus-visible {
-  outline: none;
-}
-
-/* the keyboard's item or a submenu's owner, in the danger tone (ui only tints it on hover/focus) */
-.menu [data-tone='danger'][data-active='true'] {
-  background: var(--danger-soft);
-}
-
-.label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.menu .caret {
-  margin-right: -4px;
-  color: var(--text-3);
-}
+/* Task context menu (right-click a task). The menu itself is noon-ui's ContextMenu; this file only
+   styles what the task menu puts in its rows: the impact badge, project swatches and priority rings. */
 
 .effect {
   flex-shrink: 0;

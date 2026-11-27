@@ -241,6 +241,11 @@
   scroll-margin-top: calc(var(--header-h) + 16px);
 }
 
+.dayRows {
+  display: flex;
+  flex-direction: column;
+}
+
 .day + .day {
   margin-top: 12px;
 }
