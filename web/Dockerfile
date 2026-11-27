@@ -4,11 +4,13 @@ WORKDIR /app
 
 COPY package.json bun.lock ./
 COPY packages/core/package.json packages/core/
+COPY packages/ui/package.json packages/ui/
 COPY backend/package.json backend/
 COPY web/package.json web/
 RUN bun install --frozen-lockfile --filter '@obelisk/web'
 
 COPY packages/core packages/core
+COPY packages/ui packages/ui
 COPY web web
 
 # Where the web container reaches the API inside the compose network.

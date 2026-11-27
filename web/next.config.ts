@@ -32,7 +32,7 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: root,
   turbopack: { root },
-  transpilePackages: ['@obelisk/core'],
+  transpilePackages: ['@obelisk/core', 'noon-ui'],
   poweredByHeader: false,
   // `next dev` blocks dev assets for other origins; allow quick tunnels (cloudflared) so the
   // OAuth consent page works when Claude/ChatGPT connect to a local server. No effect in production.

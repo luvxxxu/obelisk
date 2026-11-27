@@ -11,6 +11,11 @@
     "dev:db": "docker compose -f docker-compose.dev.yml up -d",
     "test": "bun test packages backend",
     "typecheck": "bun run --filter '*' typecheck",
-    "build": "bun run --filter '@obelisk/web' build"
+    "build": "bun run --filter '@obelisk/web' build",
+    "storybook": "bun run --cwd packages/ui storybook",
+    "build:ui": "bun run --cwd packages/ui build",
+    "build-storybook": "bun run --cwd packages/ui build-storybook",
+    "noon:pull": "git subtree pull --prefix=packages/ui https://github.com/luvxxxu/noon.git main --squash -m \"Pull Noon from luvxxxu/noon\"",
+    "noon:push": "git subtree push --prefix=packages/ui https://github.com/luvxxxu/noon.git main"
   }
 }
