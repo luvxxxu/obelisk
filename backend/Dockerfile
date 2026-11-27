@@ -11,9 +11,12 @@ RUN OBELISK_COMMIT="${OBELISK_COMMIT}" bun backend/scripts/build-info.ts /src > 
 FROM oven/bun:1.3-alpine
 WORKDIR /app
 
-# Install only what the backend needs (workspace-aware, production deps).
+# Install only what the backend needs (workspace-aware, production deps). Every workspace's
+# package.json has to be here, even ones the backend doesn't use (web depends on noon-ui in
+# packages/ui), or bun can't resolve the workspace.
 COPY package.json bun.lock ./
 COPY packages/core/package.json packages/core/
+COPY packages/ui/package.json packages/ui/
 COPY backend/package.json backend/
 COPY web/package.json web/
 RUN bun install --frozen-lockfile --production --filter '@obelisk/backend'
