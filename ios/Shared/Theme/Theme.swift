@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /*
- Obelisk design tokens for iOS: a 1:1 port of web/src/app/globals.css.
+ Obelisk design tokens for iOS: a 1:1 port of packages/ui/src/styles/tokens.css (noon-ui).
 
  Light base #ffffff, dark base #000000, everywhere content lives (pages, sidebar, cards, sheets' content).
  Surfaces are separated by hairlines and faint alpha fills, never by grey bases.

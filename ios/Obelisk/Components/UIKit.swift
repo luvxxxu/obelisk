@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Obelisk's small component vocabulary (the web's primitives.tsx / ui.module.css on iOS).
+// Obelisk's small component vocabulary (noon-ui's base components, packages/ui, on iOS).
 // House rules: pure bases, hairlines not grey fills, no shadows on resting things, colour only for meaning,
 // pills for buttons, radius 10 rows / 16 cards / 20 sheets, calm motion. Glass only on floating chrome.
 
@@ -437,7 +437,7 @@ struct LoadingView: View {
 
 // MARK: - Toggles
 
-/// The web's switch (ui.module.css `.switch`): monochrome track when on (black on light, white on dark)
+/// The web's switch (noon-ui `Switch`): monochrome track when on (black on light, white on dark)
 /// with a contrasting knob, hairline-strong track when off. The system switch tinted with the app's
 /// monochrome primary would put a white knob on a white track in dark mode.
 /// Applied once at the root, so every Toggle in the app (sheets included) picks it up.
