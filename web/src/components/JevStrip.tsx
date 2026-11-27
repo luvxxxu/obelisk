@@ -6,9 +6,8 @@ import { cx } from '@/lib/format';
 import { refreshPriorities, useJev, usePriorities } from '@/lib/jev';
 import { selectTask, useApp } from '@/lib/store';
 import { setUi } from '@/lib/ui-state';
-import { Icon } from './Icon';
 import { JevMark } from './JevDialogs';
-import { Skeleton, tip, ui } from './primitives';
+import { Button, Icon, IconButton, Skeleton, tip } from 'noon-ui';
 import s from './Jev.module.css';
 
 const DISMISS_KEY = 'obelisk:jev-invite-dismissed';
@@ -40,14 +39,16 @@ export function JevStrip({ todayCount, onDismiss }: { todayCount: number; /** On
         <p className={s.inviteText}>
           <strong>Jev 키를 다시 입력해 주세요.</strong> 저장된 키{jev.hint ? `(…${jev.hint})` : ''}를 이 서버의 암호화 키로 열 수 없어요.
         </p>
-        <Link href="/settings/jev" className={cx(ui.btn, ui.outline, ui.sm)}>
-          키 다시 입력
-          <Icon name="arrowRight" size={13} />
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/settings/jev">
+            키 다시 입력
+            <Icon name="arrowRight" size={13} />
+          </Link>
+        </Button>
         {onDismiss && (
-          <button type="button" className={ui.iconBtn} aria-label="홈에서 숨기기" {...tip('홈에서 숨기기', { side: 'top' })} onClick={onDismiss}>
+          <IconButton aria-label="홈에서 숨기기" {...tip('홈에서 숨기기', { side: 'top' })} onClick={onDismiss}>
             <Icon name="x" size={14} />
-          </button>
+          </IconButton>
         )}
       </div>
     );
@@ -61,13 +62,13 @@ export function JevStrip({ todayCount, onDismiss }: { todayCount: number; /** On
         <p className={s.inviteText}>
           <strong>Jev</strong>를 연결하면 우선순위를 정해 주고, 일이 몰리는 날엔 미뤄도 되는 일을 골라 드려요.
         </p>
-        <Link href="/settings/jev" className={cx(ui.btn, ui.outline, ui.sm)}>
-          연결하기
-          <Icon name="arrowRight" size={13} />
-        </Link>
-        <button
-          type="button"
-          className={ui.iconBtn}
+        <Button asChild variant="outline" size="sm">
+          <Link href="/settings/jev">
+            연결하기
+            <Icon name="arrowRight" size={13} />
+          </Link>
+        </Button>
+        <IconButton
           aria-label={onDismiss ? '홈에서 숨기기' : '다시 보지 않기'}
           {...tip(onDismiss ? '홈에서 숨기기' : '다시 보지 않기', { side: 'top' })}
           onClick={() => {
@@ -79,7 +80,7 @@ export function JevStrip({ todayCount, onDismiss }: { todayCount: number; /** On
           }}
         >
           <Icon name="x" size={14} />
-        </button>
+        </IconButton>
       </div>
     );
   }
@@ -118,20 +119,20 @@ export function JevStrip({ todayCount, onDismiss }: { todayCount: number; /** On
         )}
       </div>
       <div className={s.stripActions}>
-        <button type="button" className={cx(ui.btn, ui.ghost, ui.sm)} onClick={() => setUi({ jev: { kind: 'priority' } })}>
+        <Button variant="ghost" size="sm" onClick={() => setUi({ jev: { kind: 'priority' } })}>
           <Icon name="flag" size={14} />
           우선순위 정리
           {changes > 0 && <span className={s.count}>{changes}</span>}
-        </button>
-        <button
-          type="button"
-          className={cx(ui.btn, busy ? ui.outline : ui.ghost, ui.sm)}
+        </Button>
+        <Button
+          variant={busy ? 'outline' : 'ghost'}
+          size="sm"
           onClick={() => setUi({ jev: { kind: 'postpone', scope: 'today' } })}
           {...tip(busy ? `오늘 할 일이 ${todayCount}개예요` : null, { side: 'top' })}
         >
           <Icon name="postpone" size={14} />
           미룰 작업 고르기
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -3,12 +3,9 @@
 import { diffDays, formatRelativeKo, formatShortKo, todayIn, TRASH_DAYS, type Project, type TrashItem } from '@obelisk/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BarButton, Dock, PickBar } from '@/components/BulkBar';
-import { Icon } from '@/components/Icon';
-import { buttonClass, ConfirmModal, tip, ui } from '@/components/primitives';
+import { Button, ConfirmModal, dissolve, Icon, IconButton, TaskRow, TaskRowMetaItem, tip } from 'noon-ui';
 import { ContextMenu, type MenuEntry } from '@/components/TaskMenu';
-import r from '@/components/TaskRow.module.css';
 import { EmptyState, Page, ViewHeader } from '@/components/View';
-import { cx } from '@/lib/format';
 import { clearPicks, getPicked, pickRange, setPicked, unpick, usePicked, visibleRowIds } from '@/lib/selection';
 import { emptyTrash, listTrash, purgeTrash, restoreTasks, useApp } from '@/lib/store';
 import { toast } from '@/lib/toast';
@@ -110,14 +107,21 @@ export default function TrashPage() {
     if (ok.length) setConfirm({ kind: 'purge', ids: ok });
   };
 
+  /** The rows on screen for these tasks (to turn into dust once they are gone for good). */
+  const rowsOf = (ids: string[]) =>
+    ids.map((id) => document.querySelector(`[data-task-row="${CSS.escape(id)}"]`)).filter((el): el is Element => el !== null);
+
   const purge = async (ids: string[]) => {
     if ((await purgeTrash(ids)) === null) return;
+    // Deleted on the server: the rows break into dust and their space closes, then they leave the list.
+    await dissolve(rowsOf(ids));
     drop(ids);
     void reload();
   };
 
   const empty = async () => {
     if ((await emptyTrash()) === null) return;
+    await dissolve([...document.querySelectorAll('[data-task-row]')]);
     clearPicks();
     void reload();
   };
@@ -211,10 +215,10 @@ export default function TrashPage() {
         description={`지운 작업은 ${TRASH_DAYS}일 동안 여기 있다가 자동으로 영구 삭제돼요.`}
         actions={
           restorable > 0 && (
-            <button type="button" className={buttonClass({ variant: 'outline', size: 'sm' })} onClick={() => setConfirm({ kind: 'empty' })}>
+            <Button variant="outline" size="sm" onClick={() => setConfirm({ kind: 'empty' })}>
               <Icon name="trash" size={15} />
               휴지통 비우기
-            </button>
+            </Button>
           )
         }
       />
@@ -326,79 +330,74 @@ function TrashRow({
   const left = diffDays(purgeDay, todayIn(tz));
   const status = task.status === 'done' ? 'checkCircle' : task.status === 'canceled' ? 'xCircle' : 'circle';
   return (
-    <div
-      className={cx(r.row, task.status === 'done' && r.done, task.status === 'canceled' && r.canceled, picked && r.picked)}
-      data-task-row={task.id}
-      aria-selected={picked || undefined}
-      tabIndex={0}
+    <TaskRow
+      id={task.id}
+      title={task.title}
+      status={task.status}
+      picked={picked}
+      leading={
+        <span className={t.mark} aria-hidden="true">
+          <Icon name={status} size={18} />
+        </span>
+      }
+      metaStart={
+        <>
+          {!item.canRestore && (
+            <TaskRowMetaItem {...tip('되살리거나 지울 권한이 없어요', { side: 'top' })}>
+              <Icon name="eye" size={13} /> 보기 전용
+            </TaskRowMetaItem>
+          )}
+          {org && item.deletedByName && (
+            <TaskRowMetaItem {...tip(`${item.deletedByName}님이 휴지통으로 옮겼어요`, { side: 'top' })}>
+              <Icon name="user" size={13} /> {item.deletedByName}
+            </TaskRowMetaItem>
+          )}
+          <TaskRowMetaItem tone={left <= 3 ? 'warn' : undefined} {...tip(`${formatShortKo(purgeDay)}에 영구 삭제돼요`, { side: 'top' })}>
+            {left <= 0 ? '오늘 영구 삭제' : `${left}일 후 영구 삭제`}
+          </TaskRowMetaItem>
+        </>
+      }
+      project={project ? { name: project.name, color: project.color } : null}
+      metaEnd={
+        !project && (
+          <TaskRowMetaItem {...tip(task.projectId ? '프로젝트가 없어져 인박스로 돌아가요' : null, { side: 'top' })}>
+            <Icon name="inbox" size={13} /> 인박스
+          </TaskRowMetaItem>
+        )
+      }
+      actionsClassName={t.actions}
+      actions={
+        <>
+          <Button
+            variant="ghost"
+            size="xs"
+            disabled={!item.canRestore}
+            onClick={(e) => {
+              e.stopPropagation();
+              onRestore(task.id);
+            }}
+            {...tip(item.canRestore && '되살리기', { side: 'top', kbd: '↵' })}
+          >
+            <Icon name="undo" size={14} />
+            되살리기
+          </Button>
+          <IconButton
+            aria-label="영구 삭제"
+            disabled={!item.canRestore}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPurge(task.id);
+            }}
+            {...tip(item.canRestore && '영구 삭제', { side: 'top', kbd: isApple() ? '⌫' : 'Del' })}
+          >
+            <Icon name="trash" size={15} />
+          </IconButton>
+        </>
+      }
       // Shift would otherwise extend a text selection across the rows.
       onMouseDown={(e) => e.shiftKey && e.preventDefault()}
       onClick={(e) => onClick(e, task.id)}
       onContextMenu={(e) => onMenu(e, task.id)}
-    >
-      <span className={t.mark} aria-hidden="true">
-        <Icon name={status} size={18} />
-      </span>
-      <div className={r.main}>
-        <div className={r.content}>
-          <div className={r.titleLine}>
-            <span className={r.title}>{task.title}</span>
-          </div>
-          <div className={r.meta}>
-            {!item.canRestore && (
-              <span className={r.item} {...tip('되살리거나 지울 권한이 없어요', { side: 'top' })}>
-                <Icon name="eye" size={13} /> 보기 전용
-              </span>
-            )}
-            {org && item.deletedByName && (
-              <span className={r.item} {...tip(`${item.deletedByName}님이 휴지통으로 옮겼어요`, { side: 'top' })}>
-                <Icon name="user" size={13} /> {item.deletedByName}
-              </span>
-            )}
-            <span className={r.item} data-tone={left <= 3 ? 'warn' : undefined} {...tip(`${formatShortKo(purgeDay)}에 영구 삭제돼요`, { side: 'top' })}>
-              {left <= 0 ? '오늘 영구 삭제' : `${left}일 후 영구 삭제`}
-            </span>
-            {project ? (
-              <span className={cx(r.item, r.project)}>
-                <span className={r.swatch} style={{ background: `var(--c-${project.color})` }} aria-hidden="true" />
-                <span className={r.projectName}>{project.name}</span>
-              </span>
-            ) : (
-              <span className={r.item} {...tip(task.projectId ? '프로젝트가 없어져 인박스로 돌아가요' : null, { side: 'top' })}>
-                <Icon name="inbox" size={13} /> 인박스
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className={cx(r.actions, t.actions)}>
-        <button
-          type="button"
-          className={buttonClass({ variant: 'ghost', size: 'xs' })}
-          disabled={!item.canRestore}
-          onClick={(e) => {
-            e.stopPropagation();
-            onRestore(task.id);
-          }}
-          {...tip(item.canRestore && '되살리기', { side: 'top', kbd: '↵' })}
-        >
-          <Icon name="undo" size={14} />
-          되살리기
-        </button>
-        <button
-          type="button"
-          className={ui.iconBtn}
-          aria-label="영구 삭제"
-          disabled={!item.canRestore}
-          onClick={(e) => {
-            e.stopPropagation();
-            onPurge(task.id);
-          }}
-          {...tip(item.canRestore && '영구 삭제', { side: 'top', kbd: isApple() ? '⌫' : 'Del' })}
-        >
-          <Icon name="trash" size={15} />
-        </button>
-      </div>
-    </div>
+    />
   );
 }

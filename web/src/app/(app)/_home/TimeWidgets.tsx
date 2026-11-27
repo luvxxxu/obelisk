@@ -2,7 +2,7 @@
 
 import { formatDurationKo, formatRelativeKo, formatTimeRangeKo, percentKo, toMinutes } from '@obelisk/core';
 import { useRouter } from 'next/navigation';
-import { Spinner } from '@/components/primitives';
+import { Spinner } from 'noon-ui';
 import { setPref } from '@/lib/hooks';
 import { selectTask, useApp } from '@/lib/store';
 import { useDay, useOdds } from '@/lib/timeplan';

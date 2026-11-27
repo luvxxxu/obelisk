@@ -4,10 +4,9 @@ import { compareTasks, formatRelativeKo, PROJECT_COLORS, type ImpactReport, type
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Icon } from '@/components/Icon';
 import { ImpactView } from '@/components/ImpactView';
 import { MoveProjectDialog } from '@/components/MoveProjectDialog';
-import { buttonClass, ConfirmModal, isEnter, Popover, Progress, tip, ui, useDisclosure } from '@/components/primitives';
+import { Button, ConfirmModal, Icon, isEnter, MenuItem, MenuLabel, MenuSeparator, Popover, Progress, Segment, SegmentedControl, tip, useDisclosure } from 'noon-ui';
 import { QuickAdd } from '@/components/QuickAdd';
 import { ShareDialog } from '@/components/ShareDialog';
 import { Timeline } from '@/components/Timeline';
@@ -85,10 +84,12 @@ export default function ProjectPage() {
           title="프로젝트를 찾을 수 없어요"
           body="삭제되었거나 보관된 프로젝트일 수 있어요."
           action={
-            <Link href="/all" className={buttonClass({ variant: 'outline', size: 'sm' })}>
-              <Icon name="layers" size={15} />
-              전체 작업 보기
-            </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/all">
+                <Icon name="layers" size={15} />
+                전체 작업 보기
+              </Link>
+            </Button>
           }
         />
       </Page>
@@ -129,28 +130,31 @@ export default function ProjectPage() {
         actions={
           <>
             {org && (
-              <button
-                className={buttonClass({ variant: 'ghost', size: 'sm' })}
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={share.toggle}
                 aria-haspopup="dialog"
                 {...tip(manage ? '누가 보고 쓸 수 있는지 정하기' : '누가 접근할 수 있는지 보기', { side: 'bottom' })}
               >
                 <Icon name="share" size={15} />
                 공유
-              </button>
+              </Button>
             )}
-            <div className={ui.segmented} data-size="sm" role="group" aria-label="보기 방식">
-              <button className={ui.segment} aria-pressed={mode === 'list'} onClick={() => setMode('list')}>
+            <SegmentedControl size="sm" role="group" aria-label="보기 방식">
+              <Segment aria-pressed={mode === 'list'} onClick={() => setMode('list')}>
                 <Icon name="list" size={14} /> 리스트
-              </button>
-              <button className={ui.segment} aria-pressed={mode === 'timeline'} onClick={() => setMode('timeline')}>
+              </Segment>
+              <Segment aria-pressed={mode === 'timeline'} onClick={() => setMode('timeline')}>
                 <Icon name="timeline" size={14} /> 타임라인
-              </button>
-            </div>
+              </Segment>
+            </SegmentedControl>
             {manage && (
-              <button
+              <Button
                 ref={menuRef}
-                className={buttonClass({ variant: 'ghost', size: 'sm', icon: true })}
+                variant="ghost"
+                size="sm"
+                icon
                 onClick={menu.toggle}
                 aria-label="프로젝트 메뉴"
                 aria-haspopup="dialog"
@@ -158,10 +162,10 @@ export default function ProjectPage() {
                 {...tip('색상 · 옮기기 · 보관 · 삭제', { side: 'bottom' })}
               >
                 <Icon name="more" size={18} />
-              </button>
+              </Button>
             )}
             <Popover anchor={menuRef} open={menu.open} onClose={menu.close} align="end" width={224}>
-              <div className={ui.menuTitle}>색상</div>
+              <MenuLabel>색상</MenuLabel>
               <div className={s.colorGrid}>
                 {PROJECT_COLORS.map((c) => (
                   <button
@@ -176,14 +180,13 @@ export default function ProjectPage() {
                   </button>
                 ))}
               </div>
-              <div className={ui.menuSep} />
+              <MenuSeparator />
               {workspaces.length > 1 && (
-                <button className={ui.menuItem} onClick={() => (menu.close(), move.setOpen(true))}>
+                <MenuItem onClick={() => (menu.close(), move.setOpen(true))}>
                   <Icon name="arrowUpRight" size={15} /> 다른 공간으로 옮기기…
-                </button>
+                </MenuItem>
               )}
-              <button
-                className={ui.menuItem}
+              <MenuItem
                 onClick={async () => {
                   menu.close();
                   await updateProject(project.id, { archived: true });
@@ -191,10 +194,10 @@ export default function ProjectPage() {
                 }}
               >
                 <Icon name="archive" size={15} /> 보관
-              </button>
-              <button className={ui.menuItem} data-tone="danger" onClick={() => (menu.close(), del.setOpen(true))}>
+              </MenuItem>
+              <MenuItem tone="danger" onClick={() => (menu.close(), del.setOpen(true))}>
                 <Icon name="trash" size={15} /> 삭제…
-              </button>
+              </MenuItem>
             </Popover>
           </>
         }
@@ -273,11 +276,11 @@ export default function ProjectPage() {
               title="진행 중인 작업이 없어요"
               body="작업을 추가하고, 상세 패널에서 ‘먼저 끝나야 하는 작업’을 연결하면 지연 예측이 시작돼요."
               action={
-                <button type="button" className={buttonClass({ variant: 'outline', size: 'sm' })} onClick={() => setUi({ quickAdd: true })}>
+                <Button variant="outline" size="sm" onClick={() => setUi({ quickAdd: true })}>
                   <Icon name="plus" size={15} />
                   새 작업
                   <kbd>N</kbd>
-                </button>
+                </Button>
               }
             />
           )}

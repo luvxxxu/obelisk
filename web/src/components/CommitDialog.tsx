@@ -12,13 +12,11 @@ import {
   type ISODate,
 } from '@obelisk/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { cx } from '@/lib/format';
 import { requestDateChange } from '@/lib/reschedule';
 import { canWriteProject, createTask, selectTask, useApp } from '@/lib/store';
 import { checkCommit } from '@/lib/timeplan';
 import { setUi, useUi, type CommitDialogState } from '@/lib/ui-state';
-import { Icon } from './Icon';
-import { Button, Modal, Spinner, ui } from './primitives';
+import { Button, Icon, Input, Modal, Select, Spinner } from 'noon-ui';
 import s from './CommitDialog.module.css';
 
 /**
@@ -118,22 +116,22 @@ function CommitDialogInner({ init }: { init: CommitDialogState }) {
       <div className={s.body}>
         {!task && (
           <div className={s.inputs}>
-            <input
-              className={cx(ui.input, s.titleInput)}
+            <Input
+              className={s.titleInput}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="무엇을 약속하나요? (예: 견적서 보내기)"
               aria-label="할 일"
               autoFocus
             />
-            <select className={cx(ui.input, s.project)} value={projectId ?? ''} onChange={(e) => setProjectId(e.target.value || null)} aria-label="프로젝트">
+            <Select className={s.project} value={projectId ?? ''} onChange={(e) => setProjectId(e.target.value || null)} aria-label="프로젝트">
               <option value="">인박스</option>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
         <div className={s.estimates} role="group" aria-label="예상 시간">

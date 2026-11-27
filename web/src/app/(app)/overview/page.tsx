@@ -3,14 +3,10 @@
 import { formatRelativeKo, OVERVIEW_DAYS, OVERVIEW_FIXED_DAYS, overviewSections, weekday, type ISODate, type WorkspaceSummary } from '@obelisk/core';
 import { useClock } from '@/lib/clock';
 import { memo, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { Icon } from '@/components/Icon';
-import { Spinner, tip, ui } from '@/components/primitives';
-import { Checkbox } from '@/components/TaskRow';
-import r from '@/components/TaskRow.module.css';
+import { Alert, Icon, Spinner, TASK_ROW_COMPLETE_MS, TaskGroup, TaskRow, TaskRowMetaItem, tip } from 'noon-ui';
 import { EmptyState, Page, ViewHeader } from '@/components/View';
-import v from '@/components/View.module.css';
 import { WorkspaceMark, workspaceLabel } from '@/components/WorkspaceSwitcher';
-import { cx, longDateKo, overdueLabel, spanLabel } from '@/lib/format';
+import { longDateKo, overdueLabel, spanLabel } from '@/lib/format';
 import { completeOverviewItem, openOverviewItem, spaceHues, useOverview, type OverviewItem, type SpaceHue } from '@/lib/overview';
 import { useApp } from '@/lib/store';
 import s from './overview.module.css';
@@ -121,18 +117,18 @@ export default function OverviewPage() {
         </div>
       ) : (
         ov.loaded && (
-          <div className={cx(ui.alert, s.solo)}>
+          <Alert className={s.solo}>
             <Icon name="building" size={16} />
             <div>지금은 개인 공간만 있어요. 조직에 참여하면 그곳에서 나에게 배정된 일도 여기에 함께 모여요.</div>
-          </div>
+          </Alert>
         )
       )}
 
       {ov.error && (
-        <div className={cx(ui.alert, s.solo)} data-tone="danger" role="alert">
+        <Alert className={s.solo} tone="danger" role="alert">
           <Icon name="alert" size={16} />
           <div>다른 공간을 불러오지 못했어요 · {ov.error}</div>
-        </div>
+        </Alert>
       )}
 
       {visibleSpaces.length > 0 && (
@@ -171,11 +167,7 @@ export default function OverviewPage() {
             ))}
           </Section>
           {sections.week.some((d) => d.items.length) && (
-            <section className={cx(v.group, s.section)}>
-              <div className={v.groupHeader}>
-                <span className={v.groupTitle}>앞으로 {OVERVIEW_DAYS}일</span>
-                <span className={v.count}>{sections.week.reduce((m, d) => m + d.items.length, 0)}</span>
-              </div>
+            <TaskGroup className={s.section} title={`앞으로 ${OVERVIEW_DAYS}일`} count={sections.week.reduce((m, d) => m + d.items.length, 0)}>
               {sections.week
                 .filter((d) => d.items.length)
                 .map((d) => (
@@ -185,14 +177,14 @@ export default function OverviewPage() {
                       <span className={s.dayDate}>{dayLabel(d.date)}</span>
                       <span className={s.dayCount}>{d.items.length}</span>
                     </div>
-                    <div className={v.rows}>
+                    <div className={s.dayRows}>
                       {d.items.map((i) => (
                         <Row key={i.task.id} item={i} {...rowProps} date="span-if-range" />
                       ))}
                     </div>
                   </div>
                 ))}
-            </section>
+            </TaskGroup>
           )}
           <Section id="ov-fixed" title="고정 일정" count={sections.fixed.length} hint={`${OVERVIEW_FIXED_DAYS}일 안`}>
             {sections.fixed.map(({ item, date }) => (
@@ -231,14 +223,9 @@ function Section({
 }) {
   if (!count && !empty) return null;
   return (
-    <section id={id} className={cx(v.group, s.section)} data-tone={tone}>
-      <div className={v.groupHeader} data-tone={tone}>
-        <span className={v.groupTitle}>{title}</span>
-        {count > 0 && <span className={v.count}>{count}</span>}
-        {hint && <span className={s.hint}>{hint}</span>}
-      </div>
-      <div className={v.rows}>{count ? children : <div className={v.groupEmpty}>{empty}</div>}</div>
-    </section>
+    <TaskGroup id={id} className={s.section} title={title} tone={tone} count={count} hint={hint} empty={empty}>
+      {count ? children : null}
+    </TaskGroup>
   );
 }
 
@@ -349,7 +336,7 @@ const Row = memo(function Row({
     setCompleting(true);
     window.setTimeout(() => {
       void Promise.resolve(completeOverviewItem(item)).finally(() => setCompleting(false));
-    }, 380);
+    }, TASK_ROW_COMPLETE_MS);
   };
   const open = () => void openOverviewItem(item, spaceName);
   const now = useClock(!!task.dueTime);
@@ -371,10 +358,41 @@ const Row = memo(function Row({
   }
 
   return (
-    <div
-      className={cx(r.row, completing && r.completing, item.live && selectedTaskId === task.id && r.selected)}
-      data-task-row={task.id}
-      tabIndex={0}
+    <TaskRow
+      id={task.id}
+      title={task.title}
+      status={task.status}
+      priority={task.priority}
+      completing={completing}
+      selected={item.live && selectedTaskId === task.id}
+      readOnly={!editable}
+      date={label ? { label, tone, full: null } : null}
+      // A pin on the date; "고정" on its own only outside the 고정 일정 section, which says it already.
+      fixed={task.fixed && (!!label || date !== 'fixed')}
+      metaStart={
+        !editable && (
+          <TaskRowMetaItem {...tip('보기 전용: 쓰기 권한이 없어요', { side: 'top' })}>
+            <Icon name="eye" size={13} /> 보기 전용
+          </TaskRowMetaItem>
+        )
+      }
+      project={project ? { name: project.name, color: project.color } : null}
+      metaEnd={
+        multi && (
+          <TaskRowMetaItem
+            className={s.spaceTag}
+            style={hueStyle(hues.get(space.id) ?? 'slate')}
+            {...tip(item.live ? '지금 열린 공간' : `열면 ${spaceName}(으)로 전환해요`, { side: 'top' })}
+          >
+            <span className={s.spaceTagDot} aria-hidden="true" />
+            <span className={s.spaceTagName}>{spaceName}</span>
+          </TaskRowMetaItem>
+        )
+      }
+      onToggle={complete}
+      onOpen={open}
+      openLabel={item.live ? '열기' : `${spaceName}에서 열기`}
+      openIcon={item.live ? 'chevronRight' : 'arrowUpRight'}
       onClick={open}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget) return;
@@ -384,67 +402,6 @@ const Row = memo(function Row({
           complete();
         }
       }}
-    >
-      <Checkbox task={completing ? { ...task, status: 'done' } : task} onToggle={complete} animate={completing} disabled={!editable} />
-      <div className={r.main}>
-        <div className={r.content}>
-          <div className={r.titleLine}>
-            <span className={r.title}>{task.title}</span>
-          </div>
-          <div className={r.meta}>
-            {label && (
-              <span
-                className={cx(r.item, r.date)}
-                data-tone={tone}
-                {...tip(task.fixed ? '고정 일정: 날짜가 움직이지 않아요' : null, { side: 'top' })}
-              >
-                {task.fixed && <Icon name="pin" size={13} />}
-                {label}
-              </span>
-            )}
-            {!label && task.fixed && date !== 'fixed' && (
-              <span className={r.item} {...tip('날짜가 움직이지 않는 고정 일정', { side: 'top' })}>
-                <Icon name="pin" size={13} /> 고정
-              </span>
-            )}
-            {!editable && (
-              <span className={r.item} {...tip('보기 전용: 쓰기 권한이 없어요', { side: 'top' })}>
-                <Icon name="eye" size={13} /> 보기 전용
-              </span>
-            )}
-            {project && (
-              <span className={cx(r.item, r.project)}>
-                <span className={r.swatch} style={{ background: `var(--c-${project.color})` }} aria-hidden="true" />
-                <span className={r.projectName}>{project.name}</span>
-              </span>
-            )}
-            {multi && (
-              <span
-                className={cx(r.item, s.spaceTag)}
-                style={hueStyle(hues.get(space.id) ?? 'slate')}
-                {...tip(item.live ? '지금 열린 공간' : `열면 ${spaceName}(으)로 전환해요`, { side: 'top' })}
-              >
-                <span className={s.spaceTagDot} aria-hidden="true" />
-                <span className={s.spaceTagName}>{spaceName}</span>
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className={r.actions}>
-        <button
-          className={cx(ui.iconBtn, r.openBtn)}
-          aria-label={item.live ? '열기' : `${spaceName}에서 열기`}
-          tabIndex={-1}
-          {...tip(item.live ? '열기' : `${spaceName}에서 열기`, { side: 'top', kbd: '↵' })}
-          onClick={(e) => {
-            e.stopPropagation();
-            open();
-          }}
-        >
-          <Icon name={item.live ? 'chevronRight' : 'arrowUpRight'} size={15} />
-        </button>
-      </div>
-    </div>
+    />
   );
 });

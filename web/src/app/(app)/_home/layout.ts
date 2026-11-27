@@ -1,5 +1,5 @@
 import type { HomeLayout, HomeLayoutItem } from '@obelisk/core';
-import type { IconName } from '@/components/Icon';
+import type { IconName } from 'noon-ui';
 
 /**
  * Home dashboard grid: 12 columns × 24px rows with a 16px gutter.

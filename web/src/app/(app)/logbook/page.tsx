@@ -3,8 +3,7 @@
 import { formatRelativeKo, formatShortKo, type Task } from '@obelisk/core';
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { Icon } from '@/components/Icon';
-import { buttonClass } from '@/components/primitives';
+import { Button, Icon } from 'noon-ui';
 import { TaskRow } from '@/components/TaskRow';
 import { EmptyState, Page, ViewHeader } from '@/components/View';
 import { completedOn, useTasks } from '@/lib/hooks';
@@ -63,10 +62,12 @@ export default function LogbookPage() {
           title="아직 완료한 작업이 없어요"
           body="작업 왼쪽의 동그라미를 누르면 완료돼요. 키보드로는 J/K로 고르고 X를 누르세요."
           action={
-            <Link href="/today" className={buttonClass({ variant: 'outline', size: 'sm' })}>
-              <Icon name="sun" size={15} />
-              오늘 할 일 보기
-            </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/today">
+                <Icon name="sun" size={15} />
+                오늘 할 일 보기
+              </Link>
+            </Button>
           }
         />
       )}

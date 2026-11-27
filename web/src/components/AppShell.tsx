@@ -10,7 +10,6 @@ import { getState, load, selectTask, startSync, useApp } from '@/lib/store';
 import { DESKTOP_QUERY, modCombo, restoreSidebar, toggleSidebar, useMediaQuery } from '@/lib/ui-helpers';
 import { getUi, setUi, useUi } from '@/lib/ui-state';
 import { SelectionDock } from './BulkBar';
-import { Icon, Logo } from './Icon';
 import { GateScreen } from './GateScreen';
 import { ListGestures } from './ListGestures';
 import { CommandPalette, QuickAddModal, ShortcutsHelp, Toaster } from './Overlays';
@@ -19,7 +18,7 @@ import { CommitDialog } from './CommitDialog';
 import { ActualDialog, RunningPill } from './TimeTracking';
 import { watchRunning } from '@/lib/timeplan';
 import { PostponeDialog } from './PostponeDialog';
-import { tip, TooltipLayer, ui } from './primitives';
+import { Button, Icon, Logo, tip, TooltipLayer } from 'noon-ui';
 import { Sidebar } from './Sidebar';
 import { TaskDetail } from './TaskDetail';
 import { TaskMenuLayer, TrashConfirm } from './TaskMenu';
@@ -124,9 +123,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Logo size={28} />
             </span>
             <p>{app.error}</p>
-            <button className={`${ui.btn} ${ui.outline}`} onClick={() => void load()}>
+            <Button variant="outline" onClick={() => void load()}>
               다시 시도
-            </button>
+            </Button>
           </div>
         ) : (
           <div className={s.splashLogo}>

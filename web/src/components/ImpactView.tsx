@@ -1,12 +1,10 @@
 'use client';
 
 import { formatShortKo, type DateSpan, type ImpactReport, type TaskImpact } from '@obelisk/core';
+import { ImpactView as UiImpactView, type ImpactRow } from 'noon-ui';
 import { useMemo } from 'react';
 import { daysLabel } from '@/lib/format';
 import { selectTask, useApp } from '@/lib/store';
-import { Icon } from './Icon';
-import { ui, type BadgeTone } from './primitives';
-import s from './ImpactView.module.css';
 
 export function impactHeadline(report: ImpactReport): { tone: 'ok' | 'warn' | 'danger'; text: string } {
   const { delayedCount: d, conflictCount: c, maxShiftDays: m, absorbedCount: a } = report.summary;
@@ -49,15 +47,7 @@ function treeOrder(impacts: TaskImpact[]): TaskImpact[] {
   return out;
 }
 
-/* ───────── presentation: kind badge (what happens) + amount badge (by how much) */
-
-const KIND_TONE: Record<TaskImpact['kind'], BadgeTone> = {
-  root: 'outline',
-  shifted: 'warn',
-  conflict: 'danger',
-  absorbed: 'ok',
-  unscheduled: 'secondary',
-};
+/* ───────── presentation: kind badge (what happens) + amount (by how much) */
 
 function kindLabel(im: TaskImpact): string {
   switch (im.kind) {
@@ -102,99 +92,39 @@ export function ImpactView({
 }) {
   const app = useApp();
   const projects = useMemo(() => new Map(app.projects.map((p) => [p.id, p])), [app.projects]);
-  const head = impactHeadline(report);
-  const items = treeOrder(report.impacts).filter((i) => !(hideRoot && i.kind === 'root'));
   const minDepth = hideRoot ? 1 : 0;
-  const { delayedCount, conflictCount, absorbedCount } = report.summary;
+  const { delayedCount, conflictCount, absorbedCount, projectSlips } = report.summary;
+  const rows: ImpactRow[] = treeOrder(report.impacts)
+    .filter((i) => !(hideRoot && i.kind === 'root'))
+    .map((im) => ({
+      id: im.taskId,
+      number: im.number,
+      title: im.title,
+      kind: im.kind,
+      depth: Math.max(0, im.depth - minDepth),
+      label: kindLabel(im),
+      amount: amountText(im),
+      from: spanText(im.from),
+      to: im.kind === 'shifted' || im.kind === 'root' ? spanText(im.to) : undefined,
+    }));
 
   return (
-    <div className={s.wrap}>
-      {!compact && (
-        <div className={s.summary} data-tone={head.tone}>
-          <Icon name={head.tone === 'ok' ? 'checkCircle' : 'alert'} size={16} className={s.summaryIcon} />
-          <div className={s.summaryBody}>
-            <div className={s.summaryTitle}>{head.text}</div>
-            <div className={s.stats}>
-              <span className={s.stat}>
-                밀림 <b>{delayedCount}</b>
-              </span>
-              <span className={s.stat}>
-                충돌 <b>{conflictCount}</b>
-              </span>
-              <span className={s.stat}>
-                흡수 <b>{absorbedCount}</b>
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {report.summary.projectSlips.length > 0 && (
-        <ul className={s.slips}>
-          {report.summary.projectSlips.map((p) => {
-            const proj = projects.get(p.projectId);
-            return (
-              <li key={p.projectId} className={s.slip}>
-                <span className={s.dot} style={{ background: `var(--c-${proj?.color ?? 'slate'})` }} aria-hidden="true" />
-                <span className={s.slipName}>{proj?.name ?? '프로젝트'}</span>
-                <span className={s.slipDates}>
-                  완료 {formatShortKo(p.from)} <Icon name="arrowRight" size={11} /> {formatShortKo(p.to)}
-                </span>
-                <span className={s.slipShift}>+{daysLabel(p.shiftDays)}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {items.length > 0 && (
-        <ol className={s.tree}>
-          {items.map((im) => {
-            const depth = Math.max(0, im.depth - minDepth);
-            return (
-              <li
-                key={im.taskId}
-                className={s.item}
-                data-kind={im.kind}
-                data-nested={depth > 0 || undefined}
-                style={{ ['--depth' as string]: depth }}
-              >
-                <span className={s.node} aria-hidden="true" />
-                <div className={s.body}>
-                  <button
-                    className={s.title}
-                    onClick={() => linkTasks && selectTask(im.taskId)}
-                    disabled={!linkTasks}
-                    title={im.title}
-                  >
-                    {im.number ? <span className={s.num}>#{im.number}</span> : null}
-                    {im.title}
-                  </button>
-                  <span className={s.dates}>
-                    {im.kind === 'shifted' || im.kind === 'root' ? (
-                      <>
-                        <span className={s.from}>{spanText(im.from)}</span>
-                        <Icon name="arrowRight" size={11} />
-                        <span>{spanText(im.to)}</span>
-                      </>
-                    ) : (
-                      <span>{spanText(im.from)}</span>
-                    )}
-                  </span>
-                </div>
-                <span className={s.tags}>
-                  <span className={ui.badge} data-tone={KIND_TONE[im.kind]}>
-                    {kindLabel(im)}
-                  </span>
-                  <span className={s.amount} data-kind={im.kind}>
-                    {amountText(im)}
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </div>
+    <UiImpactView
+      headline={compact ? undefined : impactHeadline(report)}
+      counts={compact ? undefined : { delayed: delayedCount, conflicts: conflictCount, absorbed: absorbedCount }}
+      slips={projectSlips.map((p) => {
+        const proj = projects.get(p.projectId);
+        return {
+          id: p.projectId,
+          name: proj?.name ?? '프로젝트',
+          color: proj?.color ?? 'slate',
+          from: formatShortKo(p.from),
+          to: formatShortKo(p.to),
+          shift: `+${daysLabel(p.shiftDays)}`,
+        };
+      })}
+      rows={rows}
+      onSelectTask={linkTasks ? (id) => selectTask(id) : undefined}
+    />
   );
 }

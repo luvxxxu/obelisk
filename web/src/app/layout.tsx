@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import 'noon-ui/tokens.css';
+import 'noon-ui/base.css';
 import './globals.css';
 
 export const metadata: Metadata = {

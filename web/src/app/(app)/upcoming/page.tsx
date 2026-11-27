@@ -2,8 +2,7 @@
 
 import { addDays, compareTasks, formatRelativeKo, formatShortKo, selectView, type Task } from '@obelisk/core';
 import { useMemo } from 'react';
-import { Icon } from '@/components/Icon';
-import { buttonClass, ui } from '@/components/primitives';
+import { Button, Icon, Segment, SegmentedControl } from 'noon-ui';
 import { QuickAdd } from '@/components/QuickAdd';
 import { TaskRow } from '@/components/TaskRow';
 import { Timeline } from '@/components/Timeline';
@@ -46,14 +45,14 @@ export default function UpcomingPage() {
   }, [tasks, today]);
 
   const toggle = (
-    <div className={ui.segmented} data-size="sm" role="group" aria-label="보기 방식">
-      <button className={ui.segment} aria-pressed={mode === 'list'} onClick={() => setMode('list')}>
+    <SegmentedControl size="sm" role="group" aria-label="보기 방식">
+      <Segment aria-pressed={mode === 'list'} onClick={() => setMode('list')}>
         <Icon name="list" size={14} /> 리스트
-      </button>
-      <button className={ui.segment} aria-pressed={mode === 'timeline'} onClick={() => setMode('timeline')}>
+      </Segment>
+      <Segment aria-pressed={mode === 'timeline'} onClick={() => setMode('timeline')}>
         <Icon name="timeline" size={14} /> 타임라인
-      </button>
-    </div>
+      </Segment>
+    </SegmentedControl>
   );
 
   if (mode === 'timeline') {
@@ -84,11 +83,11 @@ export default function UpcomingPage() {
           title="예정된 작업이 없어요"
           body="날짜를 넣어 작업을 추가하면 여기에서 한눈에 볼 수 있어요. 예: “보고서 금요일”"
           action={
-            <button type="button" className={buttonClass({ variant: 'outline', size: 'sm' })} onClick={() => setUi({ quickAdd: true })}>
+            <Button variant="outline" size="sm" onClick={() => setUi({ quickAdd: true })}>
               <Icon name="plus" size={15} />
               새 작업
               <kbd>N</kbd>
-            </button>
+            </Button>
           }
         />
       )}

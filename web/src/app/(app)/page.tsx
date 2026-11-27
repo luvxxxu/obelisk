@@ -15,9 +15,8 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Icon, type IconName } from '@/components/Icon';
 import { JevStrip } from '@/components/JevStrip';
-import { Popover, Spinner, tip, ui, useDisclosure } from '@/components/primitives';
+import { Button, Icon, MenuItem, Popover, Spinner, tip, useDisclosure, type IconName } from 'noon-ui';
 import { Page, ViewHeader } from '@/components/View';
 import { cx, longDateKo } from '@/lib/format';
 import { useTasks } from '@/lib/hooks';
@@ -280,22 +279,22 @@ export default function HomePage() {
   const actions = editing ? (
     <>
       <AddWidget defs={WIDGETS} hidden={hidden} onAdd={addBack} />
-      <button className={cx(ui.btn, ui.ghost, ui.sm)} onClick={resetMode} {...tip('지금 편집 중인 화면의 배치를 처음 상태로', { side: 'bottom' })}>
+      <Button variant="ghost" size="sm" onClick={resetMode} {...tip('지금 편집 중인 화면의 배치를 처음 상태로', { side: 'bottom' })}>
         <Icon name="undo" size={14} />
         기본 배치로
-      </button>
-      <button className={cx(ui.btn, ui.ghost, ui.sm)} onClick={() => setDraft(null)}>
+      </Button>
+      <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>
         취소
-      </button>
-      <button className={cx(ui.btn, ui.primary, ui.sm)} onClick={finishEdit}>
+      </Button>
+      <Button variant="primary" size="sm" onClick={finishEdit}>
         완료
-      </button>
+      </Button>
     </>
   ) : (
-    <button className={cx(ui.btn, ui.ghost, ui.sm, s.editBtn)} onClick={() => setDraft(saved)} disabled={!user}>
+    <Button variant="ghost" size="sm" className={s.editBtn} onClick={() => setDraft(saved)} disabled={!user}>
       <Icon name="layout" size={15} />
       홈 편집
-    </button>
+    </Button>
   );
 
   return (
@@ -346,19 +345,18 @@ function AddWidget({ defs, hidden, onAdd }: { defs: WidgetDef[]; hidden: string[
   const items = defs.filter((w) => hidden.includes(w.id));
   return (
     <>
-      <button ref={ref} className={cx(ui.btn, ui.outline, ui.sm)} onClick={menu.toggle} aria-expanded={menu.open} aria-haspopup="menu">
+      <Button ref={ref} variant="outline" size="sm" onClick={menu.toggle} aria-expanded={menu.open} aria-haspopup="menu">
         <Icon name="plus" size={14} />
         위젯 추가
         {items.length > 0 && <span className={s.addCount}>{items.length}</span>}
-      </button>
+      </Button>
       <Popover anchor={ref} open={menu.open} onClose={menu.close} align="end" width={232}>
         <div className={d.addMenu} role="menu">
           {items.length ? (
             items.map((w) => (
-              <button
+              <MenuItem
                 key={w.id}
                 role="menuitem"
-                className={ui.menuItem}
                 onClick={() => {
                   menu.close();
                   onAdd(w.id);
@@ -368,7 +366,7 @@ function AddWidget({ defs, hidden, onAdd }: { defs: WidgetDef[]; hidden: string[
                   <Icon name={w.icon} size={15} />
                 </span>
                 {w.name}
-              </button>
+              </MenuItem>
             ))
           ) : (
             <p className={d.addEmpty}>숨긴 위젯이 없어요. 위젯의 눈 모양 버튼으로 숨길 수 있어요.</p>
@@ -459,15 +457,17 @@ function StatusCallout({ data }: { data: HomeData }) {
       </div>
       <div className={s.statusActions}>
         {canApply && (
-          <button className={cx(ui.btn, ui.primary)} onClick={() => void applyAll()} disabled={busy}>
+          <Button variant="primary" onClick={() => void applyAll()} disabled={busy}>
             {busy ? <Spinner /> : <Icon name="bolt" size={15} />}
             오늘 기준으로 재조정
-          </button>
+          </Button>
         )}
-        <Link href={level === 'ok' ? '/today' : '/forecast'} className={cx(ui.btn, ui.ghost, s.statusLink)}>
-          {level === 'ok' ? '오늘 보기' : '파급 예측'}
-          <Icon name="arrowRight" size={14} />
-        </Link>
+        <Button asChild variant="ghost" className={s.statusLink}>
+          <Link href={level === 'ok' ? '/today' : '/forecast'}>
+            {level === 'ok' ? '오늘 보기' : '파급 예측'}
+            <Icon name="arrowRight" size={14} />
+          </Link>
+        </Button>
       </div>
     </div>
   );

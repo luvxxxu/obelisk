@@ -2,8 +2,7 @@
 
 import { selectView } from '@obelisk/core';
 import { useMemo } from 'react';
-import { Icon } from '@/components/Icon';
-import { buttonClass } from '@/components/primitives';
+import { Button, Icon } from 'noon-ui';
 import { QuickAdd } from '@/components/QuickAdd';
 import { EmptyState, Page, TaskGroup, ViewHeader } from '@/components/View';
 import { useTasks } from '@/lib/hooks';
@@ -29,11 +28,11 @@ export default function InboxPage() {
           title="인박스가 비어 있어요"
           body="머릿속에 떠다니는 일을 모두 여기에 꺼내 두세요. 정리는 나중에 해도 돼요."
           action={
-            <button type="button" className={buttonClass({ variant: 'outline', size: 'sm' })} onClick={() => setUi({ quickAdd: true })}>
+            <Button variant="outline" size="sm" onClick={() => setUi({ quickAdd: true })}>
               <Icon name="plus" size={15} />
               새 작업
               <kbd>N</kbd>
-            </button>
+            </Button>
           }
         />
       )}

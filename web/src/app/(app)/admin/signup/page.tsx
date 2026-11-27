@@ -10,8 +10,7 @@ import {
 } from '@obelisk/core';
 import { useEffect, useState } from 'react';
 import { CopyField } from '@/components/Copy';
-import { Icon } from '@/components/Icon';
-import { Badge, ConfirmModal, Modal, Skeleton, Switch, ui } from '@/components/primitives';
+import { Icon, Badge, ConfirmModal, Modal, Skeleton, Switch, Button, Field, Input, Label, Segment, SegmentedControl } from 'noon-ui';
 import { api } from '@/lib/api';
 import { cx, relativeTime } from '@/lib/format';
 import { refresh } from '@/lib/store';
@@ -53,20 +52,19 @@ export default function AdminSignupPage() {
       ) : (
         <>
           <SettingsSection title="가입 방식">
-            <div className={ui.segmented} role="group" aria-label="가입 방식" data-full="true">
+            <SegmentedControl full role="group" aria-label="가입 방식">
               {SIGNUP_MODES.map((m) => (
-                <button
+                <Segment
                   key={m}
                   type="button"
-                  className={ui.segment}
                   aria-pressed={st.signupMode === m}
                   disabled={saving === 'mode'}
                   onClick={() => st.signupMode !== m && void save({ signupMode: m }, 'mode', `가입 방식을 ‘${SIGNUP_MODE_LABEL_KO[m]}’으로 바꿨어요`)}
                 >
                   {SIGNUP_MODE_LABEL_KO[m]}
-                </button>
+                </Segment>
               ))}
-            </div>
+            </SegmentedControl>
             <p className={s.modeHelp}>
               {MODE_HELP[st.signupMode]}
               {st.signupModeFromEnv && ` 지금은 환경 변수 값을 따르고 있어요.`}
@@ -80,20 +78,19 @@ export default function AdminSignupPage() {
               label={<span id="org-creation">조직 만들기</span>}
               description="‘운영자만’이면 다른 사람은 새 조직을 만들거나 다른 서버의 조직 파일을 가져올 수 없어요. 이미 있는 조직은 그대로예요."
             >
-              <div className={ui.segmented} data-size="sm" role="group" aria-labelledby="org-creation">
+              <SegmentedControl size="sm" role="group" aria-labelledby="org-creation">
                 {(['everyone', 'admins'] as const).map((v) => (
-                  <button
+                  <Segment
                     key={v}
                     type="button"
-                    className={ui.segment}
                     aria-pressed={st.orgCreation === v}
                     disabled={saving === 'org'}
                     onClick={() => st.orgCreation !== v && void save({ orgCreation: v }, 'org')}
                   >
                     {v === 'everyone' ? '누구나' : '운영자만'}
-                  </button>
+                  </Segment>
                 ))}
-              </div>
+              </SegmentedControl>
             </SettingsRow>
           </SettingsSection>
 
@@ -152,9 +149,8 @@ function EmailRules({
         description="적으면 초대 링크 없이 가입하는 사람은 이 도메인 주소만 쓸 수 있고, 주소 확인도 함께 해요. 비우면 제한하지 않아요."
       >
         <div className={s.domainRow}>
-          <input
+          <Input
             id="domains"
-            className={ui.input}
             value={domains}
             onChange={(e) => setDomains(e.target.value)}
             placeholder="company.com, example.org"
@@ -162,15 +158,14 @@ function EmailRules({
             spellCheck={false}
             autoCapitalize="off"
           />
-          <button
-            className={cx(ui.btn, ui.primary)}
+          <Button variant="primary"
             disabled={!dirty || saving === 'domains'}
             onClick={() =>
               void save({ allowedEmailDomains: parsed }, 'domains', parsed.length ? `${parsed.map((d) => `@${d}`).join(', ')}만 가입할 수 있어요` : '도메인 제한을 없앴어요')
             }
           >
             저장
-          </button>
+          </Button>
         </div>
       </SettingsRow>
     </SettingsSection>
@@ -207,9 +202,9 @@ function Invites({ mode }: { mode: SignupMode }) {
           : '조직에 넣지 않고 이 서버에 가입만 하게 하는 링크예요. 링크로 가입하면 승인과 도메인 제한을 건너뛰어요.'
       }
       action={
-        <button className={cx(ui.btn, ui.primary, ui.sm)} onClick={() => setCreating(true)}>
+        <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
           <Icon name="plus" size={14} /> 초대 링크 만들기
-        </button>
+        </Button>
       }
     >
       {!list.data ? (
@@ -235,9 +230,9 @@ function Invites({ mode }: { mode: SignupMode }) {
               </div>
               {i.valid && (
                 <div className={s.personActions}>
-                  <button className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => setRevoke(i)}>
+                  <Button variant="outline" size="sm" onClick={() => setRevoke(i)}>
                     취소
-                  </button>
+                  </Button>
                 </div>
               )}
             </li>
@@ -304,17 +299,17 @@ function CreateInvite({ open, onClose, onCreated }: { open: boolean; onClose: ()
       width={480}
       footer={
         url ? (
-          <button className={cx(ui.btn, ui.primary)} onClick={onClose}>
+          <Button variant="primary" onClick={onClose}>
             완료
-          </button>
+          </Button>
         ) : (
           <>
-            <button className={cx(ui.btn, ui.outline)} onClick={onClose}>
+            <Button variant="outline" onClick={onClose}>
               취소
-            </button>
-            <button className={cx(ui.btn, ui.primary)} onClick={() => void create()} disabled={busy}>
+            </Button>
+            <Button variant="primary" onClick={() => void create()} disabled={busy}>
               {busy ? '만드는 중…' : '링크 만들기'}
-            </button>
+            </Button>
           </>
         )
       }
@@ -323,37 +318,37 @@ function CreateInvite({ open, onClose, onCreated }: { open: boolean; onClose: ()
         <CopyField value={url} label="초대 링크" done="초대 링크를 복사했어요" />
       ) : (
         <div className={s.dialogStack}>
-          <div className={ui.field}>
-            <label className={ui.label} htmlFor="invite-note">
+          <Field>
+            <Label htmlFor="invite-note">
               메모 <span className={s.muted}>(누구에게 줬는지, 목록에만 보여요)</span>
-            </label>
-            <input id="invite-note" className={ui.input} value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} placeholder="예: 디자인팀 김민지" />
-          </div>
+            </Label>
+            <Input id="invite-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} placeholder="예: 디자인팀 김민지" />
+          </Field>
           <div className={s.options}>
-            <div className={ui.field}>
-              <span className={ui.label} id="invite-uses">
+            <Field>
+              <Label asChild><span id="invite-uses">
                 쓸 수 있는 횟수
-              </span>
-              <div className={ui.segmented} data-size="sm" data-full="true" role="group" aria-labelledby="invite-uses">
+              </span></Label>
+              <SegmentedControl size="sm" full role="group" aria-labelledby="invite-uses">
                 {USES.map((o) => (
-                  <button key={o.label} type="button" className={ui.segment} aria-pressed={maxUses === o.value} onClick={() => setMaxUses(o.value)}>
+                  <Segment key={o.label} type="button" aria-pressed={maxUses === o.value} onClick={() => setMaxUses(o.value)}>
                     {o.label}
-                  </button>
+                  </Segment>
                 ))}
-              </div>
-            </div>
-            <div className={ui.field}>
-              <span className={ui.label} id="invite-expiry">
+              </SegmentedControl>
+            </Field>
+            <Field>
+              <Label asChild><span id="invite-expiry">
                 만료
-              </span>
-              <div className={ui.segmented} data-size="sm" data-full="true" role="group" aria-labelledby="invite-expiry">
+              </span></Label>
+              <SegmentedControl size="sm" full role="group" aria-labelledby="invite-expiry">
                 {EXPIRES.map((o) => (
-                  <button key={o.label} type="button" className={ui.segment} aria-pressed={days === o.value} onClick={() => setDays(o.value)}>
+                  <Segment key={o.label} type="button" aria-pressed={days === o.value} onClick={() => setDays(o.value)}>
                     {o.label}
-                  </button>
+                  </Segment>
                 ))}
-              </div>
-            </div>
+              </SegmentedControl>
+            </Field>
           </div>
         </div>
       )}

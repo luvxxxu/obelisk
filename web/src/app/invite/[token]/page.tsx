@@ -4,8 +4,7 @@ import { ROLE_LABEL_KO, type InvitePreview } from '@obelisk/core';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Icon, Logo } from '@/components/Icon';
-import { buttonClass, Spinner, ui } from '@/components/primitives';
+import { Icon, Logo, Spinner, Alert, AlertDescription, AlertTitle, Button } from 'noon-ui';
 import { WorkspaceMark } from '@/components/WorkspaceSwitcher';
 import { api } from '@/lib/api';
 import { switchWorkspace } from '@/lib/store';
@@ -66,9 +65,11 @@ export default function InvitePage() {
               <h1 className={s.title}>초대 링크를 열 수 없어요</h1>
               <p className={s.description}>{error}</p>
             </header>
-            <Link href="/" className={buttonClass({ variant: 'outline', size: 'lg', block: true, className: s.action })}>
-              Obelisk로 가기
-            </Link>
+            <Button asChild variant="outline" size="lg" block className={s.action}>
+              <Link href="/">
+                Obelisk로 가기
+              </Link>
+            </Button>
           </>
         ) : (
           invite && (
@@ -90,52 +91,54 @@ export default function InvitePage() {
               </header>
 
               {error && (
-                <div className={ui.alert} data-tone="danger" role="alert">
+                <Alert tone="danger" role="alert">
                   <Icon name="alertCircle" size={16} />
-                  <div className={ui.alertTitle}>참여하지 못했어요</div>
-                  <div className={ui.alertDescription}>{error}</div>
-                </div>
+                  <AlertTitle>참여하지 못했어요</AlertTitle>
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
               )}
 
               {/* A claim link still hands over its place to someone already in (their tasks and grants). */}
               {invite.alreadyMember && !invite.reservation ? (
-                <button
-                  className={buttonClass({ variant: 'primary', size: 'lg', block: true, className: s.action })}
+                <Button variant="primary" size="lg" block className={s.action}
                   onClick={async () => {
                     router.replace('/');
                     await switchWorkspace(invite.workspace.id);
                   }}
                 >
                   이미 멤버예요 · 열기
-                </button>
+                </Button>
               ) : !invite.valid ? (
-                <div className={ui.alert} data-tone="warn">
+                <Alert tone="warn">
                   <Icon name="lock" size={16} />
-                  <div className={ui.alertTitle}>{REASON[invite.reason!]}</div>
-                  <div className={ui.alertDescription}>조직 관리자에게 새 링크를 요청하세요.</div>
-                </div>
+                  <AlertTitle>{REASON[invite.reason!]}</AlertTitle>
+                  <AlertDescription>조직 관리자에게 새 링크를 요청하세요.</AlertDescription>
+                </Alert>
               ) : signedIn ? (
-                <button
-                  className={buttonClass({ variant: 'primary', size: 'lg', block: true, className: s.action })}
+                <Button variant="primary" size="lg" block className={s.action}
                   disabled={busy}
                   onClick={() => void join()}
                 >
                   {busy ? (
                     <>
-                      <span className={ui.spinner} aria-hidden="true" /> {invite.reservation && invite.alreadyMember ? '이어받는 중…' : '참여하는 중…'}
+                      <Spinner aria-hidden="true" /> {invite.reservation && invite.alreadyMember ? '이어받는 중…' : '참여하는 중…'}
                     </>
                   ) : (
                     invite.reservation && invite.alreadyMember ? '이 자리 이어받기' : `${invite.workspace.name}에 참여하기`
                   )}
-                </button>
+                </Button>
               ) : (
                 <div className={i.actions}>
-                  <Link href={`/signup?${back}`} className={buttonClass({ variant: 'primary', size: 'lg', block: true, className: s.action })}>
-                    계정 만들고 참여하기
-                  </Link>
-                  <Link href={`/login?${back}`} className={buttonClass({ variant: 'outline', size: 'lg', block: true, className: s.action })}>
-                    이미 계정이 있어요 · 로그인
-                  </Link>
+                  <Button asChild variant="primary" size="lg" block className={s.action}>
+                    <Link href={`/signup?${back}`}>
+                      계정 만들고 참여하기
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" size="lg" block className={s.action}>
+                    <Link href={`/login?${back}`}>
+                      이미 계정이 있어요 · 로그인
+                    </Link>
+                  </Button>
                 </div>
               )}
 

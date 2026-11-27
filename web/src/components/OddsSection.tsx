@@ -2,12 +2,10 @@
 
 import { diffDays, formatDurationKo, formatRelativeKo, percentKo, type DateOdds, type ISODate } from '@obelisk/core';
 import Link from 'next/link';
-import { cx } from '@/lib/format';
 import { selectTask, useApp } from '@/lib/store';
 import { useOdds } from '@/lib/timeplan';
 import { setUi } from '@/lib/ui-state';
-import { Icon } from './Icon';
-import { Spinner, tip, ui } from './primitives';
+import { Dot, Heading, Icon, Spinner, tip } from 'noon-ui';
 import { oddsTone } from './TimeTracking';
 import s from './OddsSection.module.css';
 
@@ -59,9 +57,9 @@ export function OddsSection() {
   return (
     <section className={s.section} aria-labelledby="fc-odds">
       <div className={s.head}>
-        <h2 className={cx(ui.pageSection, s.title)} id="fc-odds">
+        <Heading className={s.title} id="fc-odds">
           완료 확률
-        </h2>
+        </Heading>
         <p className={s.lead}>
           내 기록으로 남은 일정을 {data.report.runs}번 돌려 봤어요. 50%는 반반, 85%는 이 날이면 거의 끝나는 날이에요.
         </p>
@@ -91,7 +89,7 @@ export function OddsSection() {
           {projects.map((p) => (
             <li key={p.projectId ?? 'inbox'} className={s.project}>
               <span className={s.projectName}>
-                <span className={ui.dot} style={{ background: p.project ? `var(--c-${p.project.color})` : 'var(--text-4)' }} />
+                <Dot color={p.project ? `var(--c-${p.project.color})` : 'var(--text-4)'} />
                 {p.project ? (
                   <Link href={`/projects/${p.project.id}`} className={s.projectLink}>
                     {p.project.name}

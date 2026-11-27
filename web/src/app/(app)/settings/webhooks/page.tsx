@@ -14,13 +14,12 @@ import {
   type WebhooksOverview,
 } from '@obelisk/core';
 import { useCallback, useEffect, useState } from 'react';
+import { Alert, AlertDescription, AlertTitle, Button, ConfirmModal, Field, HelpText, Icon, Label, Modal, Skeleton, Spinner, Switch } from 'noon-ui';
 import { Code, CopyField } from '@/components/Copy';
-import { Icon } from '@/components/Icon';
-import { ConfirmModal, Modal, Skeleton, Spinner, Switch, ui } from '@/components/primitives';
 import { Page, ViewHeader } from '@/components/View';
 import { workspaceLabel, WorkspaceMark } from '@/components/WorkspaceSwitcher';
 import { api } from '@/lib/api';
-import { cx, relativeTime } from '@/lib/format';
+import { relativeTime } from '@/lib/format';
 import { useApp } from '@/lib/store';
 import { toast } from '@/lib/toast';
 import { SettingsNav, SettingsRow, SettingsSection } from '../SettingsNav';
@@ -184,13 +183,13 @@ export default function WebhooksSettingsPage() {
         </div>
 
         {!canManage ? (
-          <div className={ui.alert} role="note">
+          <Alert role="note">
             <Icon name="lock" size={16} />
-            <p className={ui.alertTitle}>웹훅은 조직 소유자와 관리자만 설정할 수 있어요</p>
-            <p className={ui.alertDescription}>
+            <AlertTitle asChild><p>웹훅은 조직 소유자와 관리자만 설정할 수 있어요</p></AlertTitle>
+            <AlertDescription asChild><p>
               웹훅은 이 조직의 변경 내용을 외부로 보내거나 외부 요청으로 작업을 바꾸기 때문에 관리자만 다룰 수 있어요. 필요하면 관리자에게 요청하세요.
-            </p>
-          </div>
+            </p></AlertDescription>
+          </Alert>
         ) : (
           <>
             {/* ───────── outgoing */}
@@ -199,9 +198,9 @@ export default function WebhooksSettingsPage() {
               lead="작업 변경과 일정 알림을 Slack, Discord, 또는 JSON을 받는 서버로 보내요."
               action={
                 !loading && !!data!.webhooks.length ? (
-                  <button type="button" className={cx(ui.btn, ui.sm, ui.outline)} onClick={() => setEditOut('new')}>
+                  <Button variant="outline" size="sm" type="button" onClick={() => setEditOut('new')}>
                     <Icon name="plus" size={14} /> 추가
-                  </button>
+                  </Button>
                 ) : undefined
               }
             >
@@ -209,9 +208,9 @@ export default function WebhooksSettingsPage() {
                 <ListSkeleton />
               ) : !data!.webhooks.length ? (
                 <SettingsRow label="아직 보내는 웹훅이 없어요" description="팀 채널에서 완료, 기한 지남, 고정 일정 충돌 알림을 받아 보세요.">
-                  <button type="button" className={cx(ui.btn, ui.sm, ui.outline)} onClick={() => setEditOut('new')}>
+                  <Button variant="outline" size="sm" type="button" onClick={() => setEditOut('new')}>
                     <Icon name="plus" size={14} /> 보내는 웹훅 추가
-                  </button>
+                  </Button>
                 </SettingsRow>
               ) : (
                 <ul className={s.list}>
@@ -300,9 +299,9 @@ export default function WebhooksSettingsPage() {
               lead="비밀 URL로 POST하면 작업이 만들어지거나 바뀌어요. 만든 사람의 권한으로 실행되고 활동 기록에 남아요."
               action={
                 !loading && !!data!.incoming.length ? (
-                  <button type="button" className={cx(ui.btn, ui.sm, ui.outline)} onClick={() => setEditIn('new')}>
+                  <Button variant="outline" size="sm" type="button" onClick={() => setEditIn('new')}>
                     <Icon name="plus" size={14} /> 추가
-                  </button>
+                  </Button>
                 ) : undefined
               }
             >
@@ -313,9 +312,9 @@ export default function WebhooksSettingsPage() {
                   label="아직 받는 웹훅이 없어요"
                   description="GitHub Actions, 아이폰 단축어, Zapier, Slack 슬래시 명령에서 작업을 만들거나 완료해 보세요."
                 >
-                  <button type="button" className={cx(ui.btn, ui.sm, ui.outline)} onClick={() => setEditIn('new')}>
+                  <Button variant="outline" size="sm" type="button" onClick={() => setEditIn('new')}>
                     <Icon name="plus" size={14} /> 받는 웹훅 추가
-                  </button>
+                  </Button>
                 </SettingsRow>
               ) : (
                 <ul className={s.list}>
@@ -533,20 +532,20 @@ function RevealModal({
       width={600}
       title={title}
       footer={
-        <button type="button" className={cx(ui.btn, ui.primary)} onClick={onClose}>
+        <Button variant="primary" type="button" onClick={onClose}>
           완료
-        </button>
+        </Button>
       }
     >
       {reveal?.kind === 'secret' && (
         <div className={s.form}>
           {reveal.hook.format === 'json' ? (
             <>
-              <div className={ui.field}>
-                <span className={ui.label}>서명 키</span>
+              <Field>
+                <Label asChild><span>서명 키</span></Label>
                 <CopyField value={reveal.secret} label="서명 키" done="서명 키를 복사했어요" />
-                <span className={ui.help}>지금 복사해 두세요. 다시 볼 수 없어요. 모든 요청에 X-Obelisk-Signature 헤더로 서명이 붙어요.</span>
-              </div>
+                <HelpText asChild><span>지금 복사해 두세요. 다시 볼 수 없어요. 모든 요청에 X-Obelisk-Signature 헤더로 서명이 붙어요.</span></HelpText>
+              </Field>
               <div>
                 <p className={s.bodyLabel}>받는 쪽에서 서명 확인하기</p>
                 <Code>{VERIFY_SNIPPET}</Code>
@@ -559,9 +558,9 @@ function RevealModal({
           )}
           {reveal.fresh && (
             <div className={s.testBox}>
-              <button type="button" className={cx(ui.btn, ui.outline)} disabled={testing} onClick={() => onTest(reveal.hook)}>
+              <Button variant="outline" type="button" disabled={testing} onClick={() => onTest(reveal.hook)}>
                 {testing ? <Spinner /> : <Icon name="play" size={14} />} 테스트 보내기
-              </button>
+              </Button>
               {testResult && (
                 <span className={s.testResult} data-tone={testResult.status === 'success' ? 'ok' : 'danger'}>
                   <Icon name={testResult.status === 'success' ? 'checkCircle' : 'xCircle'} size={15} />
@@ -574,11 +573,11 @@ function RevealModal({
       )}
       {reveal?.kind === 'url' && (
         <div className={s.form}>
-          <div className={ui.field}>
-            <span className={ui.label}>URL</span>
+          <Field>
+            <Label asChild><span>URL</span></Label>
             <CopyField value={reveal.url} label="받는 웹훅 URL" done="URL을 복사했어요" />
-            <span className={ui.help}>이 URL을 아는 누구나 내 권한으로 작업을 만들 수 있어요. 지금 복사해 두세요. 다시 볼 수 없어요.</span>
-          </div>
+            <HelpText asChild><span>이 URL을 아는 누구나 내 권한으로 작업을 만들 수 있어요. 지금 복사해 두세요. 다시 볼 수 없어요.</span></HelpText>
+          </Field>
           {incomingExamples(reveal.url, reveal.hook.allowUpdates, due).map((ex) => (
             <div key={ex.title}>
               <p className={s.bodyLabel}>{ex.title}</p>

@@ -1,12 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Alert, AlertDescription, AlertTitle, Button, ConfirmModal, Icon, Input, isEnter, Segment, SegmentedControl, Skeleton, Table, TableCell, TableHead, TableRow, TableWrap } from 'noon-ui';
 import { Code, CopyField } from '@/components/Copy';
-import { Icon } from '@/components/Icon';
-import { ConfirmModal, isEnter, Skeleton, ui } from '@/components/primitives';
 import { Page, ViewHeader } from '@/components/View';
 import { api } from '@/lib/api';
-import { cx, relativeTime } from '@/lib/format';
+import { relativeTime } from '@/lib/format';
 import { setUser, useApp } from '@/lib/store';
 import { toast } from '@/lib/toast';
 import { workspaceLabel, WorkspaceMark } from '@/components/WorkspaceSwitcher';
@@ -55,19 +54,19 @@ function SkeletonRows({ cols }: { cols: number }) {
   return (
     <>
       {[0, 1].map((r) => (
-        <tr key={r} className={ui.tr}>
-          <td className={ui.td}>
+        <TableRow key={r}>
+          <TableCell>
             <div className={s.nameText}>
               <Skeleton width={120} height={13} />
               <Skeleton width={80} height={11} style={{ marginTop: 6 }} />
             </div>
-          </td>
+          </TableCell>
           {Array.from({ length: cols - 1 }, (_, i) => (
-            <td key={i} className={ui.td}>
+            <TableCell key={i}>
               <Skeleton width={i === cols - 2 ? 48 : 64} height={13} style={{ marginLeft: i === cols - 2 ? 'auto' : undefined }} />
-            </td>
+            </TableCell>
           ))}
-        </tr>
+        </TableRow>
       ))}
     </>
   );
@@ -178,14 +177,14 @@ export default function AiSettingsPage() {
           <div className={base.body}>
             <CopyField value={mcpUrl} label="MCP 서버 주소" done="MCP 주소를 복사했어요" />
             {mismatch && (
-              <div className={cx(ui.alert, s.prose)} data-tone="warn" role="note">
+              <Alert tone="warn" className={s.prose} role="note">
                 <Icon name="alert" size={16} />
-                <p className={ui.alertTitle}>접속 주소가 서버 설정과 달라요</p>
-                <p className={ui.alertDescription}>
+                <AlertTitle asChild><p>접속 주소가 서버 설정과 달라요</p></AlertTitle>
+                <AlertDescription asChild><p>
                   서버의 <code>PUBLIC_URL</code>이 <b>{info!.publicUrl}</b>로 설정되어 있지만 지금은 <b>{origin}</b>로 접속 중이에요. AI 도구의
                   OAuth 로그인이 실패할 수 있으니 배포 환경변수 <code>PUBLIC_URL</code>을 실제 주소로 맞춰주세요.
-                </p>
-              </div>
+                </p></AlertDescription>
+              </Alert>
             )}
             <div>
               <p className={s.subhead}>AI가 할 수 있는 일</p>
@@ -206,13 +205,13 @@ export default function AiSettingsPage() {
         {/* ───────── how to connect */}
         <SettingsSection title="연결 방법" lead="쓰고 있는 AI 도구를 고르고 순서대로 따라 하세요.">
           <div className={base.body}>
-            <div className={cx(ui.segmented, s.clientTabs)} role="group" aria-label="AI 도구">
+            <SegmentedControl className={s.clientTabs} role="group" aria-label="AI 도구">
               {CLIENTS.map(([k, label]) => (
-                <button key={k} type="button" className={ui.segment} aria-pressed={tab === k} onClick={() => setTab(k)}>
+                <Segment key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>
                   {label}
-                </button>
+                </Segment>
               ))}
-            </div>
+            </SegmentedControl>
 
             {tab === 'claude' && (
               <ol className={s.steps}>
@@ -298,9 +297,11 @@ export default function AiSettingsPage() {
           title="Agent Skill"
           lead="MCP가 ‘무엇을 할 수 있는지’라면, Skill은 ‘언제 어떻게 써야 하는지’예요. 미루기 전 반드시 파급 예측을 먼저 보여주고, 목표를 의존 관계가 있는 계획으로 쪼개는 방법이 담겨 있어요. 이 서버 주소가 미리 들어간 상태로 받아져요."
           action={
-            <a className={cx(ui.btn, ui.outline, ui.sm)} href="/api/skill.zip" download>
-              <Icon name="download" size={14} /> obelisk-skill.zip 받기
-            </a>
+            <Button asChild variant="outline" size="sm">
+              <a href="/api/skill.zip" download>
+                <Icon name="download" size={14} /> obelisk-skill.zip 받기
+              </a>
+            </Button>
           }
         >
           <ul className={s.install}>
@@ -326,123 +327,118 @@ export default function AiSettingsPage() {
         {/* ───────── personal tokens */}
         <SettingsSection title="개인 API 토큰" lead="OAuth를 지원하지 않는 도구나 스크립트용이에요. 토큰은 만들 때 한 번만 보여드려요.">
           <div className={base.body}>
-            <div className={cx(ui.tableWrap, s.tableFlush)}>
-              <table className={ui.table}>
+            <TableWrap className={s.tableFlush}>
+              <Table>
                 <thead>
-                  <tr className={ui.tr}>
-                    <th className={ui.th}>이름</th>
-                    <th className={cx(ui.th, s.colWhen)}>마지막 사용</th>
-                    <th className={cx(ui.th, s.colAction)}>
+                  <TableRow>
+                    <TableHead>이름</TableHead>
+                    <TableHead className={s.colWhen}>마지막 사용</TableHead>
+                    <TableHead className={s.colAction}>
                       <span className="sr-only">관리</span>
-                    </th>
-                  </tr>
+                    </TableHead>
+                  </TableRow>
                 </thead>
                 <tbody>
                   {!loaded ? (
                     <SkeletonRows cols={3} />
                   ) : tokens.length === 0 ? (
-                    <tr className={ui.tr}>
-                      <td className={cx(ui.td, s.emptyCell)} colSpan={3}>
+                    <TableRow>
+                      <TableCell className={s.emptyCell} colSpan={3}>
                         아직 만든 토큰이 없어요
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     tokens.map((t) => (
-                      <tr key={t.id} className={ui.tr}>
-                        <td className={ui.td}>
+                      <TableRow key={t.id}>
+                        <TableCell>
                           <div className={s.nameText}>
                             <div className={s.name}>{t.name}</div>
                             <code className={s.sub}>{t.prefix}</code>
                           </div>
-                        </td>
-                        <td className={cx(ui.td, s.colWhen)}>{relativeTime(t.lastUsedAt)}</td>
-                        <td className={cx(ui.td, s.colAction)}>
-                          <button
-                            className={cx(ui.btn, ui.sm, ui.dangerGhost)}
-                            onClick={() => setRevoke({ kind: 'token', id: t.id, name: t.name })}
-                          >
+                        </TableCell>
+                        <TableCell className={s.colWhen}>{relativeTime(t.lastUsedAt)}</TableCell>
+                        <TableCell className={s.colAction}>
+                          <Button variant="dangerGhost" size="sm"
+                            onClick={() => setRevoke({ kind: 'token', id: t.id, name: t.name })}>
                             폐기
-                          </button>
-                        </td>
-                      </tr>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
                     ))
                   )}
                 </tbody>
-              </table>
-            </div>
+              </Table>
+            </TableWrap>
 
             <div className={s.createRow}>
-              <input
-                className={ui.input}
+              <Input
                 placeholder="토큰 이름 (예: Claude Code 노트북)"
                 aria-label="새 토큰 이름"
                 value={tokenName}
                 onChange={(e) => setTokenName(e.target.value)}
                 onKeyDown={(e) => isEnter(e) && void createToken()}
               />
-              <button type="button" className={cx(ui.btn, ui.outline)} onClick={() => void createToken()}>
+              <Button variant="outline" type="button" onClick={() => void createToken()}>
                 <Icon name="plus" size={15} /> 토큰 만들기
-              </button>
+              </Button>
             </div>
 
             {fresh && (
-              <div className={cx(ui.alert, s.reveal)} data-tone="ok" role="status">
+              <Alert tone="ok" className={s.reveal} role="status">
                 <Icon name="checkCircle" size={16} />
-                <p className={ui.alertTitle}>새 토큰이에요. 지금 복사해 두세요. 다시 볼 수 없어요.</p>
+                <AlertTitle asChild><p>새 토큰이에요. 지금 복사해 두세요. 다시 볼 수 없어요.</p></AlertTitle>
                 <div className={s.revealBody}>
                   <CopyField value={fresh} label="새 토큰" done="토큰을 복사했어요" />
                 </div>
-              </div>
+              </Alert>
             )}
           </div>
         </SettingsSection>
 
         {/* ───────── connected apps */}
         <SettingsSection title="연결된 앱" lead="OAuth로 접근을 허용한 AI 도구들이에요. 연결을 끊으면 즉시 접근이 차단돼요.">
-          <div className={cx(ui.tableWrap, s.tableFlush)}>
-            <table className={ui.table}>
+          <TableWrap className={s.tableFlush}>
+            <Table>
               <thead>
-                <tr className={ui.tr}>
-                  <th className={ui.th}>앱</th>
-                  <th className={cx(ui.th, s.colWhen)}>마지막 사용</th>
-                  <th className={cx(ui.th, s.colAction)}>
+                <TableRow>
+                  <TableHead>앱</TableHead>
+                  <TableHead className={s.colWhen}>마지막 사용</TableHead>
+                  <TableHead className={s.colAction}>
                     <span className="sr-only">관리</span>
-                  </th>
-                </tr>
+                  </TableHead>
+                </TableRow>
               </thead>
               <tbody>
                 {!loaded ? (
                   <SkeletonRows cols={3} />
                 ) : grants.length === 0 ? (
-                  <tr className={ui.tr}>
-                    <td className={cx(ui.td, s.emptyCell)} colSpan={3}>
+                  <TableRow>
+                    <TableCell className={s.emptyCell} colSpan={3}>
                       연결된 앱이 없어요
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   grants.map((g) => (
-                    <tr key={g.id} className={ui.tr}>
-                      <td className={ui.td}>
+                    <TableRow key={g.id}>
+                      <TableCell>
                         <div className={s.nameText}>
                           <div className={s.name}>{g.clientName}</div>
                           <div className={s.sub}>{new Date(g.createdAt).toLocaleDateString('ko-KR')} 연결</div>
                         </div>
-                      </td>
-                      <td className={cx(ui.td, s.colWhen)}>{relativeTime(g.lastUsedAt)}</td>
-                      <td className={cx(ui.td, s.colAction)}>
-                        <button
-                          className={cx(ui.btn, ui.sm, ui.dangerGhost)}
-                          onClick={() => setRevoke({ kind: 'grant', id: g.id, name: g.clientName })}
-                        >
+                      </TableCell>
+                      <TableCell className={s.colWhen}>{relativeTime(g.lastUsedAt)}</TableCell>
+                      <TableCell className={s.colAction}>
+                        <Button variant="dangerGhost" size="sm"
+                          onClick={() => setRevoke({ kind: 'grant', id: g.id, name: g.clientName })}>
                           연결 끊기
-                        </button>
-                      </td>
-                    </tr>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
               </tbody>
-            </table>
-          </div>
+            </Table>
+          </TableWrap>
         </SettingsSection>
       </div>
 

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId, type ReactNode } from 'react';
+import {  } from 'noon-ui';
 import { cx } from '@/lib/format';
 import { useApp } from '@/lib/store';
 import s from './settings.module.css';

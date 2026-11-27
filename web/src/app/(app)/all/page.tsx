@@ -3,8 +3,7 @@
 import { compareTasks, selectView, type Task } from '@obelisk/core';
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { Icon } from '@/components/Icon';
-import { buttonClass, tip, ui } from '@/components/primitives';
+import { Button, Dot, Icon, tip } from 'noon-ui';
 import { QuickAdd } from '@/components/QuickAdd';
 import { EmptyState, Page, TaskGroup, ViewHeader } from '@/components/View';
 import { useTasks } from '@/lib/hooks';
@@ -48,7 +47,7 @@ export default function AllPage() {
             title={
               <span className={s.groupTitle}>
                 {g.color ? (
-                  <span className={ui.dot} style={{ background: `var(--c-${g.color})` }} />
+                  <Dot project={g.color} />
                 ) : (
                   <Icon name="inbox" size={14} className={s.groupIcon} />
                 )}
@@ -73,11 +72,11 @@ export default function AllPage() {
           title="진행 중인 작업이 없어요"
           body="새 작업을 추가해보세요. “#프로젝트”를 붙이면 프로젝트별로 정리돼요."
           action={
-            <button type="button" className={buttonClass({ variant: 'outline', size: 'sm' })} onClick={() => setUi({ quickAdd: true })}>
+            <Button variant="outline" size="sm" onClick={() => setUi({ quickAdd: true })}>
               <Icon name="plus" size={15} />
               새 작업
               <kbd>N</kbd>
-            </button>
+            </Button>
           }
         />
       )}

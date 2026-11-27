@@ -2,9 +2,8 @@
 
 import type { User } from '@obelisk/core';
 import { useEffect, useState } from 'react';
-import { Badge, Modal, ui } from '@/components/primitives';
+import { Alert, AlertDescription, Badge, Button, Field, Input, Label, Modal } from 'noon-ui';
 import { api } from '@/lib/api';
-import { cx } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { SettingsRow } from './SettingsNav';
 import s from './settings.module.css';
@@ -53,14 +52,14 @@ export function EmailRow({ user }: { user: User | null }) {
           <span className={s.value}>{user?.email ?? ''}</span>
           <Badge tone={verified ? 'ok' : 'secondary'}>{verified ? '확인됨' : '확인 전'}</Badge>
           {mail && !verified && (
-            <button className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => void verify()} disabled={sending}>
+            <Button variant="outline" size="sm" onClick={() => void verify()} disabled={sending}>
               {sending ? '보내는 중…' : '확인 메일 보내기'}
-            </button>
+            </Button>
           )}
           {mail && (
-            <button className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => setChanging(true)}>
+            <Button variant="outline" size="sm" onClick={() => setChanging(true)}>
               바꾸기
-            </button>
+            </Button>
           )}
         </div>
       </SettingsRow>
@@ -108,17 +107,17 @@ function ChangeEmailDialog({ open, onClose, current }: { open: boolean; onClose:
       width={440}
       footer={
         sent ? (
-          <button className={cx(ui.btn, ui.primary)} onClick={onClose}>
+          <Button variant="primary" onClick={onClose}>
             확인
-          </button>
+          </Button>
         ) : (
           <>
-            <button className={cx(ui.btn, ui.outline)} onClick={onClose}>
+            <Button variant="outline" onClick={onClose}>
               취소
-            </button>
-            <button className={cx(ui.btn, ui.primary)} type="submit" form="change-email" disabled={busy || !email.trim() || !password}>
+            </Button>
+            <Button variant="primary" type="submit" form="change-email" disabled={busy || !email.trim() || !password}>
               {busy ? '보내는 중…' : '확인 메일 보내기'}
-            </button>
+            </Button>
           </>
         )
       }
@@ -130,39 +129,37 @@ function ChangeEmailDialog({ open, onClose, current }: { open: boolean; onClose:
       ) : (
         <form id="change-email" className={s.dialogForm} onSubmit={submit}>
           {error && (
-            <div className={ui.alert} data-tone="danger" role="alert">
-              <div className={ui.alertDescription}>{error}</div>
-            </div>
+            <Alert tone="danger" role="alert">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
-          <div className={ui.field}>
-            <label className={ui.label} htmlFor="change-email-address">
+          <Field>
+            <Label htmlFor="change-email-address">
               새 이메일
-            </label>
-            <input
+            </Label>
+            <Input
               id="change-email-address"
               type="email"
-              className={ui.input}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               autoFocus
               required
             />
-          </div>
-          <div className={ui.field}>
-            <label className={ui.label} htmlFor="change-email-password">
+          </Field>
+          <Field>
+            <Label htmlFor="change-email-password">
               비밀번호
-            </label>
-            <input
+            </Label>
+            <Input
               id="change-email-password"
               type="password"
-              className={ui.input}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
               required
             />
-          </div>
+          </Field>
         </form>
       )}
     </Modal>

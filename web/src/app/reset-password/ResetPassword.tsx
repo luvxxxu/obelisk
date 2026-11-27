@@ -4,8 +4,7 @@ import type { User } from '@obelisk/core';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Icon, Logo } from '@/components/Icon';
-import { buttonClass, Spinner, ui } from '@/components/primitives';
+import { Icon, Logo, Spinner, Alert, AlertDescription, AlertTitle, Button } from 'noon-ui';
 import { api } from '@/lib/api';
 import { load } from '@/lib/store';
 import { toast } from '@/lib/toast';
@@ -84,19 +83,21 @@ export function ResetPassword() {
         )}
 
         {state.kind === 'invalid' && (
-          <Link href="/forgot-password" className={buttonClass({ variant: 'primary', size: 'lg', block: true, className: s.action })}>
-            새 링크 받기
-          </Link>
+          <Button asChild variant="primary" size="lg" block className={s.action}>
+            <Link href="/forgot-password">
+              새 링크 받기
+            </Link>
+          </Button>
         )}
 
         {state.kind === 'ready' && (
           <form className={s.form} onSubmit={submit} aria-busy={busy}>
             {error && (
-              <div className={ui.alert} data-tone="danger" role="alert">
+              <Alert tone="danger" role="alert">
                 <Icon name="alertCircle" size={16} />
-                <div className={ui.alertTitle}>비밀번호를 바꾸지 못했어요</div>
-                <div className={ui.alertDescription}>{error}</div>
-              </div>
+                <AlertTitle>비밀번호를 바꾸지 못했어요</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
             {/* Lets password managers file the new password under the right account. */}
             <input type="email" name="username" autoComplete="username" value={state.email} readOnly hidden />
@@ -109,16 +110,16 @@ export function ResetPassword() {
               help="8자 이상으로 만들어 주세요."
               autoFocus
             />
-            <button type="submit" className={buttonClass({ variant: 'primary', size: 'lg', block: true, className: `${s.action} ${s.submit}` })} disabled={busy}>
+            <Button type="submit" variant="primary" size="lg" block className={`${s.action} ${s.submit}`} disabled={busy}>
               {busy ? (
                 <>
-                  <span className={ui.spinner} aria-hidden="true" />
+                  <Spinner aria-hidden="true" />
                   바꾸는 중…
                 </>
               ) : (
                 '비밀번호 바꾸고 로그인'
               )}
-            </button>
+            </Button>
           </form>
         )}
 

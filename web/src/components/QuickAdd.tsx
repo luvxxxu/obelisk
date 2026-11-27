@@ -18,99 +18,28 @@ import {
   type TriageSuggestion,
 } from '@obelisk/core';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import {
+  QuickAddChips,
+  QuickAddComposer,
+  QuickAddField,
+  QuickAddJevRow,
+  QuickAddSyntaxHelp,
+  type BadgeTone,
+  type QuickAddChipData,
+  type QuickAddJevOffer,
+} from 'noon-ui';
 import { useClock } from '@/lib/clock';
-import { cx } from '@/lib/format';
 import { fetchTriage, useJev } from '@/lib/jev';
 import { canWriteProject, createProject, createTask, useApp } from '@/lib/store';
 import { peekCommit } from '@/lib/timeplan';
 import { toast } from '@/lib/toast';
 import { setUi } from '@/lib/ui-state';
-import { Icon } from './Icon';
 import { oddsTone } from './TimeTracking';
-import { tip, ui, type BadgeTone } from './primitives';
-import s from './QuickAdd.module.css';
 
 type JevKind = 'project' | 'priority' | 'fixed';
 
 export interface QuickAddHandle {
   focus: () => void;
-}
-
-/** Syntax cheat-sheet shared by the modal (always shown) and the inline "?" toggle. */
-function SyntaxHelp({ onClose }: { onClose?: () => void }) {
-  return (
-    <div className={s.help}>
-      {onClose && (
-        <div className={s.helpHead}>
-          <span>이렇게 적으면 알아서 정리돼요</span>
-          <button
-            type="button"
-            className={ui.iconBtn}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={onClose}
-            aria-label="도움말 닫기"
-          >
-            <Icon name="x" size={14} />
-          </button>
-        </div>
-      )}
-      <dl className={s.helpList}>
-        <div className={s.helpRow}>
-          <dt>
-            <Icon name="calendar" size={13} /> 날짜
-          </dt>
-          <dd>
-            <code>오늘</code> <code>내일</code> <code>금요일</code> <code>다음 주 수요일</code> <code>11/20</code> <code>3일 후</code>{' '}
-            <code>11/20~11/22</code>
-          </dd>
-        </div>
-        <div className={s.helpRow}>
-          <dt>
-            <Icon name="clock" size={13} /> 시각
-          </dt>
-          <dd>
-            <code>오후 3시</code> <code>15:30</code> <code>3시 반</code> <code>10시~11시</code>{' '}
-            <span className={s.helpNote}>날짜 없이 쓰면 다가오는 그 시각</span>
-          </dd>
-        </div>
-        <div className={s.helpRow}>
-          <dt>
-            <Icon name="hash" size={13} /> 프로젝트
-          </dt>
-          <dd>
-            <code>#업무</code> <span className={s.helpNote}>없는 이름이면 새로 만들어요</span>
-          </dd>
-        </div>
-        <div className={s.helpRow}>
-          <dt>
-            <Icon name="flag" size={13} /> 우선순위
-          </dt>
-          <dd>
-            <code>!높음</code> <code>!보통</code> <code>!낮음</code>
-          </dd>
-        </div>
-        <div className={s.helpRow}>
-          <dt>
-            <Icon name="timer" size={13} /> 예상 시간
-          </dt>
-          <dd>
-            <code>~30분</code> <code>~1h30m</code> <code>~2시간</code> <span className={s.helpNote}>하루 계획과 완료 확률에 써요</span>
-          </dd>
-        </div>
-        <div className={s.helpRow}>
-          <dt>
-            <Icon name="pin" size={13} /> 고정 일정
-          </dt>
-          <dd>
-            <code>@고정</code> <span className={s.helpNote}>움직이지 않는 약속·마감</span>
-          </dd>
-        </div>
-      </dl>
-      <div className={s.helpFoot}>
-        예: <span className={s.helpExample}>기획서 초안 내일 오후 3시 #업무 !높음</span> · 입력창 아래에 뜬 항목을 누르면 인식을 취소해요
-      </div>
-    </div>
-  );
 }
 
 /**
@@ -203,11 +132,11 @@ export const QuickAdd = forwardRef<
     live?.project?.id && !projectChosen && live.project.confidence >= 0.5
       ? activeProjects.find((p) => p.id === live.project!.id && canWriteProject(p.id))
       : undefined;
-  const offers: { kind: JevKind; text: string; confidence: number; color?: string }[] = [];
-  if (live && jevProject) offers.push({ kind: 'project', text: jevProject.name, confidence: live.project!.confidence, color: `var(--c-${jevProject.color})` });
+  const offers: Omit<QuickAddJevOffer, 'on'>[] = [];
+  if (live && jevProject) offers.push({ kind: 'project', label: jevProject.name, confidence: live.project!.confidence, projectColor: jevProject.color });
   if (live && parsed.priority === null && live.priority.value > 0)
-    offers.push({ kind: 'priority', text: `우선순위 ${PRIORITY_LABEL_KO[live.priority.value]}`, confidence: live.priority.confidence });
-  if (live && !parsed.fixed && live.fixed.value) offers.push({ kind: 'fixed', text: '고정 일정', confidence: live.fixed.probability });
+    offers.push({ kind: 'priority', label: `우선순위 ${PRIORITY_LABEL_KO[live.priority.value]}`, confidence: live.priority.confidence });
+  if (live && !parsed.fixed && live.fixed.value) offers.push({ kind: 'fixed', label: '고정 일정', confidence: live.fixed.probability });
   const toggleOffer = (k: JevKind) =>
     setAccepted((cur) => {
       const n = new Set(cur);
@@ -260,41 +189,29 @@ export const QuickAdd = forwardRef<
     const rel = formatRelativeKo(d, today);
     return rel.includes('월') ? rel : `${rel} · ${formatShortKo(d).replace(/ \(.\)$/, '')}`;
   };
-  const chips = parsed.tokens.map((t) => {
+  const chips = parsed.tokens.map((t): QuickAddChipData => {
     if (t.kind === 'date') {
       const [a, b] = t.value.split('~');
-      return {
-        kind: t.kind,
-        icon: 'calendar' as const,
-        text: b ? `${dateText(a!)} → ${dateText(b)}` : dateText(a!),
-        tone: 'info' as BadgeTone,
-      };
+      return { kind: t.kind, label: b ? `${dateText(a!)} → ${dateText(b)}` : dateText(a!), tone: 'info' };
     }
     if (t.kind === 'time') {
       const [a, b] = t.value.split('~');
       const time = b ? formatTimeRangeKo(a!, b) : formatTimeKo(a!);
       // A time typed without a date lands on today or tomorrow: say which.
       const day = !parsed.tokens.some((x) => x.kind === 'date') && parsed.dueDate ? `${formatRelativeKo(parsed.dueDate, today)} ` : '';
-      return { kind: t.kind, icon: 'clock' as const, text: `${day}${time}`, tone: 'info' as BadgeTone };
+      return { kind: t.kind, label: `${day}${time}`, tone: 'info' };
     }
     if (t.kind === 'project')
-      return {
-        kind: t.kind,
-        icon: 'hash' as const,
-        text: matched ? matched.name : `새 프로젝트 “${t.value}”`,
-        tone: 'outline' as BadgeTone,
-      };
+      return matched
+        ? { kind: t.kind, label: matched.name, tone: 'outline', projectColor: matched.color }
+        : { kind: t.kind, label: `새 프로젝트 “${t.value}”`, tone: 'outline' };
     if (t.kind === 'priority') {
       const p = Number(t.value) as Priority;
-      return {
-        kind: t.kind,
-        icon: 'flag' as const,
-        text: `우선순위 ${PRIORITY_LABEL_KO[p]}`,
-        tone: (p === 3 ? 'danger' : p === 2 ? 'warn' : 'secondary') as BadgeTone,
-      };
+      const tone: BadgeTone = p === 3 ? 'danger' : p === 2 ? 'warn' : 'secondary';
+      return { kind: t.kind, label: `우선순위 ${PRIORITY_LABEL_KO[p]}`, tone };
     }
-    if (t.kind === 'estimate') return { kind: t.kind, icon: 'timer' as const, text: `${formatDurationKo(Number(t.value))} 걸림`, tone: 'secondary' as BadgeTone };
-    return { kind: t.kind, icon: 'pin' as const, text: '고정 일정', tone: 'outline' as BadgeTone };
+    if (t.kind === 'estimate') return { kind: t.kind, label: `${formatDurationKo(Number(t.value))} 걸림`, tone: 'secondary' };
+    return { kind: t.kind, label: '고정 일정', tone: 'outline' };
   });
 
   // ── Can this date be kept? Asked quietly once the line has a title and a due date.
@@ -327,165 +244,48 @@ export const QuickAdd = forwardRef<
   const isModal = variant === 'modal';
 
   return (
-    <div className={cx(s.wrap, isModal && s.modal, (focused || value) && s.active)}>
-      <div
-        className={s.field}
-        onMouseDown={(e) => {
-          // Clicking the padding / icon area focuses the text field.
-          if (!(e.target as HTMLElement).closest('button, input')) {
+    <QuickAddComposer variant={variant} active={focused || !!value}>
+      <QuickAddField
+        ref={input}
+        value={value}
+        onChange={setValue}
+        onSubmit={() => void submit()}
+        placeholder={placeholder}
+        autoFocus={autoFocus}
+        busy={busy}
+        canSubmit={!!parsed.title.trim()}
+        helpOpen={helpOpen}
+        onHelpToggle={isModal ? undefined : () => setHelpOpen((o) => !o)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onKeyDown={(e) => {
+          // Tab takes every Jev suggestion at once (and stays in the field).
+          if (e.key === 'Tab' && !e.shiftKey && offers.some((o) => !accepted.has(o.kind))) {
             e.preventDefault();
-            input.current?.focus();
+            setAccepted(new Set(offers.map((o) => o.kind)));
           }
         }}
-      >
-        <span className={s.plus} aria-hidden="true">
-          {busy ? <span className={ui.spinner} /> : <Icon name="plus" size={16} strokeWidth={2} />}
-        </span>
-        <input
-          ref={input}
-          className={s.input}
-          value={value}
-          autoFocus={autoFocus}
-          placeholder={placeholder ?? '할 일 추가 (예: 기획서 초안 내일 #업무 !높음)'}
-          onChange={(e) => setValue(e.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              void submit();
-            }
-            if (e.key === 'Escape') {
-              if (value) setValue('');
-              else input.current?.blur();
-            }
-            // Tab takes every Jev suggestion at once (and stays in the field).
-            if (e.key === 'Tab' && !e.shiftKey && offers.some((o) => !accepted.has(o.kind))) {
-              e.preventDefault();
-              setAccepted(new Set(offers.map((o) => o.kind)));
-            }
-          }}
-          aria-label="새 작업"
-        />
-        {typing ? (
-          <button
-            type="button"
-            className={s.submit}
-            disabled={busy || !parsed.title.trim()}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => void submit()}
-            aria-label="추가"
-            {...tip(parsed.title.trim() ? '추가' : '제목을 함께 적어주세요', { side: 'top', kbd: parsed.title.trim() ? '↵' : undefined })}
-          >
-            <Icon name="arrowUp" size={16} strokeWidth={2.25} />
-          </button>
-        ) : (
-          !isModal && (
-            <button
-              type="button"
-              className={s.helpBtn}
-              data-active={helpOpen}
-              aria-expanded={helpOpen}
-              aria-label="입력 도움말"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                setHelpOpen((o) => !o);
-                input.current?.focus();
-              }}
-              {...tip(helpOpen ? '도움말 닫기' : '날짜, #프로젝트, !우선순위를 한 줄에 적을 수 있어요', { side: 'top' })}
-            >
-              <span className={s.helpGlyph} aria-hidden="true">
-                ?
-              </span>
-              <span className={s.helpLabel}>입력 도움말</span>
-            </button>
-          )
-        )}
-      </div>
+      />
       {(chips.length > 0 || showDefaultDate || proposedOdds) && (
-        <div className={s.chips}>
-          {chips.map((c, i) => (
-            <button
-              key={`${c.kind}-${i}`}
-              type="button"
-              className={cx(ui.badge, s.chip)}
-              data-kind={c.kind}
-              data-tone={c.tone}
-              aria-label={`${c.text} 인식 취소`}
-              {...tip('누르면 인식을 취소하고 제목에 그대로 둬요', { side: 'bottom' })}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => setDisabled((d) => [...d, c.kind])}
-            >
-              {c.kind === 'project' && matched ? (
-                <span className={ui.dot} style={{ background: `var(--c-${matched.color})` }} />
-              ) : (
-                <Icon name={c.icon} size={12} />
-              )}
-              {c.text}
-              <Icon name="x" size={12} className={s.chipX} />
-            </button>
-          ))}
-          {showDefaultDate && (
-            <span className={cx(ui.badge, s.chip)} data-kind="default" data-tone="outline" {...tip('날짜를 적지 않으면 이 날짜로 들어가요', { side: 'bottom' })}>
-              <Icon name="calendar" size={12} />
-              {formatRelativeKo(defaultDueDate!, today)}
-              <span className={s.chipNote}>기본</span>
-            </span>
-          )}
-          {proposedOdds && (
-            <button
-              type="button"
-              className={cx(ui.badge, s.chip, s.oddsChip)}
-              data-odds={oddsTone(proposedOdds.probability)}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={openCommit}
-              {...tip(
-                proposedOdds.harmed.length
-                  ? `다른 작업 ${proposedOdds.harmed.length}개가 위험해져요 · 눌러서 가능한 날짜 보기`
-                  : `${oddsNow!.estimated ? '' : '예상 시간이 없어 평소 길이로 계산 · '}눌러서 가능한 날짜 보기`,
-                { side: 'bottom' },
-              )}
-            >
-              <Icon name="target" size={12} />
-              제때 {percentKo(proposedOdds.probability)}
-              {proposedOdds.harmed.length > 0 && <span className={s.chipNote}>밀리는 일 {proposedOdds.harmed.length}</span>}
-            </button>
-          )}
-        </div>
+        <QuickAddChips
+          chips={chips}
+          onDismiss={(c) => setDisabled((d) => [...d, c.kind])}
+          defaultDate={showDefaultDate ? formatRelativeKo(defaultDueDate!, today) : null}
+          odds={
+            proposedOdds && {
+              percent: percentKo(proposedOdds.probability),
+              tone: oddsTone(proposedOdds.probability),
+              harmed: proposedOdds.harmed.length,
+              estimated: oddsNow!.estimated,
+            }
+          }
+          onOddsClick={openCommit}
+        />
       )}
       {(offers.length > 0 || (asking && !live && jev.connected)) && typing && (
-        <div className={s.jevRow} aria-live="polite">
-          <span className={s.jevLabel} data-busy={asking || undefined}>
-            {asking ? <span className={cx(ui.spinner, s.jevSpin)} aria-hidden="true" /> : <Icon name="scale" size={13} />}
-            Jev
-          </span>
-          {offers.map((o) => {
-            const on = accepted.has(o.kind);
-            return (
-              <button
-                key={o.kind}
-                type="button"
-                className={cx(ui.badge, s.chip, s.jevChip)}
-                data-on={on || undefined}
-                aria-pressed={on}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => toggleOffer(o.kind)}
-                {...tip(on ? '누르면 제안을 빼요' : `누르면 적용해요 · 확신 ${Math.round(o.confidence * 100)}%`, { side: 'bottom' })}
-              >
-                {o.color ? <span className={ui.dot} style={{ background: o.color }} /> : <Icon name={o.kind === 'fixed' ? 'pin' : 'flag'} size={12} />}
-                {o.text}
-                {on ? <Icon name="check" size={12} strokeWidth={2.6} /> : <Icon name="plus" size={12} />}
-              </button>
-            );
-          })}
-          {offers.some((o) => !accepted.has(o.kind)) && (
-            <span className={s.jevHint}>
-              <kbd>Tab</kbd> 모두 적용
-            </span>
-          )}
-        </div>
+        <QuickAddJevRow offers={offers.map((o) => ({ ...o, on: accepted.has(o.kind) }))} thinking={asking} onToggle={toggleOffer} />
       )}
-      {(isModal || helpOpen) && <SyntaxHelp onClose={isModal ? undefined : () => setHelpOpen(false)} />}
-    </div>
+      {(isModal || helpOpen) && <QuickAddSyntaxHelp onClose={isModal ? undefined : () => setHelpOpen(false)} />}
+    </QuickAddComposer>
   );
 });

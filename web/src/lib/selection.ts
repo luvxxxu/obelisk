@@ -157,21 +157,10 @@ export function isPickable(_id: string): boolean {
 }
 
 /**
- * The press that closed a menu or a popover (its event time). It only dismissed that, so the list
- * must not also read it as a click on empty space that lets go of the picks.
+ * The press that closed a menu or a popover lives in noon-ui (its <Popover> marks it), so the
+ * list and the library share one record of it.
  */
-let dismissedAt = -Infinity;
-
-/** A menu's or popover's outside-press handler calls this with the press that closes it. */
-export function markDismissPress(e: Event) {
-  dismissedAt = e.timeStamp;
-}
-
-/** Whether the press made at `pressedAt` (its pointerdown's time) closed a menu or popover. */
-export function closedSomething(pressedAt: number): boolean {
-  // The popover hears the mousedown that follows the pointerdown of the same press.
-  return dismissedAt >= pressedAt - 16;
-}
+export { closedSomething, markDismissPress } from 'noon-ui';
 
 /** `visibleRowIds()` without the rows that cannot be picked (what ⌘A, a sweep and a box take). */
 export function pickableRowIds(): string[] {

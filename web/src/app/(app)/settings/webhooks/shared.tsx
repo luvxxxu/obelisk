@@ -2,8 +2,7 @@
 
 import type { Webhook, WebhookDelivery } from '@obelisk/core';
 import { useRef, type ReactNode } from 'react';
-import { Icon, type IconName } from '@/components/Icon';
-import { Popover, ui, useDisclosure } from '@/components/primitives';
+import { Icon, IconButton, MenuItem, MenuSeparator, Popover, useDisclosure, type IconName } from 'noon-ui';
 import { cx, relativeTime } from '@/lib/format';
 import s from './webhooks.module.css';
 
@@ -45,19 +44,18 @@ export function RowMenu({ label, actions }: { label: string; actions: MenuAction
   const shown = actions.filter((a) => !a.hidden);
   return (
     <>
-      <button ref={ref} type="button" className={ui.iconBtn} aria-haspopup="menu" aria-expanded={d.open} aria-label={label} onClick={d.toggle}>
+      <IconButton ref={ref} type="button" aria-haspopup="menu" aria-expanded={d.open} aria-label={label} onClick={d.toggle}>
         <Icon name="more" size={16} />
-      </button>
+      </IconButton>
       <Popover anchor={ref} open={d.open} onClose={d.close} align="end" width={210}>
         <div role="menu" aria-label={label}>
           {shown.map((a, i) => (
             <div key={a.label}>
-              {a.danger && i > 0 && <div className={ui.menuSep} role="separator" />}
-              <button
+              {a.danger && i > 0 && <MenuSeparator />}
+              <MenuItem
                 type="button"
                 role="menuitem"
-                className={ui.menuItem}
-                data-tone={a.danger ? 'danger' : undefined}
+                tone={a.danger ? 'danger' : undefined}
                 onClick={() => {
                   d.close();
                   a.onSelect();
@@ -65,7 +63,7 @@ export function RowMenu({ label, actions }: { label: string; actions: MenuAction
               >
                 <Icon name={a.icon} size={15} />
                 {a.label}
-              </button>
+              </MenuItem>
             </div>
           ))}
         </div>

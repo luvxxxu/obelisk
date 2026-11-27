@@ -2,10 +2,8 @@
 
 import { cloudflareJevUrl, JEV_PRESETS, jevEndpoint, jevPresetOf, type JevPresetId, type JevStatus } from '@obelisk/core';
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Icon } from '@/components/Icon';
-import { Badge, ConfirmModal, Switch, ui, useDisclosure } from '@/components/primitives';
+import { Alert, AlertDescription, AlertTitle, Badge, Button, ConfirmModal, Field, HelpText, Icon, Input, Label, Segment, SegmentedControl, Spinner, Switch, useDisclosure } from 'noon-ui';
 import { Page, ViewHeader } from '@/components/View';
-import { cx } from '@/lib/format';
 import { saveJevSettings, useJev } from '@/lib/jev';
 import { toast } from '@/lib/toast';
 import { setUi } from '@/lib/ui-state';
@@ -215,13 +213,13 @@ export default function JevSettingsPage() {
           lead="Jev는 TypeSafe의 판단 모델이에요. 같은 System One API를 쓰는 곳이면 어디든 연결할 수 있어요 — TypeSafe, OpenRouter, 무료 한도가 있는 Cloudflare, 직접 띄운 서버. 연결하면 작업마다 중요도와 미뤄도 되는지를 판단해 주고, 날짜와 파급 계산은 Obelisk의 지연 예측 엔진이 그대로 맡아요."
         >
           {jev.keyUnreadable && (
-            <div className={cx(ui.alert, j.alert)} data-tone="danger" role="alert">
+            <Alert tone="danger" className={j.alert} role="alert">
               <Icon name="alert" size={16} />
-              <div className={ui.alertTitle}>저장된 키(…{jev.hint ?? ''})를 열 수 없어요</div>
-              <div className={ui.alertDescription}>
+              <AlertTitle>저장된 키(…{jev.hint ?? ''})를 열 수 없어요</AlertTitle>
+              <AlertDescription>
                 서버의 암호화 키(SECRET_KEY)가 바뀌었거나 다른 서버의 데이터를 옮겨 오면 이렇게 돼요. 아래에 키를 다시 입력하면 바로 다시 연결돼요.
-              </div>
-            </div>
+              </AlertDescription>
+            </Alert>
           )}
           {(jev.connected || jev.keyUnreadable) && (
             <SettingsRow
@@ -237,34 +235,32 @@ export default function JevSettingsPage() {
                 </>
               }
             >
-              <button type="button" className={cx(ui.btn, ui.dangerGhost, ui.sm)} onClick={disconnect.toggle}>
+              <Button variant="dangerGhost" size="sm" type="button" onClick={disconnect.toggle}>
                 연결 해제
-              </button>
+              </Button>
             </SettingsRow>
           )}
           <SettingsRow stack label={jev.connected ? '서비스·모델 바꾸기' : '서비스'} description={<ServiceHelp id={service} />}>
             <div className={j.form}>
-              <div className={cx(ui.segmented, j.seg)} role="radiogroup" aria-label="서비스">
+              <SegmentedControl className={j.seg} role="radiogroup" aria-label="서비스">
                 {SERVICES.map((x) => (
-                  <button
+                  <Segment
                     key={x.id}
                     type="button"
                     role="radio"
                     aria-checked={service === x.id}
                     aria-pressed={service === x.id}
-                    className={ui.segment}
-                    onClick={() => pick(x.id)}
-                  >
+                    onClick={() => pick(x.id)}>
                     {x.label}
-                  </button>
+                  </Segment>
                 ))}
-              </div>
+              </SegmentedControl>
 
               {service === 'cloudflare' && (
-                <label className={ui.field}>
-                  <span className={ui.label}>계정 ID</span>
-                  <input
-                    className={cx(ui.input, j.mono)}
+                <Field asChild><label>
+                  <Label asChild><span>계정 ID</span></Label>
+                  <Input
+                    className={j.mono}
                     autoComplete="off"
                     spellCheck={false}
                     placeholder="32자리 영문·숫자"
@@ -273,15 +269,15 @@ export default function JevSettingsPage() {
                     onKeyDown={enter}
                     aria-invalid={account !== '' && !accountOk}
                   />
-                  {account !== '' && !accountOk && <span className={ui.help}>계정 ID는 32자리 영문·숫자예요.</span>}
-                </label>
+                  {account !== '' && !accountOk && <HelpText asChild tone="danger"><span>계정 ID는 32자리 영문·숫자예요.</span></HelpText>}
+                </label></Field>
               )}
 
               {service === 'custom' && (
-                <label className={ui.field}>
-                  <span className={ui.label}>Base URL</span>
-                  <input
-                    className={cx(ui.input, j.mono)}
+                <Field asChild><label>
+                  <Label asChild><span>Base URL</span></Label>
+                  <Input
+                    className={j.mono}
                     type="url"
                     autoComplete="off"
                     spellCheck={false}
@@ -290,16 +286,16 @@ export default function JevSettingsPage() {
                     onChange={(e) => setCustomUrl(e.target.value)}
                     onKeyDown={enter}
                   />
-                </label>
+                </label></Field>
               )}
 
-              <div className={ui.field}>
-                <label className={ui.label} htmlFor="jev-model">
+              <Field>
+                <Label htmlFor="jev-model">
                   모델
-                </label>
-                <input
+                </Label>
+                <Input
                   id="jev-model"
-                  className={cx(ui.input, j.mono)}
+                  className={j.mono}
                   autoComplete="off"
                   spellCheck={false}
                   placeholder={service === 'typesafe' ? 'jev-latest (기본)' : '서비스에서 쓰는 모델 이름'}
@@ -308,26 +304,25 @@ export default function JevSettingsPage() {
                   onKeyDown={enter}
                 />
                 {suggestions.length > 1 && (
-                  <div className={cx(ui.segmented, j.seg)} data-size="sm" role="group" aria-label="추천 모델">
+                  <SegmentedControl size="sm" className={j.seg} role="group" aria-label="추천 모델">
                     {suggestions.map((id) => (
-                      <button key={id} type="button" className={cx(ui.segment, j.mono)} aria-pressed={m === id} onClick={() => setModel(id)}>
+                      <Segment key={id} type="button" className={j.mono} aria-pressed={m === id} onClick={() => setModel(id)}>
                         {id}
-                      </button>
+                      </Segment>
                     ))}
-                  </div>
+                  </SegmentedControl>
                 )}
-                {MODEL_NOTE[m] && <span className={ui.help}>{MODEL_NOTE[m]}</span>}
-              </div>
+                {MODEL_NOTE[m] && <HelpText asChild><span>{MODEL_NOTE[m]}</span></HelpText>}
+              </Field>
 
-              <div className={ui.field}>
-                <label className={ui.label} htmlFor="jev-key">
+              <Field>
+                <Label htmlFor="jev-key">
                   {KEY_LABEL[service].label}
                   {jev.connected && sameHost && <span className={j.optional}> · 같은 서비스면 비워 둬도 돼요</span>}
-                </label>
+                </Label>
                 <div className={j.inputRow}>
-                  <input
+                  <Input
                     id="jev-key"
-                    className={ui.input}
                     type={show ? 'text' : 'password'}
                     autoComplete="off"
                     spellCheck={false}
@@ -336,20 +331,20 @@ export default function JevSettingsPage() {
                     onChange={(e) => setKey(e.target.value)}
                     onKeyDown={enter}
                   />
-                  <button type="button" className={cx(ui.btn, ui.ghost, ui.icon)} onClick={() => setShow((v) => !v)} aria-label={show ? '키 숨기기' : '키 보기'}>
+                  <Button variant="ghost" icon type="button" onClick={() => setShow((v) => !v)} aria-label={show ? '키 숨기기' : '키 보기'}>
                     <Icon name="eye" size={15} />
-                  </button>
-                  <button type="button" className={cx(ui.btn, ui.primary)} disabled={!canSave} onClick={() => void save()}>
-                    {busy && <span className={ui.spinner} />}
+                  </Button>
+                  <Button variant="primary" type="button" disabled={!canSave} onClick={() => void save()}>
+                    {busy && <Spinner />}
                     {!k && jev.connected ? '저장' : jev.connected ? '바꾸기' : jev.keyUnreadable ? '다시 연결' : '연결'}
-                  </button>
+                  </Button>
                 </div>
                 {needsKey ? (
-                  <span className={ui.help}>다른 서비스로 바꾸려면 그 서비스의 키도 입력하세요. 저장된 키는 다른 주소로 보내지 않아요.</span>
+                  <HelpText asChild><span>다른 서비스로 바꾸려면 그 서비스의 키도 입력하세요. 저장된 키는 다른 주소로 보내지 않아요.</span></HelpText>
                 ) : (
-                  <span className={ui.help}>저장하기 전에 키가 실제로 동작하는지 한 번 확인해요.</span>
+                  <HelpText asChild><span>저장하기 전에 키가 실제로 동작하는지 한 번 확인해요.</span></HelpText>
                 )}
-              </div>
+              </Field>
 
               {endpoint && (
                 <p className={j.endpoint}>
@@ -395,12 +390,12 @@ export default function JevSettingsPage() {
           action={
             jev.connected ? (
               <>
-                <button type="button" className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => setUi({ jev: { kind: 'priority' } })}>
+                <Button variant="outline" size="sm" type="button" onClick={() => setUi({ jev: { kind: 'priority' } })}>
                   우선순위 정리 열기
-                </button>
-                <button type="button" className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => setUi({ jev: { kind: 'postpone', scope: 'today' } })}>
+                </Button>
+                <Button variant="outline" size="sm" type="button" onClick={() => setUi({ jev: { kind: 'postpone', scope: 'today' } })}>
                   미룰 작업 고르기
-                </button>
+                </Button>
               </>
             ) : undefined
           }

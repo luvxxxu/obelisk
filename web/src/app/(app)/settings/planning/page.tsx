@@ -12,8 +12,7 @@ import {
   type WorkHours,
 } from '@obelisk/core';
 import { useEffect, useMemo, useState } from 'react';
-import { Icon } from '@/components/Icon';
-import { Button, Switch, ui } from '@/components/primitives';
+import { Button, Icon, IconButton, Input, Select, Switch } from 'noon-ui';
 import { Page, ViewHeader } from '@/components/View';
 import { api } from '@/lib/api';
 import { cx } from '@/lib/format';
@@ -98,9 +97,9 @@ export default function PlanningSettingsPage() {
                   <TimeInput value={b.start} onChange={(v) => set({ breaks: draft.breaks.map((x, k) => (k === i ? { ...x, start: v } : x)) })} label="쉬는 시간 시작" />
                   <span className={p.dash}>–</span>
                   <TimeInput value={b.end} onChange={(v) => set({ breaks: draft.breaks.map((x, k) => (k === i ? { ...x, end: v } : x)) })} label="쉬는 시간 끝" />
-                  <button type="button" className={ui.iconBtn} onClick={() => set({ breaks: draft.breaks.filter((_, k) => k !== i) })} aria-label="쉬는 시간 지우기">
+                  <IconButton type="button" onClick={() => set({ breaks: draft.breaks.filter((_, k) => k !== i) })} aria-label="쉬는 시간 지우기">
                     <Icon name="x" size={14} />
-                  </button>
+                  </IconButton>
                 </div>
               ))}
               {draft.breaks.length < 4 && (
@@ -142,19 +141,18 @@ export default function PlanningSettingsPage() {
                 : '이 길이로 시간표와 확률을 계산해요.'
             }
           >
-            <select
-              className={cx(ui.input, p.select)}
+            <Select
+              className={p.select}
               value={draft.defaultEstimate ?? ''}
               onChange={(e) => set({ defaultEstimate: e.target.value ? Number(e.target.value) : null })}
-              aria-label="예상 시간이 없는 작업의 길이"
-            >
+              aria-label="예상 시간이 없는 작업의 길이">
               <option value="">자동</option>
               {[15, 30, 45, 60, 90, 120, 180, 240].map((m) => (
                 <option key={m} value={m}>
                   {formatDurationKo(m)}
                 </option>
               ))}
-            </select>
+            </Select>
           </SettingsRow>
         </SettingsSection>
 
@@ -206,9 +204,9 @@ function TimeInput({ value, onChange, label }: { value: string; onChange: (v: st
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   return (
-    <input
+    <Input
       type="time"
-      className={cx(ui.input, p.time)}
+      className={p.time}
       value={text}
       step={900}
       aria-label={label}

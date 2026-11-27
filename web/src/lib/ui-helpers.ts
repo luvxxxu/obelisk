@@ -9,7 +9,7 @@
  */
 
 import { useSyncExternalStore } from 'react';
-import type { IconName } from '@/components/Icon';
+import type { IconName } from 'noon-ui';
 import { getUi, setUi } from './ui-state';
 
 /* ───────────── pages */

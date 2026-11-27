@@ -3,8 +3,7 @@
 import type { AdminOrgList, CheckState, ServerSettings, ServerStatus, UpdateStatus } from '@obelisk/core';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Icon, type IconName } from '@/components/Icon';
-import { Skeleton, Spinner, Switch, ui } from '@/components/primitives';
+import { Icon, type IconName, Skeleton, Spinner, Switch, Alert, AlertDescription, AlertTitle, Button, TextLink } from 'noon-ui';
 import { api } from '@/lib/api';
 import { cx, relativeTime } from '@/lib/format';
 import { toast } from '@/lib/toast';
@@ -25,11 +24,11 @@ export default function AdminOverviewPage() {
   return (
     <AdminPage lead="이 서버의 상태와 설정을 봐요. 다른 사람의 작업 내용은 운영자도 볼 수 없어요.">
       {status.error && (
-        <div className={ui.alert} data-tone="danger" role="alert">
+        <Alert tone="danger" role="alert">
           <Icon name="alertCircle" size={16} />
-          <div className={ui.alertTitle}>불러오지 못했어요</div>
-          <div className={ui.alertDescription}>{status.error}</div>
-        </div>
+          <AlertTitle>불러오지 못했어요</AlertTitle>
+          <AlertDescription>{status.error}</AlertDescription>
+        </Alert>
       )}
 
       {!st ? (
@@ -113,9 +112,11 @@ function Attention({ status, ownerless }: { status: ServerStatus; ownerless: num
                 {i.detail && <small>{i.detail}</small>}
               </span>
               {i.href && (
-                <Link href={i.href} className={cx(ui.btn, ui.outline, ui.sm)}>
-                  {i.action}
-                </Link>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={i.href}>
+                    {i.action}
+                  </Link>
+                </Button>
               )}
             </li>
           ))}
@@ -209,10 +210,10 @@ function Version({
       }
       action={
         enabled ? (
-          <button className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => void check()} disabled={checking}>
+          <Button variant="outline" size="sm" onClick={() => void check()} disabled={checking}>
             {checking && <Spinner label="확인 중" />}
             지금 확인
-          </button>
+          </Button>
         ) : undefined
       }
     >
@@ -230,9 +231,9 @@ function Version({
       <SettingsRow label="저장소" description={update.checkedAt ? `${relativeTime(update.checkedAt)} 확인` : undefined}>
         <span className={base.value}>
           {update.url && update.state !== 'off' ? (
-            <a href={update.url} target="_blank" rel="noreferrer noopener" className={ui.link}>
+            <TextLink href={update.url} target="_blank" rel="noreferrer noopener">
               {summary}
-            </a>
+            </TextLink>
           ) : (
             summary
           )}
@@ -327,9 +328,9 @@ function Checks({ status }: { status: ServerStatus }) {
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <span className={base.value}>{c.value}</span>
             {c.id === 'smtp' && status.mail.available && (
-              <button className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => void test()} disabled={sending}>
+              <Button variant="outline" size="sm" onClick={() => void test()} disabled={sending}>
                 {sending ? '보내는 중…' : '테스트 메일'}
-              </button>
+              </Button>
             )}
           </span>
         </SettingsRow>

@@ -4,8 +4,7 @@ import type { InvitePreview, SignupStatus, User } from '@obelisk/core';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Icon, Logo } from '@/components/Icon';
-import { buttonClass, ui } from '@/components/primitives';
+import { Icon, Logo, Alert, AlertDescription, AlertTitle, Button, Field, HelpText, IconButton, Input, Label, Spinner } from 'noon-ui';
 import { api } from '@/lib/api';
 import { load } from '@/lib/store';
 import s from './auth.module.css';
@@ -74,18 +73,17 @@ export function PasswordField({
   };
   const helpId = `${id}-help`;
   return (
-    <div className={ui.field}>
+    <Field>
       <div className={s.labelRow}>
-        <label className={ui.label} htmlFor={id}>
+        <Label htmlFor={id}>
           {label}
-        </label>
+        </Label>
         {labelAside}
       </div>
       <div className={s.inputWrap}>
-        <input
+        <Input
           id={id}
-          type={show ? 'text' : 'password'}
-          className={`${ui.input} ${s.pillInput}`}
+          type={show ? 'text' : 'password'} className={s.pillInput}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={trackCaps}
@@ -97,19 +95,18 @@ export function PasswordField({
           autoComplete={autoComplete}
           aria-describedby={help || capsLock ? helpId : undefined}
         />
-        <button
-          type="button"
-          className={`${ui.iconBtn} ${s.reveal}`}
+        <IconButton
+          type="button" className={s.reveal}
           onClick={() => setShow((v) => !v)}
           aria-label="비밀번호 표시"
           aria-pressed={show}
           aria-controls={id}
         >
           <EyeIcon off={show} />
-        </button>
+        </IconButton>
       </div>
       {(help || capsLock) && (
-        <p id={helpId} className={`${ui.help} ${s.help}`} data-warn={capsLock || undefined}>
+        <HelpText id={helpId} className={s.help} data-warn={capsLock || undefined}>
           {capsLock ? (
             <>
               <Icon name="alert" size={13} />
@@ -118,9 +115,9 @@ export function PasswordField({
           ) : (
             help
           )}
-        </p>
+        </HelpText>
       )}
-    </div>
+    </Field>
   );
 }
 
@@ -241,42 +238,41 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         </header>
 
         {signupClosed ? (
-          <div className={ui.alert}>
+          <Alert>
             <Icon name="lock" size={16} />
-            <div className={ui.alertTitle}>지금은 가입할 수 없어요</div>
-            <div className={ui.alertDescription}>
+            <AlertTitle>지금은 가입할 수 없어요</AlertTitle>
+            <AlertDescription>
               {invite
                 ? '초대 링크가 만료됐거나 더 이상 쓸 수 없어요. 링크를 준 사람에게 새 링크를 받으세요.'
                 : status?.mode === 'invite'
                   ? '이 서버는 초대 링크로만 가입할 수 있어요. 서버 운영자나 조직 관리자에게 초대 링크를 받으세요.'
                   : '이 서버는 새 계정 가입을 받지 않아요. 서버 운영자에게 문의하세요.'}
-            </div>
-          </div>
+            </AlertDescription>
+          </Alert>
         ) : (
           <form className={s.form} onSubmit={submit} aria-busy={busy}>
             {error && (
-              <div className={ui.alert} data-tone="danger" role="alert">
+              <Alert tone="danger" role="alert">
                 <Icon name="alertCircle" size={16} />
-                <div className={ui.alertTitle}>{isLogin ? '로그인하지 못했어요' : '계정을 만들지 못했어요'}</div>
-                <div className={ui.alertDescription}>{error}</div>
-              </div>
+                <AlertTitle>{isLogin ? '로그인하지 못했어요' : '계정을 만들지 못했어요'}</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
             {mode === 'signup' && (
-              <div className={ui.field}>
-                <label className={ui.label} htmlFor="name">
+              <Field>
+                <Label htmlFor="name">
                   이름
-                </label>
-                <input id="name" className={`${ui.input} ${s.pillInput}`} value={name} onChange={(e) => setName(e.target.value)} required autoFocus autoComplete="name" />
-              </div>
+                </Label>
+                <Input id="name" className={s.pillInput} value={name} onChange={(e) => setName(e.target.value)} required autoFocus autoComplete="name" />
+              </Field>
             )}
-            <div className={ui.field}>
-              <label className={ui.label} htmlFor="email">
+            <Field>
+              <Label htmlFor="email">
                 이메일
-              </label>
-              <input
+              </Label>
+              <Input
                 id="email"
-                type="email"
-                className={`${ui.input} ${s.pillInput}`}
+                type="email" className={s.pillInput}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -284,7 +280,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
                 autoComplete="email"
                 placeholder="name@example.com"
               />
-            </div>
+            </Field>
             <PasswordField
               value={password}
               onChange={setPassword}
@@ -307,10 +303,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
                 ) : undefined
               }
             />
-            <button type="submit" className={buttonClass({ variant: 'primary', size: 'lg', block: true, className: `${s.action} ${s.submit}` })} disabled={busy}>
+            <Button type="submit" variant="primary" size="lg" block className={`${s.action} ${s.submit}`} disabled={busy}>
               {busy ? (
                 <>
-                  <span className={ui.spinner} aria-hidden="true" />
+                  <Spinner aria-hidden="true" />
                   잠시만요…
                 </>
               ) : isLogin ? (
@@ -318,7 +314,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               ) : (
                 '계정 만들기'
               )}
-            </button>
+            </Button>
             {notes.length > 0 && (
               <ul className={s.notes}>
                 {notes.map((n) => (

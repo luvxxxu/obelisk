@@ -15,22 +15,9 @@ import {
 } from '@obelisk/core';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Avatar, Badge, Button, Chip, ConfirmModal, Dot, Field, HelpText, Icon, IconButton, Input, isEnter, Label, MenuItem, MenuSeparator, Modal, Popover, Segment, SegmentedControl, Select, Skeleton, Spinner, Switch, useDisclosure, type IconName } from 'noon-ui';
 import { CopyField } from '@/components/Copy';
-import { Icon, type IconName } from '@/components/Icon';
 import { PhotoField } from '@/components/PhotoField';
-import {
-  Avatar,
-  Badge,
-  ConfirmModal,
-  isEnter,
-  Modal,
-  Popover,
-  Skeleton,
-  Spinner,
-  Switch,
-  ui,
-  useDisclosure,
-} from '@/components/primitives';
 import { EmptyState, Page, ViewHeader } from '@/components/View';
 import { WorkspaceMark } from '@/components/WorkspaceSwitcher';
 import { api, upload } from '@/lib/api';
@@ -98,13 +85,13 @@ function OrgSettings() {
             )}
           </div>
         </div>
-        <div className={ui.segmented} role="tablist" aria-label="조직 설정">
+        <SegmentedControl role="tablist" aria-label="조직 설정">
           {TABS.map((t) => (
-            <button key={t.id} role="tab" className={ui.segment} aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
+            <Segment key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
               {t.label}
-            </button>
+            </Segment>
           ))}
-        </div>
+        </SegmentedControl>
       </div>
 
       <div className={cx(base.stack, s.panel)} key={tab}>
@@ -169,9 +156,9 @@ function MembersTab({ openInvite }: { openInvite: boolean }) {
         lead="멤버는 공유받은 프로젝트만 볼 수 있어요. 소유자와 관리자는 모든 프로젝트를 관리하고 멤버·팀·초대 링크를 다뤄요."
         action={
           admin ? (
-            <button className={cx(ui.btn, ui.primary, ui.sm)} onClick={() => invite.setOpen(true)}>
+            <Button variant="primary" size="sm" onClick={() => invite.setOpen(true)}>
               <Icon name="userPlus" size={14} /> 멤버 초대
-            </button>
+            </Button>
           ) : undefined
         }
       >
@@ -200,11 +187,11 @@ function MembersTab({ openInvite }: { openInvite: boolean }) {
                 </div>
                 <div className={s.personTeams}>
                   {m.teamIds.slice(0, 3).map((id) => (
-                    <span key={id} className={ui.chip}>
+                    <Chip key={id}>
                       {teamName.get(id)}
-                    </span>
+                    </Chip>
                   ))}
-                  {m.teamIds.length > 3 && <span className={ui.chip}>+{m.teamIds.length - 3}</span>}
+                  {m.teamIds.length > 3 && <Chip>+{m.teamIds.length - 3}</Chip>}
                 </div>
                 {editable ? (
                   <RoleSelect value={m.role} canOwner={owner} onChange={(r) => void setRole(m, r)} label={`${m.name} 역할`} />
@@ -215,14 +202,13 @@ function MembersTab({ openInvite }: { openInvite: boolean }) {
                   </span>
                 )}
                 {(editable || me) && (
-                  <button
-                    className={cx(ui.iconBtn, s.removeBtn)}
+                  <IconButton
+                    className={s.removeBtn}
                     aria-label={me ? '조직 나가기' : `${m.name} 내보내기`}
                     title={me ? '조직 나가기' : '내보내기'}
-                    onClick={() => setRemove(m)}
-                  >
+                    onClick={() => setRemove(m)}>
                     <Icon name={me ? 'logout' : 'x'} size={15} />
-                  </button>
+                  </IconButton>
                 )}
               </li>
             );
@@ -287,12 +273,12 @@ function RoleSelect({
       <Popover anchor={ref} open={d.open} onClose={d.close} align="end" width={250}>
         <div role="menu" aria-label={label}>
           {ROLES.filter((r) => r !== 'owner' || canOwner).map((r) => (
-            <button
+            <MenuItem
               key={r}
               role="menuitemradio"
               aria-checked={r === value}
-              className={cx(ui.menuItem, s.roleItem)}
-              data-selected={r === value}
+              className={s.roleItem}
+              selected={r === value}
               onClick={() => {
                 d.close();
                 if (r !== value) onChange(r);
@@ -303,7 +289,7 @@ function RoleSelect({
                 <span className={s.roleItemHint}>{ROLE_HINT[r]}</span>
               </span>
               {r === value && <Icon name="check" size={14} />}
-            </button>
+            </MenuItem>
           ))}
         </div>
       </Popover>
@@ -386,9 +372,9 @@ function ReservationsCard() {
       lead="다른 서버에서 가져온 조직의 멤버예요. 합류 링크를 받거나 이 서버에서 그 메일 주소를 확인한 사람이 들어오고, 들어오면 맡던 작업과 프로젝트 권한을 그대로 이어받아요. 같은 이메일로 가입만 한 계정은 들어오지 않아요."
       action={
         data.mailEnabled && mailable > 1 ? (
-          <button type="button" className={cx(ui.btn, ui.outline, ui.sm)} disabled={busy === 'all'} onClick={() => void mailAll()}>
+          <Button variant="outline" size="sm" type="button" disabled={busy === 'all'} onClick={() => void mailAll()}>
             {busy === 'all' ? <Spinner label="보내는 중" /> : <Icon name="mail" size={14} />} 모두에게 메일 보내기
-          </button>
+          </Button>
         ) : undefined
       }
     >
@@ -424,9 +410,9 @@ function ReservationsCard() {
                 </span>
               ) : (
                 <div className={s.reservationActions}>
-                  <button type="button" className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => void makeLink(r)}>
+                  <Button variant="outline" size="sm" type="button" onClick={() => void makeLink(r)}>
                     <Icon name="link" size={14} /> {r.hasLink ? '새 링크 만들기' : '링크 만들기'}
-                  </button>
+                  </Button>
                   <ReservationMenu
                     label={`${r.name} 메뉴`}
                     actions={[
@@ -450,19 +436,19 @@ function ReservationsCard() {
         title="합류 링크를 만들었어요"
         description={shown ? `${shown.r.name}(${shown.r.email})님에게 메신저나 메일로 전달하세요.` : undefined}
         footer={
-          <button type="button" className={cx(ui.btn, ui.primary)} onClick={() => setShown(null)}>
+          <Button variant="primary" type="button" onClick={() => setShown(null)}>
             완료
-          </button>
+          </Button>
         }
       >
         {shown && (
-          <div className={ui.field}>
+          <Field>
             <CopyField value={shown.link} label="합류 링크" done="합류 링크를 복사했어요" />
-            <span className={ui.help}>
+            <HelpText asChild><span>
               이 링크를 연 사람은 어떤 계정으로든 {shown.r.name}님 자리로 들어와요. 본인에게만 전달하세요. 한 번만 쓸 수 있고, 지금 화면을 닫으면 다시 볼 수
               없어요.
-            </span>
-          </div>
+            </span></HelpText>
+          </Field>
         )}
       </Modal>
 
@@ -490,19 +476,18 @@ function ReservationMenu({
   const d = useDisclosure();
   return (
     <>
-      <button ref={ref} type="button" className={ui.iconBtn} aria-haspopup="menu" aria-expanded={d.open} aria-label={label} onClick={d.toggle}>
+      <IconButton ref={ref} type="button" aria-haspopup="menu" aria-expanded={d.open} aria-label={label} onClick={d.toggle}>
         <Icon name="more" size={16} />
-      </button>
+      </IconButton>
       <Popover anchor={ref} open={d.open} onClose={d.close} align="end" width={190}>
         <div role="menu" aria-label={label}>
           {actions.map((a, i) => (
             <div key={a.label}>
-              {a.danger && i > 0 && <div className={ui.menuSep} role="separator" />}
-              <button
+              {a.danger && i > 0 && <MenuSeparator />}
+              <MenuItem
                 type="button"
                 role="menuitem"
-                className={ui.menuItem}
-                data-tone={a.danger ? 'danger' : undefined}
+                tone={a.danger ? 'danger' : undefined}
                 onClick={() => {
                   d.close();
                   a.onSelect();
@@ -510,7 +495,7 @@ function ReservationMenu({
               >
                 <Icon name={a.icon} size={15} />
                 {a.label}
-              </button>
+              </MenuItem>
             </div>
           ))}
         </div>
@@ -553,9 +538,9 @@ function InvitesCard({ onCreate }: { onCreate: () => void }) {
       title="초대 링크"
       lead="링크를 받은 사람은 가입하거나 로그인한 뒤 바로 들어와요. 서버가 새 가입을 막아 두었어도 초대 링크로는 가입할 수 있어요."
       action={
-        <button className={cx(ui.btn, ui.outline, ui.sm)} onClick={onCreate}>
+        <Button variant="outline" size="sm" onClick={onCreate}>
           <Icon name="link" size={14} /> 새 링크
-        </button>
+        </Button>
       }
     >
       {invites === null ? (
@@ -578,9 +563,9 @@ function InvitesCard({ onCreate }: { onCreate: () => void }) {
                   {inv.createdBy ? ` · ${inv.createdBy}` : ''}
                 </span>
               </div>
-              <button className={cx(ui.btn, ui.ghost, ui.sm)} onClick={() => void revoke(inv)}>
+              <Button variant="ghost" size="sm" onClick={() => void revoke(inv)}>
                 취소
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -651,21 +636,21 @@ function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) 
       footer={
         url ? (
           <>
-            <button className={cx(ui.btn, ui.outline)} onClick={() => setUrl(null)}>
+            <Button variant="outline" onClick={() => setUrl(null)}>
               링크 하나 더
-            </button>
-            <button className={cx(ui.btn, ui.primary)} onClick={onClose}>
+            </Button>
+            <Button variant="primary" onClick={onClose}>
               완료
-            </button>
+            </Button>
           </>
         ) : (
           <>
-            <button className={cx(ui.btn, ui.outline)} onClick={onClose}>
+            <Button variant="outline" onClick={onClose}>
               취소
-            </button>
-            <button className={cx(ui.btn, ui.primary)} disabled={busy} onClick={() => void create()}>
+            </Button>
+            <Button variant="primary" disabled={busy} onClick={() => void create()}>
               링크 만들기
-            </button>
+            </Button>
           </>
         )
       }
@@ -673,16 +658,16 @@ function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) 
       {url ? (
         <div className={s.linkBox}>
           <code className={s.linkUrl}>{url}</code>
-          <button className={cx(ui.btn, ui.primary, ui.sm)} onClick={copy} autoFocus>
+          <Button variant="primary" size="sm" onClick={copy} autoFocus>
             <Icon name="copy" size={14} /> 복사
-          </button>
+          </Button>
         </div>
       ) : (
         <div className={s.inviteForm}>
           <Choice label="역할" value={role} onChange={setRole} options={[{ v: 'member', label: '멤버' }, { v: 'admin', label: '관리자' }]} />
-          <p className={cx(ui.help, s.choiceHelp)}>
+          <HelpText className={s.choiceHelp}>
             {role === 'admin' ? '관리자는 모든 프로젝트와 멤버를 관리할 수 있어요.' : '멤버는 공유받은 프로젝트만 볼 수 있어요.'}
-          </p>
+          </HelpText>
           <Choice label="만료" value={expires} onChange={setExpires} options={EXPIRY} />
           <Choice label="사용 횟수" value={uses} onChange={setUses} options={USES} />
         </div>
@@ -704,14 +689,14 @@ function Choice<T extends string | number | null>({
 }) {
   return (
     <div className={s.choice}>
-      <span className={ui.label}>{label}</span>
-      <div className={ui.segmented} data-full="true" role="group" aria-label={label}>
+      <Label asChild><span>{label}</span></Label>
+      <SegmentedControl full role="group" aria-label={label}>
         {options.map((o) => (
-          <button key={String(o.v)} className={ui.segment} aria-pressed={o.v === value} onClick={() => onChange(o.v)}>
+          <Segment key={String(o.v)} aria-pressed={o.v === value} onClick={() => onChange(o.v)}>
             {o.label}
-          </button>
+          </Segment>
         ))}
-      </div>
+      </SegmentedControl>
     </div>
   );
 }
@@ -731,9 +716,9 @@ function TeamsTab() {
         lead="팀에 프로젝트를 공유하면 팀원 모두가 같은 권한을 받아요. 사람이 바뀌어도 팀 구성만 고치면 돼요."
         action={
           admin ? (
-            <button className={cx(ui.btn, ui.primary, ui.sm)} onClick={() => setEditing('new')}>
+            <Button variant="primary" size="sm" onClick={() => setEditing('new')}>
               <Icon name="plus" size={14} /> 새 팀
-            </button>
+            </Button>
           ) : undefined
         }
       >
@@ -759,12 +744,12 @@ function TeamsTab() {
                   </div>
                   {admin && (
                     <>
-                      <button className={cx(ui.btn, ui.ghost, ui.sm)} onClick={() => setEditing(t)}>
+                      <Button variant="ghost" size="sm" onClick={() => setEditing(t)}>
                         편집
-                      </button>
-                      <button className={cx(ui.iconBtn, s.removeBtn)} aria-label={`${t.name} 팀 삭제`} onClick={() => setDel(t)}>
+                      </Button>
+                      <IconButton className={s.removeBtn} aria-label={`${t.name} 팀 삭제`} onClick={() => setDel(t)}>
                         <Icon name="trash" size={15} />
-                      </button>
+                      </IconButton>
                     </>
                   )}
                 </li>
@@ -837,23 +822,22 @@ function TeamModal({ team, onClose }: { team: Team | 'new' | null; onClose: () =
       footer={
         <>
           <span className={s.footCount}>{picked.size}명 선택</span>
-          <button className={cx(ui.btn, ui.outline)} onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             취소
-          </button>
-          <button className={cx(ui.btn, ui.primary)} disabled={!name.trim() || busy} onClick={() => void save()}>
+          </Button>
+          <Button variant="primary" disabled={!name.trim() || busy} onClick={() => void save()}>
             {isNew ? '만들기' : '저장'}
-          </button>
+          </Button>
         </>
       }
     >
       <div className={s.teamForm}>
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor="team-name">
+        <Field>
+          <Label htmlFor="team-name">
             팀 이름
-          </label>
-          <input
+          </Label>
+          <Input
             id="team-name"
-            className={ui.input}
             autoFocus
             maxLength={60}
             placeholder="예: 디자인, 백엔드, 마케팅"
@@ -861,9 +845,9 @@ function TeamModal({ team, onClose }: { team: Team | 'new' | null; onClose: () =
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => isEnter(e) && void save()}
           />
-        </div>
-        <div className={ui.field}>
-          <span className={ui.label}>팀원</span>
+        </Field>
+        <Field>
+          <Label asChild><span>팀원</span></Label>
           <div className={s.search} data-boxed="true">
             <Icon name="search" size={15} />
             <input placeholder="이름이나 이메일로 찾기" aria-label="팀원 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -899,7 +883,7 @@ function TeamModal({ team, onClose }: { team: Team | 'new' | null; onClose: () =
               );
             })}
           </ul>
-        </div>
+        </Field>
       </div>
     </Modal>
   );
@@ -1002,21 +986,21 @@ function ActivityTab() {
       }
     >
       <div className={s.filters}>
-        <div className={ui.segmented} data-size="sm" role="group" aria-label="종류">
+        <SegmentedControl size="sm" role="group" aria-label="종류">
           {KIND_FILTERS.filter((f) => admin || f.id !== 'people').map((f) => (
-            <button key={f.id} className={ui.segment} aria-pressed={kind === f.id} onClick={() => setKind(f.id)}>
+            <Segment key={f.id} aria-pressed={kind === f.id} onClick={() => setKind(f.id)}>
               {f.label}
-            </button>
+            </Segment>
           ))}
-        </div>
-        <select className={cx(ui.input, s.actorSelect)} value={actor} onChange={(e) => setActor(e.target.value)} aria-label="사람">
+        </SegmentedControl>
+        <Select className={s.actorSelect} value={actor} onChange={(e) => setActor(e.target.value)} aria-label="사람">
           <option value="">모든 사람</option>
           {app.members.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {entries === null ? (
@@ -1059,7 +1043,7 @@ function ActivityTab() {
                           </time>
                           {p && k === 'task' && (
                             <span className={s.entryProject}>
-                              <span className={ui.dot} style={{ background: `var(--c-${p.color})` }} /> {p.name}
+                              <Dot project={p.color} /> {p.name}
                             </span>
                           )}
                           {via && (
@@ -1077,9 +1061,9 @@ function ActivityTab() {
           ))}
           {more && (
             <div className={s.moreRow}>
-              <button className={cx(ui.btn, ui.outline, ui.sm)} disabled={loadingMore} onClick={() => void loadMore()}>
+              <Button variant="outline" size="sm" disabled={loadingMore} onClick={() => void loadMore()}>
                 {loadingMore ? '불러오는 중…' : '이전 기록 더 보기'}
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -1145,20 +1129,18 @@ function GeneralTab() {
           />
         </SettingsRow>
         <SettingsRow label="이름" htmlFor="org-name" field description={admin ? undefined : '소유자와 관리자만 바꿀 수 있어요.'}>
-          <input id="org-name" className={ui.input} value={name} disabled={!admin} maxLength={80} onChange={(e) => setName(e.target.value)} />
+          <Input id="org-name" value={name} disabled={!admin} maxLength={80} onChange={(e) => setName(e.target.value)} />
         </SettingsRow>
         {admin && (
           <div className={base.footer}>
             <span className={base.footerNote} data-dirty={name.trim() !== ws.name}>
               {name.trim() !== ws.name ? '저장하지 않은 변경 사항이 있어요' : '바꾸면 저장 버튼이 켜져요'}
             </span>
-            <button
-              className={cx(ui.btn, ui.primary)}
+            <Button variant="primary"
               disabled={!name.trim() || name.trim() === ws.name}
-              onClick={() => void patch({ name: name.trim() }, '조직 이름을 바꿨어요')}
-            >
+              onClick={() => void patch({ name: name.trim() }, '조직 이름을 바꿨어요')}>
               저장
-            </button>
+            </Button>
           </div>
         )}
       </SettingsSection>
@@ -1179,15 +1161,15 @@ function GeneralTab() {
 
       <SettingsSection title="조직 나가기 · 삭제">
         <SettingsRow label="조직 나가기" description="이 조직의 프로젝트에 더 이상 접근할 수 없어요. 마지막 소유자는 나갈 수 없어요.">
-          <button className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => leave.setOpen(true)}>
+          <Button variant="outline" size="sm" onClick={() => leave.setOpen(true)}>
             나가기
-          </button>
+          </Button>
         </SettingsRow>
         {owner && (
           <SettingsRow label="조직 삭제" description="모든 프로젝트·작업·활동 기록이 영구히 지워져요. 되돌릴 수 없어요.">
-            <button className={cx(ui.btn, ui.danger, ui.sm)} onClick={() => (setConfirm(''), del.setOpen(true))}>
+            <Button variant="danger" size="sm" onClick={() => (setConfirm(''), del.setOpen(true))}>
               조직 삭제
-            </button>
+            </Button>
           </SettingsRow>
         )}
       </SettingsSection>
@@ -1217,11 +1199,10 @@ function GeneralTab() {
         description="프로젝트, 작업, 팀, 초대 링크, 활동 기록이 모두 영구히 삭제되고 모든 멤버가 접근을 잃어요."
         footer={
           <>
-            <button className={cx(ui.btn, ui.outline)} onClick={del.close}>
+            <Button variant="outline" onClick={del.close}>
               취소
-            </button>
-            <button
-              className={cx(ui.btn, ui.danger)}
+            </Button>
+            <Button variant="danger"
               disabled={confirm.trim() !== ws.name}
               onClick={async () => {
                 try {
@@ -1233,19 +1214,18 @@ function GeneralTab() {
                 } catch (e) {
                   toast.error((e as Error).message);
                 }
-              }}
-            >
+              }}>
               영구 삭제
-            </button>
+            </Button>
           </>
         }
       >
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor="confirm-name">
+        <Field>
+          <Label htmlFor="confirm-name">
             확인을 위해 <b>{ws.name}</b>을(를) 입력하세요
-          </label>
-          <input id="confirm-name" className={ui.input} autoFocus value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-        </div>
+          </Label>
+          <Input id="confirm-name" autoFocus value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        </Field>
       </Modal>
     </>
   );

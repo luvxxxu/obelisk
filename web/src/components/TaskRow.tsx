@@ -2,8 +2,24 @@
 
 import { addDays, diffDays, formatDurationKo, startOfWeek, type ISODate, type Task } from '@obelisk/core';
 import { memo, useMemo, useRef, useState } from 'react';
+import {
+  TASK_ROW_COMPLETE_MS,
+  Badge,
+  Checkbox as CheckboxView,
+  IconButton,
+  Icon,
+  isEnter,
+  MenuItem,
+  MenuLabel,
+  MenuSeparator,
+  Popover,
+  TaskRow as TaskRowView,
+  TaskRowTitleInput,
+  tip,
+  type TaskRowDate,
+} from 'noon-ui';
 import { useClock } from '@/lib/clock';
-import { cx, dateTone, dueSoonLabel, overdueLabel, spanLabel, timeLabel } from '@/lib/format';
+import { dateTone, dueSoonLabel, overdueLabel, spanLabel, timeLabel } from '@/lib/format';
 import { previewFor, requestDateChange } from '@/lib/reschedule';
 import { clearPicks, getPicked, pickableRowIds, pickRange, togglePick, useIsPicked } from '@/lib/selection';
 import { keyLetter } from '@/lib/shortcuts';
@@ -12,8 +28,6 @@ import { actionTargets, completeTasks } from '@/lib/task-actions';
 import { useElapsed, useRunning } from '@/lib/timeplan';
 import { setUi, useUi } from '@/lib/ui-state';
 import { DatePickerPanel } from './DatePicker';
-import { Icon } from './Icon';
-import { Avatar, AvatarStack, isEnter, Popover, tip, ui } from './primitives';
 import s from './TaskRow.module.css';
 
 export function shiftSpan(t: Pick<Task, 'startDate' | 'dueDate'>, days: number) {
@@ -31,8 +45,8 @@ export function spanEndingOn(t: Pick<Task, 'startDate' | 'dueDate'>, target: ISO
 }
 
 /**
- * Round task checkbox. Priority tints the ring (높음 red · 보통 amber · 낮음 blue), "doing" shows a
- * half-filled disc, done is filled with the primary colour. `animate` plays the completion pop once.
+ * Round task checkbox (noon-ui's Checkbox) for a task. Priority tints the ring, "doing" shows a
+ * half-filled disc, done is filled. `animate` plays the completion once.
  */
 export function Checkbox({
   task,
@@ -49,27 +63,15 @@ export function Checkbox({
   /** Play the subtle completion animation (used while a row is completing). */
   animate?: boolean;
 }) {
-  const done = task.status === 'done';
   return (
-    <button
-      className={s.check}
-      data-priority={task.priority}
-      data-done={done}
-      data-doing={task.status === 'doing'}
-      data-animate={animate}
-      style={{ width: size, height: size }}
+    <CheckboxView
+      status={task.status}
+      priority={task.priority}
+      onToggle={onToggle}
+      size={size}
+      animate={animate}
       disabled={disabled}
-      onClick={(e) => {
-        e.stopPropagation();
-        onToggle();
-      }}
-      aria-label={disabled ? '보기 전용' : done ? '완료 취소' : '완료'}
-      {...tip(disabled && '보기 전용: 쓰기 권한이 없어요', { side: 'top' })}
-    >
-      <svg viewBox="0 0 24 24" width={size - 6} height={size - 6} aria-hidden="true">
-        <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
+    />
   );
 }
 
@@ -112,11 +114,10 @@ function PostponeMenu({ task, onClose }: { task: Task; onClose: () => void }) {
 
   return (
     <div className={s.postponeMenu}>
-      <div className={ui.menuTitle}>미루면 어떻게 될까요?</div>
+      <MenuLabel>미루면 어떻게 될까요?</MenuLabel>
       {options.map((o) => (
-        <button
+        <MenuItem
           key={o.label}
-          className={ui.menuItem}
           onClick={() => {
             requestDateChange(task.id, o.next);
             onClose();
@@ -124,16 +125,16 @@ function PostponeMenu({ task, onClose }: { task: Task; onClose: () => void }) {
         >
           <Icon name="postpone" size={16} />
           {o.label}
-          <span className={cx(ui.badge, s.effect)} data-tone={o.conflicts ? 'danger' : o.delayed ? 'warn' : 'ok'}>
+          <Badge className={s.effect} tone={o.conflicts ? 'danger' : o.delayed ? 'warn' : 'ok'}>
             {o.conflicts ? `충돌 ${o.conflicts}` : o.delayed ? `${o.delayed}개 밀림` : '영향 없음'}
-          </span>
-        </button>
+          </Badge>
+        </MenuItem>
       ))}
-      <div className={ui.menuSep} />
-      <button className={ui.menuItem} onClick={() => setPicking(true)}>
+      <MenuSeparator />
+      <MenuItem onClick={() => setPicking(true)}>
         <Icon name="calendar" size={16} />
         날짜 선택…
-      </button>
+      </MenuItem>
     </div>
   );
 }
@@ -156,17 +157,14 @@ function RenameField({ task, onDone }: { task: Task; onDone: (backToRow: boolean
   };
 
   return (
-    <input
-      className={cx(s.title, s.renameInput)}
+    // The row opens the task on click; inside the field a click only moves the caret.
+    <TaskRowTitleInput
       value={value}
       maxLength={500}
       autoFocus
       aria-label="작업 제목"
       onFocus={(e) => e.currentTarget.select()}
       onChange={(e) => setValue(e.target.value)}
-      // The row opens the task on click; inside the field a click only moves the caret.
-      onClick={(e) => e.stopPropagation()}
-      onMouseDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         if (isEnter(e)) {
           e.preventDefault();
@@ -182,6 +180,11 @@ function RenameField({ task, onDone }: { task: Task; onDone: (backToRow: boolean
   );
 }
 
+/**
+ * A task in a list: reads the store, the selection, the clock and the running timer, formats the
+ * labels, and draws noon-ui's TaskRow. Click opens it (⌘/Ctrl picks, Shift picks a range);
+ * Enter opens, x / Space completes (all picks when there are some).
+ */
 export const TaskRow = memo(function TaskRow({
   task,
   showProject = true,
@@ -221,48 +224,101 @@ export const TaskRow = memo(function TaskRow({
   const tone = dateTone(task, today, now);
   const label = showDate === 'time' ? timeLabel(task) : showDate ? spanLabel(task, today) : null;
   const soon = label && tone !== 'overdue' && now.date === today ? dueSoonLabel(task, now) : null;
-  const done = task.status === 'done' || completing;
   const active = task.status === 'todo' || task.status === 'doing';
   const running = useRunning();
-  const elapsed = useElapsed(running?.task.id === task.id ? running.entry.startedAt : null);
+  const runningHere = running?.task.id === task.id;
+  const elapsed = useElapsed(runningHere ? running.entry.startedAt : null);
   const editable = canEdit(task, app);
   const canPostpone = editable && active && !!(task.dueDate || task.startDate);
   const org = app.workspace?.kind === 'org';
   const assignees = org
     ? task.assigneeIds.map((id) => ({ id, name: memberName(id, app) ?? '전 멤버', src: memberAvatar(id, app) }))
     : [];
-  // One person by name; more as "민겸 외 2명" (everyone in the tooltip).
-  const assignee = assignees.length ? (assignees.length === 1 ? assignees[0]!.name : `${assignees[0]!.name} 외 ${assignees.length - 1}명`) : null;
+
+  const date: TaskRowDate | null = label
+    ? {
+        label: tone === 'overdue' && task.dueDate ? overdueLabel(task.dueDate, today, task.dueTime, now) : (soon ?? label),
+        tone: soon ? 'imminent' : tone,
+        // A relative label ("3일 지남", "40분 남음") names the date in its tooltip.
+        full: soon || tone === 'overdue' ? label : null,
+      }
+    : null;
+  const estimate = (task.estimateMinutes ?? 0) > 0 ? task.estimateMinutes! : null;
 
   const complete = () => {
     if (task.status === 'done' || !editable) return void toggleDone(task.id);
     setCompleting(true);
     window.setTimeout(() => {
       void toggleDone(task.id).finally(() => setCompleting(false));
-    }, 380);
+    }, TASK_ROW_COMPLETE_MS);
   };
 
-  const runningHere = running?.task.id === task.id;
-  const hasMeta = !!(label || project || assignee || waitingOn > 0 || blocking > 0 || task.fixed || task.postponedCount > 1 || task.estimateMinutes || runningHere);
-
   return (
-    <div
-      className={cx(
-        s.row,
-        done && s.done,
-        completing && s.completing,
-        selectedTaskId === task.id && s.selected,
-        picked && s.picked,
-        task.status === 'canceled' && s.canceled,
-      )}
+    <TaskRowView
       ref={rowRef}
-      data-task-row={task.id}
+      id={task.id}
+      title={task.title}
+      status={task.status}
+      priority={task.priority}
+      completing={completing}
+      selected={selectedTaskId === task.id}
+      picked={picked}
+      context={menuOnRow}
+      readOnly={!editable}
       // The one row that can edit its title in place (E / F2, 제목 바꾸기); others open the panel.
-      data-renamable=""
-      data-context={menuOnRow || undefined}
-      data-renaming={isRenaming || undefined}
-      aria-selected={picked || undefined}
-      tabIndex={0}
+      renamable
+      titleEditor={isRenaming ? <RenameField task={task} onDone={(backToRow) => backToRow && rowRef.current?.focus()} /> : null}
+      hasNotes={!!task.notes}
+      date={date}
+      fixed={task.fixed}
+      waitingOn={active ? waitingOn : 0}
+      blocking={active ? blocking : 0}
+      timer={
+        runningHere
+          ? `${formatDurationKo(task.actualMinutes + Math.floor(elapsed / 60) || 1)}${estimate ? ` / ${formatDurationKo(estimate)}` : ''}`
+          : null
+      }
+      estimate={
+        estimate && active
+          ? {
+              label: `${task.actualMinutes ? `${formatDurationKo(task.actualMinutes)} / ` : ''}${formatDurationKo(estimate)}`,
+              tip: task.actualMinutes ? `예상 ${formatDurationKo(estimate)} · 지금까지 ${formatDurationKo(task.actualMinutes)}` : null,
+            }
+          : null
+      }
+      postponed={task.postponedCount > 1 && active ? task.postponedCount : 0}
+      project={project ? { name: project.name, color: project.color } : null}
+      assignees={assignees}
+      actionsOpen={menuOpen}
+      actions={
+        <>
+          {canPostpone && (
+            <IconButton
+              ref={postponeRef}
+              aria-label="미루기 (영향 미리보기)"
+              aria-haspopup="dialog"
+              aria-expanded={menuOpen}
+              active={menuOpen}
+              {...tip('미루기', { side: 'top', meta: '영향 미리보기' })}
+              onClick={(e) => {
+                e.stopPropagation();
+                setMenuOpen((o) => !o);
+              }}
+            >
+              <Icon name="postpone" size={15} />
+            </IconButton>
+          )}
+          {/* Mounted whatever canPostpone says, as before: if the task stops being postponable while
+              the menu is open, the next outside press still closes it and resets menuOpen. */}
+          <Popover anchor={postponeRef} open={menuOpen} onClose={() => setMenuOpen(false)} align="end">
+            <div onClick={(e) => e.stopPropagation()}>
+              <PostponeMenu task={task} onClose={() => setMenuOpen(false)} />
+            </div>
+          </Popover>
+        </>
+      }
+      onToggle={complete}
+      onOpen={() => selectTask(task.id)}
       // Shift would otherwise extend a text selection across the rows.
       onMouseDown={(e) => e.shiftKey && e.preventDefault()}
       onClick={(e) => {
@@ -283,128 +339,6 @@ export const TaskRow = memo(function TaskRow({
           else complete();
         }
       }}
-    >
-      <Checkbox task={done ? { ...task, status: 'done' } : task} onToggle={complete} animate={completing} disabled={!editable} />
-
-      <div className={s.main}>
-        <div className={s.content}>
-          <div className={s.titleLine}>
-            {isRenaming ? (
-              <RenameField task={task} onDone={(backToRow) => backToRow && rowRef.current?.focus()} />
-            ) : (
-              <span className={s.title}>{task.title}</span>
-            )}
-            {task.notes && (
-              <span className={s.noteIcon} {...tip('메모 있음', { side: 'top' })}>
-                <Icon name="list" size={13} />
-              </span>
-            )}
-          </div>
-          {hasMeta && (
-            <div className={s.meta}>
-              {label && (
-                <span
-                  className={cx(s.item, s.date)}
-                  data-tone={soon ? 'imminent' : tone}
-                  {...tip(task.fixed ? '고정 일정: 날짜가 움직이지 않아요' : soon || tone === 'overdue' ? label : null, { side: 'top' })}
-                >
-                  {task.fixed && <Icon name="pin" size={13} />}
-                  {tone === 'overdue' && task.dueDate ? overdueLabel(task.dueDate, today, task.dueTime, now) : (soon ?? label)}
-                </span>
-              )}
-              {!label && task.fixed && (
-                <span className={s.item} {...tip('날짜가 움직이지 않는 고정 일정', { side: 'top' })}>
-                  <Icon name="pin" size={13} /> 고정
-                </span>
-              )}
-              {waitingOn > 0 && active && (
-                <span className={s.item} {...tip(`먼저 끝나야 하는 작업 ${waitingOn}개`, { side: 'top' })}>
-                  <Icon name="lock" size={13} /> 대기 {waitingOn}
-                </span>
-              )}
-              {blocking > 0 && active && (
-                <span className={s.item} {...tip(`이 작업을 기다리는 작업 ${blocking}개`, { side: 'top' })}>
-                  <Icon name="link" size={13} /> 후속 {blocking}
-                </span>
-              )}
-              {runningHere ? (
-                <span className={s.item} data-tone="running" {...tip('기록 중', { side: 'top' })}>
-                  <span className={s.liveDot} aria-hidden="true" />
-                  {formatDurationKo(task.actualMinutes + Math.floor(elapsed / 60) || 1)}
-                  {task.estimateMinutes ? ` / ${formatDurationKo(task.estimateMinutes)}` : ''}
-                </span>
-              ) : (
-                task.estimateMinutes &&
-                active && (
-                  <span className={s.item} {...tip(task.actualMinutes ? `예상 ${formatDurationKo(task.estimateMinutes)} · 지금까지 ${formatDurationKo(task.actualMinutes)}` : '예상 시간', { side: 'top' })}>
-                    <Icon name="timer" size={13} />
-                    {task.actualMinutes ? `${formatDurationKo(task.actualMinutes)} / ` : ''}
-                    {formatDurationKo(task.estimateMinutes)}
-                  </span>
-                )
-              )}
-              {task.postponedCount > 1 && active && (
-                <span className={s.item} data-tone="warn" {...tip(`${task.postponedCount}번 미뤘어요`, { side: 'top' })}>
-                  <Icon name="postpone" size={13} /> {task.postponedCount}회 미룸
-                </span>
-              )}
-              {project && (
-                <span className={cx(s.item, s.project)}>
-                  <span className={s.swatch} style={{ background: `var(--c-${project.color})` }} aria-hidden="true" />
-                  <span className={s.projectName}>{project.name}</span>
-                </span>
-              )}
-              {assignee && (
-                <span className={s.assignee} {...tip(`담당 ${assignees.map((p) => p.name).join(', ')}`, { side: 'top' })}>
-                  {assignees.length === 1 ? (
-                    <Avatar name={assignee} src={assignees[0]!.src} size="sm" className={s.assigneeAvatar} />
-                  ) : (
-                    <AvatarStack people={assignees} size="xs" />
-                  )}
-                  <span className={s.assigneeName}>{assignee}</span>
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className={s.actions} data-open={menuOpen}>
-        {canPostpone && (
-          <button
-            ref={postponeRef}
-            className={ui.iconBtn}
-            aria-label="미루기 (영향 미리보기)"
-            aria-haspopup="dialog"
-            aria-expanded={menuOpen}
-            data-active={menuOpen}
-            {...tip('미루기', { side: 'top', meta: '영향 미리보기' })}
-            onClick={(e) => {
-              e.stopPropagation();
-              setMenuOpen((o) => !o);
-            }}
-          >
-            <Icon name="postpone" size={15} />
-          </button>
-        )}
-        <button
-          className={cx(ui.iconBtn, s.openBtn)}
-          aria-label="열기"
-          tabIndex={-1}
-          {...tip('열기', { side: 'top', kbd: '↵' })}
-          onClick={(e) => {
-            e.stopPropagation();
-            selectTask(task.id);
-          }}
-        >
-          <Icon name="chevronRight" size={15} />
-        </button>
-      </div>
-      <Popover anchor={postponeRef} open={menuOpen} onClose={() => setMenuOpen(false)} align="end">
-        <div onClick={(e) => e.stopPropagation()}>
-          <PostponeMenu task={task} onClose={() => setMenuOpen(false)} />
-        </div>
-      </Popover>
-    </div>
+    />
   );
 });

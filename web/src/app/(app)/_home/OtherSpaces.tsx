@@ -3,8 +3,7 @@
 import { formatRelativeKo, OVERVIEW_DAYS, overviewSections } from '@obelisk/core';
 import Link from 'next/link';
 import { useMemo, type CSSProperties } from 'react';
-import { Icon } from '@/components/Icon';
-import { Spinner } from '@/components/primitives';
+import { Icon, Spinner } from 'noon-ui';
 import { WorkspaceMark, workspaceLabel } from '@/components/WorkspaceSwitcher';
 import { spaceHues, useOverview } from '@/lib/overview';
 import { stagger } from './motion';

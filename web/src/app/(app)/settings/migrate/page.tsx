@@ -20,9 +20,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
+import { Alert, AlertDescription, AlertTitle, Avatar, Button, Field, HelpText, Icon, Input, isEnter, Label, Modal, Spinner, type IconName } from 'noon-ui';
 import { CopyField } from '@/components/Copy';
-import { Icon, type IconName } from '@/components/Icon';
-import { Avatar, isEnter, Modal, Spinner, ui } from '@/components/primitives';
 import { Page, ViewHeader } from '@/components/View';
 import { workspaceLabel, WorkspaceMark } from '@/components/WorkspaceSwitcher';
 import { api, ApiError, download, upload } from '@/lib/api';
@@ -194,29 +193,29 @@ function ExportSection({ ws, otherSpaces }: { ws: Workspace; otherSpaces: boolea
       </p>
 
       {!canExport ? (
-        <div className={cx(ui.alert, s.lock)} role="note">
+        <Alert className={s.lock} role="note">
           <Icon name="lock" size={16} />
-          <p className={ui.alertTitle}>조직 소유자만 내보낼 수 있어요</p>
-          <p className={ui.alertDescription}>
+          <AlertTitle asChild><p>조직 소유자만 내보낼 수 있어요</p></AlertTitle>
+          <AlertDescription asChild><p>
             내보낸 데이터에는 모든 멤버의 작업과 웹훅 서명 키가 들어 있어서 소유자만 만들 수 있어요. 필요하면 소유자에게 요청하세요.
-          </p>
-        </div>
+          </p></AlertDescription>
+        </Alert>
       ) : (
         <>
           <SettingsRow label="파일로 내려받기" description="공간 전체를 JSON 파일 하나로 받아요. 새 서버의 이 화면에서 올리면 돼요.">
-            <button type="button" className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => setFileOpen(true)}>
+            <Button variant="outline" size="sm" type="button" onClick={() => setFileOpen(true)}>
               <Icon name="download" size={14} /> 내려받기
-            </button>
+            </Button>
           </SettingsRow>
 
           <SettingsRow
             label="다른 서버로 바로 보내기"
             description="파일 없이 새 서버가 이 서버에서 직접 가져가요. 링크를 만들어 새 서버의 데이터 이전 화면에 붙여 넣으세요."
           >
-            <button type="button" className={cx(ui.btn, ui.outline, ui.sm)} disabled={making} onClick={() => void makeLink()}>
+            <Button variant="outline" size="sm" type="button" disabled={making} onClick={() => void makeLink()}>
               {making ? <Spinner label="링크 만드는 중" /> : <Icon name="link" size={14} />}
               {code && !expired ? '새 링크 만들기' : '이전 링크 만들기'}
-            </button>
+            </Button>
           </SettingsRow>
 
           {code && (
@@ -338,13 +337,13 @@ function ExportFileModal({ open, ws, onClose }: { open: boolean; ws: Workspace; 
       description={`${workspaceLabel(ws)}의 모든 데이터를 JSON 파일 하나로 받아요. 작업 내용은 그대로 들어 있으니 안전한 곳에 보관하세요.`}
       footer={
         <>
-          <button type="button" className={cx(ui.btn, ui.outline)} onClick={onClose} disabled={busy}>
+          <Button variant="outline" type="button" onClick={onClose} disabled={busy}>
             취소
-          </button>
-          <button type="submit" form={`${id}-form`} className={cx(ui.btn, ui.primary)} disabled={busy || (touched && invalid)}>
+          </Button>
+          <Button variant="primary" type="submit" form={`${id}-form`} disabled={busy || (touched && invalid)}>
             {busy ? (
               <>
-                <span className={ui.spinner} aria-hidden="true" />
+                <Spinner aria-hidden="true" />
                 만드는 중…
               </>
             ) : (
@@ -352,7 +351,7 @@ function ExportFileModal({ open, ws, onClose }: { open: boolean; ws: Workspace; 
                 <Icon name="download" size={14} /> 내려받기
               </>
             )}
-          </button>
+          </Button>
         </>
       }
     >
@@ -364,14 +363,13 @@ function ExportFileModal({ open, ws, onClose }: { open: boolean; ws: Workspace; 
             {personal ? 'Jev 키는 다시 입력하고 웹훅 서명 키는 새로 발급돼요.' : '웹훅 서명 키가 새로 발급돼요.'}
           </p>
         </div>
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor={`${id}-pass`}>
+        <Field>
+          <Label htmlFor={`${id}-pass`}>
             암호 (선택)
-          </label>
-          <input
+          </Label>
+          <Input
             id={`${id}-pass`}
             type="password"
-            className={ui.input}
             value={pass}
             onChange={(e) => setPass(e.target.value)}
             onBlur={() => pass && setTouched(true)}
@@ -381,19 +379,18 @@ function ExportFileModal({ open, ws, onClose }: { open: boolean; ws: Workspace; 
             aria-describedby={`${id}-pass-help`}
             autoFocus
           />
-          <span id={`${id}-pass-help`} className={ui.help}>
+          <HelpText asChild tone={touched && tooShort ? 'danger' : undefined}><span id={`${id}-pass-help`}>
             {touched && tooShort ? `암호는 ${PASSPHRASE_MIN}자 이상이어야 해요.` : `${PASSPHRASE_MIN}자 이상. 잊으면 비밀값은 꺼낼 수 없어요.`}
-          </span>
-        </div>
+          </span></HelpText>
+        </Field>
         {pass.length > 0 && (
-          <div className={ui.field}>
-            <label className={ui.label} htmlFor={`${id}-confirm`}>
+          <Field>
+            <Label htmlFor={`${id}-confirm`}>
               암호 확인
-            </label>
-            <input
+            </Label>
+            <Input
               id={`${id}-confirm`}
               type="password"
-              className={ui.input}
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               autoComplete="new-password"
@@ -402,18 +399,18 @@ function ExportFileModal({ open, ws, onClose }: { open: boolean; ws: Workspace; 
               aria-describedby={touched && mismatch ? `${id}-confirm-help` : undefined}
             />
             {touched && mismatch && (
-              <span id={`${id}-confirm-help`} className={ui.help}>
+              <HelpText asChild tone="danger"><span id={`${id}-confirm-help`}>
                 암호가 서로 달라요.
-              </span>
+              </span></HelpText>
             )}
-          </div>
+          </Field>
         )}
         {error && (
-          <div className={ui.alert} data-tone="danger" role="alert">
+          <Alert tone="danger" role="alert">
             <Icon name="alertCircle" size={16} />
-            <div className={ui.alertTitle}>내려받지 못했어요</div>
-            <div className={ui.alertDescription}>{error}</div>
-          </div>
+            <AlertTitle>내려받지 못했어요</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
       </form>
     </Modal>
@@ -585,7 +582,7 @@ function ImportSection({ onStatus }: { onStatus: (msg: string) => void }) {
         >
           {staging === 'file' ? (
             <>
-              <span className={ui.spinner} aria-hidden="true" />
+              <Spinner aria-hidden="true" />
               <span className={s.dropTitle}>파일을 확인하는 중…</span>
               <span className={s.dropHint}>큰 파일은 잠시 걸려요</span>
             </>
@@ -617,9 +614,8 @@ function ImportSection({ onStatus }: { onStatus: (msg: string) => void }) {
         stack
       >
         <form className={s.linkForm} onSubmit={stageLink} aria-busy={staging === 'link'}>
-          <input
+          <Input
             id="migrate-link"
-            className={ui.input}
             value={link}
             onChange={(e) => {
               setLink(e.target.value);
@@ -635,16 +631,16 @@ function ImportSection({ onStatus }: { onStatus: (msg: string) => void }) {
             inputMode="url"
             aria-describedby={linkHere ? 'migrate-link-here' : undefined}
           />
-          <button type="submit" className={cx(ui.btn, ui.outline)} disabled={busy || !link.trim()}>
+          <Button variant="outline" type="submit" disabled={busy || !link.trim()}>
             {staging === 'link' ? (
               <>
-                <span className={ui.spinner} aria-hidden="true" />
+                <Spinner aria-hidden="true" />
                 불러오는 중…
               </>
             ) : (
               '불러오기'
             )}
-          </button>
+          </Button>
         </form>
         {linkHere && (
           <p id="migrate-link-here" className={base.rowDesc}>
@@ -654,11 +650,11 @@ function ImportSection({ onStatus }: { onStatus: (msg: string) => void }) {
       </SettingsRow>
 
       {error && (
-        <div className={cx(ui.alert, s.importError)} data-tone="danger" role="alert">
+        <Alert tone="danger" className={s.importError} role="alert">
           <Icon name="alertCircle" size={16} />
-          <div className={ui.alertTitle}>가져오지 못했어요</div>
-          <div className={ui.alertDescription}>{error}</div>
-        </div>
+          <AlertTitle>가져오지 못했어요</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       {r && (
@@ -703,9 +699,9 @@ function ImportSection({ onStatus }: { onStatus: (msg: string) => void }) {
           {r.warnings.length > 0 && <Notes items={r.warnings.map((w) => ({ text: w, warn: true }))} />}
           {!resultHere && (
             <div className={s.resultActions}>
-              <button type="button" className={cx(ui.btn, ui.primary, ui.sm)} disabled={opening} onClick={() => void openResult(r, '/')}>
+              <Button variant="primary" size="sm" type="button" disabled={opening} onClick={() => void openResult(r, '/')}>
                 {r.kind === 'org' ? '조직 열기' : '개인 공간 열기'}
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -750,14 +746,14 @@ function ReservedNext({ result: r, onOpen, opening }: { result: MigrationResult;
       </p>
       <div className={s.inlineActions}>
         {r.mailEnabled && sent === null && (
-          <button type="button" className={cx(ui.btn, ui.primary, ui.sm)} disabled={sending} onClick={() => void mailAll()}>
+          <Button variant="primary" size="sm" type="button" disabled={sending} onClick={() => void mailAll()}>
             {sending ? <Spinner label="보내는 중" /> : <Icon name="mail" size={14} />}
             가입 대기 모두에게 메일 보내기
-          </button>
+          </Button>
         )}
-        <button type="button" className={cx(ui.btn, ui.outline, ui.sm)} disabled={opening} onClick={onOpen}>
+        <Button variant="outline" size="sm" type="button" disabled={opening} onClick={onOpen}>
           가입 대기 보기
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -905,19 +901,19 @@ function PreviewModal({
       description={`${host(p.source.url)}에서 ${when(p.source.exportedAt)}에 내보냈어요.`}
       footer={
         <>
-          <button type="button" className={cx(ui.btn, ui.outline)} onClick={onCancel} disabled={busy}>
+          <Button variant="outline" type="button" onClick={onCancel} disabled={busy}>
             취소
-          </button>
-          <button type="submit" form={`${id}-form`} className={cx(ui.btn, ui.primary)} disabled={busy || blocked}>
+          </Button>
+          <Button variant="primary" type="submit" form={`${id}-form`} disabled={busy || blocked}>
             {busy ? (
               <>
-                <span className={ui.spinner} aria-hidden="true" />
+                <Spinner aria-hidden="true" />
                 {checking ? '확인하는 중…' : '가져오는 중…'}
               </>
             ) : (
               '가져오기'
             )}
-          </button>
+          </Button>
         </>
       }
     >
@@ -933,16 +929,16 @@ function PreviewModal({
         <p className={s.target}>{targetLine}</p>
 
         {isDup && (
-          <div className={ui.alert} data-tone="warn" role="alert">
+          <Alert tone="warn" role="alert">
             <Icon name="alert" size={16} />
-            <div className={ui.alertTitle}>이미 가져온 파일이에요</div>
-            <div className={ui.alertDescription}>
+            <AlertTitle>이미 가져온 파일이에요</AlertTitle>
+            <AlertDescription>
               {p.alreadyImported
                 ? `${when(p.alreadyImported.at)}에 ‘${p.alreadyImported.workspaceName}’(으)로 가져왔어요. `
                 : ''}
               한 번 더 가져오면 같은 내용이 하나 더 생겨요.
-            </div>
-          </div>
+            </AlertDescription>
+          </Alert>
         )}
 
         <div>
@@ -957,7 +953,7 @@ function PreviewModal({
               ))}
             </dl>
           ) : (
-            <p className={ui.help}>비어 있는 공간이에요.</p>
+            <HelpText>비어 있는 공간이에요.</HelpText>
           )}
         </div>
 
@@ -992,15 +988,15 @@ function PreviewModal({
               })}
             </ul>
             {p.people.length > PEOPLE_SHOWN && !allPeople && (
-              <button type="button" className={cx(ui.btn, ui.ghost, ui.sm, s.more)} onClick={() => setAllPeople(true)}>
+              <Button variant="ghost" size="sm" type="button" className={s.more} onClick={() => setAllPeople(true)}>
                 {p.people.length - PEOPLE_SHOWN}명 더 보기
-              </button>
+              </Button>
             )}
             {reservedCount + formerCount > 0 && (
-              <p className={cx(ui.help, s.after)}>
+              <HelpText className={s.after}>
                 나와, 이 서버에서 같은 메일 주소를 이미 확인한 계정만 바로 들어와요. 나머지는 가져온 뒤 조직 설정 → 멤버 → 가입 대기에서 합류 링크를 보내거나 그
                 사람이 메일 주소를 확인하면, 맡던 작업과 권한을 그대로 이어받아요.
-              </p>
+              </HelpText>
             )}
           </div>
         )}
@@ -1023,15 +1019,14 @@ function PreviewModal({
         )}
 
         {p.secrets === 'locked' && (
-          <div className={ui.field}>
-            <label className={ui.label} htmlFor={`${id}-pass`}>
+          <Field>
+            <Label htmlFor={`${id}-pass`}>
               파일 암호
-            </label>
-            <input
+            </Label>
+            <Input
               ref={passRef}
               id={`${id}-pass`}
               type="password"
-              className={ui.input}
               value={pass}
               onChange={(e) => setPass(e.target.value)}
               autoComplete="off"
@@ -1039,20 +1034,20 @@ function PreviewModal({
               disabled={busy}
               aria-describedby={`${id}-pass-help`}
             />
-            <span id={`${id}-pass-help`} className={ui.help}>
+            <HelpText asChild><span id={`${id}-pass-help`}>
               내보낼 때 정한 암호를 넣으면 {p.kind === 'personal' ? 'Jev 키와 웹훅 서명 키' : '웹훅 서명 키'}도 가져와요. 비워 두면 비밀값 없이 가져와요.
-            </span>
-          </div>
+            </span></HelpText>
+          </Field>
         )}
 
         {notes.length > 0 && <Notes items={notes} />}
 
         {error && (
-          <div className={ui.alert} data-tone="danger" role="alert">
+          <Alert tone="danger" role="alert">
             <Icon name="alertCircle" size={16} />
-            <div className={ui.alertTitle}>가져오지 못했어요</div>
-            <div className={ui.alertDescription}>{error}</div>
-          </div>
+            <AlertTitle>가져오지 못했어요</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
       </form>
     </Modal>

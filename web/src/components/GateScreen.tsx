@@ -8,8 +8,7 @@ import s from '@/app/auth.module.css';
 import { api } from '@/lib/api';
 import { load, reset } from '@/lib/store';
 import { toast } from '@/lib/toast';
-import { Icon, Logo } from './Icon';
-import { buttonClass, Spinner, ui } from './primitives';
+import { Icon, Logo, Spinner, Alert, AlertDescription, AlertTitle, Button, Field, Input, Label } from 'noon-ui';
 
 /**
  * Signed in, but not let in yet: the address isn't confirmed, or an operator hasn't approved the
@@ -124,23 +123,22 @@ export function GateScreen({ gate }: { gate: AccountGate }) {
         ) : (
           <div className={s.stack}>
             {error && (
-              <div className={ui.alert} data-tone="danger" role="alert">
+              <Alert tone="danger" role="alert">
                 <Icon name="alertCircle" size={16} />
-                <div className={ui.alertTitle}>요청을 처리하지 못했어요</div>
-                <div className={ui.alertDescription}>{error}</div>
-              </div>
+                <AlertTitle>요청을 처리하지 못했어요</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
 
             {unverified && changing ? (
               <form className={s.form} onSubmit={change} aria-busy={busy === 'send'}>
-                <div className={ui.field}>
-                  <label className={ui.label} htmlFor="new-email">
+                <Field>
+                  <Label htmlFor="new-email">
                     새 메일 주소
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id="new-email"
-                    type="email"
-                    className={`${ui.input} ${s.pillInput}`}
+                    type="email" className={s.pillInput}
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
                     required
@@ -148,34 +146,33 @@ export function GateScreen({ gate }: { gate: AccountGate }) {
                     autoComplete="email"
                     placeholder="name@example.com"
                   />
-                </div>
+                </Field>
                 <PasswordField value={password} onChange={setPassword} autoComplete="current-password" help="본인 확인을 위해 비밀번호를 입력해 주세요." />
                 <div className={s.buttons}>
-                  <button type="submit" className={buttonClass({ variant: 'primary', size: 'lg', block: true })} disabled={busy === 'send'}>
+                  <Button type="submit" variant="primary" size="lg" block disabled={busy === 'send'}>
                     {busy === 'send' ? '보내는 중…' : '이 주소로 확인 메일 받기'}
-                  </button>
-                  <button type="button" className={buttonClass({ variant: 'ghost', size: 'lg', block: true })} onClick={() => setChanging(false)}>
+                  </Button>
+                  <Button type="button" variant="ghost" size="lg" block onClick={() => setChanging(false)}>
                     취소
-                  </button>
+                  </Button>
                 </div>
               </form>
             ) : (
               <div className={s.buttons}>
-                <button className={buttonClass({ variant: 'primary', size: 'lg', block: true })} onClick={() => void check()} disabled={busy === 'check'}>
+                <Button variant="primary" size="lg" block onClick={() => void check()} disabled={busy === 'check'}>
                   {busy === 'check' ? '확인하는 중…' : unverified ? '확인했어요' : '다시 확인하기'}
-                </button>
+                </Button>
                 {unverified && (
                   <>
-                    <button
-                      className={buttonClass({ variant: 'outline', size: 'lg', block: true })}
+                    <Button variant="outline" size="lg" block
                       onClick={() => void resend()}
                       disabled={busy === 'send' || !me.mailAvailable}
                     >
                       {busy === 'send' ? '보내는 중…' : '확인 메일 다시 받기'}
-                    </button>
-                    <button className={buttonClass({ variant: 'ghost', size: 'lg', block: true })} onClick={() => setChanging(true)}>
+                    </Button>
+                    <Button variant="ghost" size="lg" block onClick={() => setChanging(true)}>
                       주소를 잘못 적었어요
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>

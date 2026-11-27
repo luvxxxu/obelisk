@@ -4,11 +4,10 @@ import { isOverdue, selectView } from '@obelisk/core';
 import { useClock } from '@/lib/clock';
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { Icon } from '@/components/Icon';
-import { buttonClass, ui } from '@/components/primitives';
+import { Alert, AlertDescription, AlertTitle, Button, Icon, Segment, SegmentedControl } from 'noon-ui';
 import { QuickAdd } from '@/components/QuickAdd';
 import { EmptyState, Page, TaskGroup, ViewHeader } from '@/components/View';
-import { cx, longDateKo } from '@/lib/format';
+import { longDateKo } from '@/lib/format';
 import { completedOn, useForecast, usePref, useTasks } from '@/lib/hooks';
 import { DayPlanView } from '@/components/DayPlan';
 import { useJev } from '@/lib/jev';
@@ -58,28 +57,28 @@ export default function TodayPage() {
         description={`${longDateKo(today)} · ${greeting}, ${user?.name}님`}
         actions={
           <div className={s.todayActions}>
-            <div className={ui.segmented} data-size="sm" role="tablist" aria-label="보기">
-              <button type="button" role="tab" className={ui.segment} aria-selected={mode === 'list'} onClick={() => setMode('list')}>
+            <SegmentedControl size="sm" role="tablist" aria-label="보기">
+              <Segment role="tab" aria-selected={mode === 'list'} onClick={() => setMode('list')}>
                 <Icon name="list" size={14} />
                 목록
-              </button>
-              <button type="button" role="tab" className={ui.segment} aria-selected={mode === 'plan'} onClick={() => setMode('plan')}>
+              </Segment>
+              <Segment role="tab" aria-selected={mode === 'plan'} onClick={() => setMode('plan')}>
                 <Icon name="clock" size={14} />
                 시간표
-              </button>
-            </div>
+              </Segment>
+            </SegmentedControl>
             {mode === 'list' && (progress || jev.connected) ? (
             <>
               {progress}
               {jev.connected && overdue.length + todays.length > 0 && (
-                <button
-                  type="button"
-                  className={buttonClass({ variant: 'outline', size: 'sm' })}
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setUi({ jev: { kind: 'postpone', scope: 'today' } })}
                 >
                   <Icon name="scale" size={15} />
                   미룰 작업 고르기
-                </button>
+                </Button>
               )}
             </>
             ) : null}
@@ -93,22 +92,24 @@ export default function TodayPage() {
       <>
 
       {risk > 0 && (
-        <Link href="/forecast" className={cx(ui.alert, s.riskAlert)} data-tone={fc.summary.conflictCount ? 'danger' : 'warn'}>
+        <Alert asChild className={s.riskAlert} tone={fc.summary.conflictCount ? 'danger' : 'warn'}>
+        <Link href="/forecast">
           <Icon name="alert" size={16} />
           <div className={s.riskText}>
-            <div className={ui.alertTitle}>
+            <AlertTitle>
               기한 지난 작업 {fc.rootIds.length}개 때문에{' '}
               {fc.summary.delayedCount > 0 && `${fc.summary.delayedCount}개 일정이 밀리고 있어요`}
               {fc.summary.delayedCount > 0 && fc.summary.conflictCount > 0 && ', '}
               {fc.summary.conflictCount > 0 && `고정 일정 ${fc.summary.conflictCount}개가 위험해요`}
-            </div>
-            <div className={ui.alertDescription}>파급 예측에서 한 번에 정리할 수 있어요</div>
+            </AlertTitle>
+            <AlertDescription>파급 예측에서 한 번에 정리할 수 있어요</AlertDescription>
           </div>
           <span className={s.riskCta}>
             <span className={s.riskCtaText}>해결하기</span>
             <Icon name="chevronRight" size={14} />
           </span>
         </Link>
+        </Alert>
       )}
 
       <QuickAdd defaultDueDate={today} placeholder="오늘 할 일 추가 (예: 견적서 보내기 !높음)" />
@@ -123,16 +124,18 @@ export default function TodayPage() {
           body={done.length ? `${done.length}개 완료. 푹 쉬어도 좋아요.` : '위 입력창에 할 일을 적어보세요. “내일”, “금요일”, “#프로젝트” 같은 표현을 알아들어요.'}
           action={
             done.length ? (
-              <Link href="/upcoming" className={buttonClass({ variant: 'outline', size: 'sm' })}>
-                <Icon name="calendar" size={15} />
-                다가오는 일정 보기
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/upcoming">
+                  <Icon name="calendar" size={15} />
+                  다가오는 일정 보기
+                </Link>
+              </Button>
             ) : (
-              <button type="button" className={buttonClass({ variant: 'outline', size: 'sm' })} onClick={() => setUi({ quickAdd: true })}>
+              <Button variant="outline" size="sm" onClick={() => setUi({ quickAdd: true })}>
                 <Icon name="plus" size={15} />
                 새 작업
                 <kbd>N</kbd>
-              </button>
+              </Button>
             )
           }
         />

@@ -12,8 +12,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { Icon } from '@/components/Icon';
-import { tip, ui } from '@/components/primitives';
+import { Heading, Icon, IconButton, tip } from 'noon-ui';
 import { cx } from '@/lib/format';
 import { stagger } from './motion';
 import { boxOf, bottom, clampItem, COLS, effectiveItems, GAP, mobileSpans, ROW, settle, type Item, type WidgetDef } from './layout';
@@ -180,7 +179,7 @@ function Frame({
     <div ref={frameRef} className={s.frame} data-chrome={def.chrome} data-scroll={listBody || undefined}>
       {def.chrome === 'section' && (
         <header ref={headRef} className={s.head}>
-          <h2 className={cx(ui.pageSection, s.title)}>{def.name}</h2>
+          <Heading className={s.title}>{def.name}</Heading>
           {def.lead && <p className={s.lead}>{def.lead}</p>}
         </header>
       )}
@@ -654,21 +653,15 @@ function MobileEditor({ layout, onChange, byId, announce, focusId, onFocused }: 
             </span>
             <span className={s.rowName}>{def.name}</span>
             {def.mobileHalf && <span className={s.rowHint}>반 칸</span>}
-            <button type="button" className={ui.iconBtn} aria-label={`${def.name} 위로`} disabled={idx === 0} onClick={() => move(id, -1)}>
+            <IconButton aria-label={`${def.name} 위로`} disabled={idx === 0} onClick={() => move(id, -1)}>
               <Icon name="chevronUp" size={16} />
-            </button>
-            <button
-              type="button"
-              className={ui.iconBtn}
-              aria-label={`${def.name} 아래로`}
-              disabled={idx === order.length - 1}
-              onClick={() => move(id, 1)}
-            >
+            </IconButton>
+            <IconButton aria-label={`${def.name} 아래로`} disabled={idx === order.length - 1} onClick={() => move(id, 1)}>
               <Icon name="chevronDown" size={16} />
-            </button>
-            <button type="button" className={ui.iconBtn} aria-label={`${def.name} 숨기기`} onClick={() => hide(id)}>
+            </IconButton>
+            <IconButton aria-label={`${def.name} 숨기기`} onClick={() => hide(id)}>
               <Icon name="eyeOff" size={16} />
-            </button>
+            </IconButton>
           </li>
         );
       })}

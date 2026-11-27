@@ -26,8 +26,7 @@ import {
   setSidebarCollapsed,
   type ThemePref,
 } from '@/lib/ui-helpers';
-import { Icon, Logo, type IconName } from './Icon';
-import { Avatar, Popover, tip, ui, useDisclosure } from './primitives';
+import { Avatar, Icon, Logo, MenuHint, MenuItem, MenuSeparator, Popover, Segment, SegmentedControl, tip, useDisclosure, type IconName } from 'noon-ui';
 import s from './Sidebar.module.css';
 
 type Tone = 'danger' | 'warn';
@@ -341,27 +340,26 @@ export function Sidebar({ mobile = false }: { collapsed?: boolean; mobile?: bool
           </span>
         </button>
         <Popover anchor={userRef} open={menu.open} onClose={menu.close} width={260}>
-          <button className={ui.menuItem} onClick={() => (menu.close(), close(), router.push('/settings'))}>
+          <MenuItem onClick={() => (menu.close(), close(), router.push('/settings'))}>
             <Icon name="settings" size={18} /> 설정
-          </button>
-          <button className={ui.menuItem} onClick={() => (menu.close(), close(), router.push('/settings/ai'))}>
+          </MenuItem>
+          <MenuItem onClick={() => (menu.close(), close(), router.push('/settings/ai'))}>
             <Icon name="link" size={18} /> AI 연결
-          </button>
+          </MenuItem>
           {app.user?.admin && (
-            <button className={ui.menuItem} onClick={() => (menu.close(), close(), router.push('/admin'))}>
+            <MenuItem onClick={() => (menu.close(), close(), router.push('/admin'))}>
               <Icon name="shield" size={18} /> 서버 관리
-            </button>
+            </MenuItem>
           )}
-          <button className={ui.menuItem} onClick={() => (menu.close(), close(), setUi({ shortcuts: true }))}>
-            <Icon name="keyboard" size={18} /> 단축키 <span className={ui.menuHint}>?</span>
-          </button>
-          <div className={ui.menuSep} />
+          <MenuItem onClick={() => (menu.close(), close(), setUi({ shortcuts: true }))}>
+            <Icon name="keyboard" size={18} /> 단축키 <MenuHint>?</MenuHint>
+          </MenuItem>
+          <MenuSeparator />
           <div className={s.themeRow}>
-            <div className={ui.segmented} data-full="true" data-size="sm" role="group" aria-label="테마">
+            <SegmentedControl full size="sm" role="group" aria-label="테마">
               {THEMES.map((t) => (
-                <button
+                <Segment
                   key={t.value}
-                  className={ui.segment}
                   aria-pressed={theme === t.value}
                   onClick={(e) => {
                     setTheme(t.value);
@@ -371,13 +369,12 @@ export function Sidebar({ mobile = false }: { collapsed?: boolean; mobile?: bool
                 >
                   <Icon name={t.icon} size={14} />
                   {t.label}
-                </button>
+                </Segment>
               ))}
-            </div>
+            </SegmentedControl>
           </div>
-          <div className={ui.menuSep} />
-          <button
-            className={ui.menuItem}
+          <MenuSeparator />
+          <MenuItem
             onClick={async () => {
               menu.close();
               await api('POST', '/api/auth/logout').catch(() => {});
@@ -386,7 +383,7 @@ export function Sidebar({ mobile = false }: { collapsed?: boolean; mobile?: bool
             }}
           >
             <Icon name="logout" size={18} /> 로그아웃
-          </button>
+          </MenuItem>
         </Popover>
       </div>
     </nav>

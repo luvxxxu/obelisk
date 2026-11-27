@@ -2,8 +2,7 @@
 
 import Link from 'next/link';
 import type { CSSProperties, KeyboardEventHandler, PointerEventHandler, ReactNode, Ref } from 'react';
-import { Icon, type IconName } from '@/components/Icon';
-import { tip, ui } from '@/components/primitives';
+import { Button, Icon, IconButton, tip, type IconName } from 'noon-ui';
 import { cx } from '@/lib/format';
 import { setUi } from '@/lib/ui-state';
 import s from '../home.module.css';
@@ -69,18 +68,20 @@ export function Database({
         </div>
         <div className={s.dbTools}>
           {tools}
-          <button className={ui.iconBtn} onClick={() => setUi({ palette: true })} aria-label="검색" {...tip('검색', { side: 'bottom' })}>
+          <IconButton onClick={() => setUi({ palette: true })} aria-label="검색" {...tip('검색', { side: 'bottom' })}>
             <Icon name="search" size={16} />
-          </button>
+          </IconButton>
           {href && (
-            <Link href={href} className={ui.iconBtn} aria-label={hrefLabel ?? '전체 보기'} {...tip(hrefLabel ?? '전체 보기', { side: 'bottom' })}>
-              <Icon name="maximize" size={15} />
-            </Link>
+            <IconButton asChild aria-label={hrefLabel ?? '전체 보기'} {...tip(hrefLabel ?? '전체 보기', { side: 'bottom' })}>
+              <Link href={href}>
+                <Icon name="maximize" size={15} />
+              </Link>
+            </IconButton>
           )}
           {onNew && (
-            <button className={cx(ui.btn, ui.outline, ui.sm, s.dbNew)} onClick={onNew}>
+            <Button variant="outline" size="sm" className={s.dbNew} onClick={onNew}>
               {newLabel}
-            </button>
+            </Button>
           )}
         </div>
       </div>

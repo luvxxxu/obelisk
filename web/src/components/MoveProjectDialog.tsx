@@ -3,11 +3,9 @@
 import { type Project } from '@obelisk/core';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { cx } from '@/lib/format';
 import { moveProject, switchWorkspace, useApp } from '@/lib/store';
 import { toast } from '@/lib/toast';
-import { Icon } from './Icon';
-import { Modal, ui } from './primitives';
+import { Button, Icon, Modal } from 'noon-ui';
 import { workspaceLabel, WorkspaceMark } from './WorkspaceSwitcher';
 import s from './MoveProjectDialog.module.css';
 
@@ -57,12 +55,12 @@ export function MoveProjectDialog({
       description={`‘${project.name}’과(와) 작업 ${taskCount}개를 함께 옮겨요.`}
       footer={
         <>
-          <button className={cx(ui.btn, ui.outline)} onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             취소
-          </button>
-          <button className={cx(ui.btn, ui.primary)} disabled={!chosen || busy} onClick={() => void submit()}>
+          </Button>
+          <Button variant="primary" disabled={!chosen || busy} onClick={() => void submit()}>
             {chosen ? `${workspaceLabel(chosen)}(으)로 옮기기` : '옮기기'}
-          </button>
+          </Button>
         </>
       }
     >

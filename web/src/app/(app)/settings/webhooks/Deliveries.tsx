@@ -2,10 +2,9 @@
 
 import { chatMessage, orderPayload, type Webhook, type WebhookDelivery } from '@obelisk/core';
 import { useCallback, useEffect, useState } from 'react';
-import { Icon, type IconName } from '@/components/Icon';
-import { Modal, Skeleton, Spinner, ui } from '@/components/primitives';
+import { Alert, AlertTitle, Button, Icon, Modal, Skeleton, Spinner, type IconName } from 'noon-ui';
 import { api } from '@/lib/api';
-import { cx, relativeTime } from '@/lib/format';
+import { relativeTime } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { deliveryTone } from './shared';
 import s from './webhooks.module.css';
@@ -75,12 +74,12 @@ export function Deliveries({ hook, onClose, onChanged }: { hook: Webhook | null;
       description="최근 50건이에요. 실패하면 1분, 5분, 30분, 2시간, 6시간 뒤에 다시 보내고, 기록은 30일 동안 보관해요."
       footer={
         <>
-          <button type="button" className={cx(ui.btn, ui.ghost, s.footLeft)} onClick={() => void load()}>
+          <Button variant="ghost" type="button" className={s.footLeft} onClick={() => void load()}>
             <Icon name="undo" size={14} /> 새로고침
-          </button>
-          <button type="button" className={cx(ui.btn, ui.outline)} onClick={onClose}>
+          </Button>
+          <Button variant="outline" type="button" onClick={onClose}>
             닫기
-          </button>
+          </Button>
         </>
       }
     >
@@ -140,10 +139,10 @@ export function Deliveries({ hook, onClose, onChanged }: { hook: Webhook | null;
                       </div>
                     </dl>
                     {d.error && (
-                      <div className={ui.alert} data-tone="danger" role="note">
+                      <Alert tone="danger" role="note">
                         <Icon name="alertCircle" size={16} />
-                        <p className={ui.alertTitle}>{d.error}</p>
-                      </div>
+                        <AlertTitle asChild><p>{d.error}</p></AlertTitle>
+                      </Alert>
                     )}
                     <div className={s.bodies}>
                       <div>
@@ -156,9 +155,9 @@ export function Deliveries({ hook, onClose, onChanged }: { hook: Webhook | null;
                       </div>
                     </div>
                     <div className={s.logActions}>
-                      <button type="button" className={cx(ui.btn, ui.sm, ui.outline)} disabled={busy === d.id} onClick={() => void redeliver(d)}>
+                      <Button variant="outline" size="sm" type="button" disabled={busy === d.id} onClick={() => void redeliver(d)}>
                         {busy === d.id ? <Spinner /> : <Icon name="undo" size={14} />} 다시 보내기
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}

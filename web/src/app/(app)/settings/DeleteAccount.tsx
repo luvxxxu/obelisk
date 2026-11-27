@@ -3,10 +3,8 @@
 import type { AccountDeletionPreview } from '@obelisk/core';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Icon } from '@/components/Icon';
-import { Modal, Spinner, ui } from '@/components/primitives';
+import { Alert, AlertDescription, AlertTitle, Button, Field, Icon, Input, Label, Modal, Spinner } from 'noon-ui';
 import { api } from '@/lib/api';
-import { cx } from '@/lib/format';
 import { reset, switchWorkspace } from '@/lib/store';
 import s from './settings.module.css';
 
@@ -73,34 +71,34 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
       }
       footer={
         blocked ? (
-          <button className={cx(ui.btn, ui.outline)} onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             닫기
-          </button>
+          </Button>
         ) : (
           <>
-            <button className={cx(ui.btn, ui.outline)} onClick={onClose} disabled={busy}>
+            <Button variant="outline" onClick={onClose} disabled={busy}>
               취소
-            </button>
-            <button className={cx(ui.btn, ui.danger)} disabled={!p || !password || busy} onClick={() => void submit()}>
+            </Button>
+            <Button variant="danger" disabled={!p || !password || busy} onClick={() => void submit()}>
               {busy ? (
                 <>
-                  <span className={ui.spinner} aria-hidden="true" />
+                  <Spinner aria-hidden="true" />
                   삭제하는 중…
                 </>
               ) : (
                 '계정 영구 삭제'
               )}
-            </button>
+            </Button>
           </>
         )
       }
     >
       {loadError ? (
-        <div className={ui.alert} data-tone="danger" role="alert">
+        <Alert tone="danger" role="alert">
           <Icon name="alertCircle" size={16} />
-          <div className={ui.alertTitle}>정보를 불러오지 못했어요</div>
-          <div className={ui.alertDescription}>{loadError}</div>
-        </div>
+          <AlertTitle>정보를 불러오지 못했어요</AlertTitle>
+          <AlertDescription>{loadError}</AlertDescription>
+        </Alert>
       ) : !p ? (
         <div className={s.deletePending}>
           <Spinner />
@@ -114,9 +112,9 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
                 <strong>{o.name}</strong>
                 <span>멤버 {o.memberCount}명 · 소유자는 나 혼자</span>
               </span>
-              <button type="button" className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => void openOrg(o.id)}>
+              <Button variant="outline" size="sm" type="button" onClick={() => void openOrg(o.id)}>
                 조직 설정
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -161,26 +159,25 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
             </li>
           </ul>
           {error && (
-            <div className={ui.alert} data-tone="danger" role="alert">
+            <Alert tone="danger" role="alert">
               <Icon name="alertCircle" size={16} />
-              <div className={ui.alertTitle}>삭제하지 못했어요</div>
-              <div className={ui.alertDescription}>{error}</div>
-            </div>
+              <AlertTitle>삭제하지 못했어요</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
-          <div className={ui.field}>
-            <label className={ui.label} htmlFor="delete-password">
+          <Field>
+            <Label htmlFor="delete-password">
               확인을 위해 비밀번호를 입력하세요
-            </label>
-            <input
+            </Label>
+            <Input
               id="delete-password"
               type="password"
-              className={ui.input}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
               autoFocus
             />
-          </div>
+          </Field>
         </form>
       )}
     </Modal>

@@ -2,9 +2,9 @@
 
 import { describeAdminAction, type AdminLogEntry } from '@obelisk/core';
 import { useState } from 'react';
-import { Skeleton, ui } from '@/components/primitives';
+import { Skeleton, Button } from 'noon-ui';
 import { api } from '@/lib/api';
-import { cx, relativeTime } from '@/lib/format';
+import { relativeTime } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { SettingsSection } from '../../settings/SettingsNav';
 import { AdminPage, dateTime, num, useAdmin } from '../shared';
@@ -56,9 +56,9 @@ export default function AdminLogPage() {
         )}
         {first.data && entries.length < total && (
           <div className={s.more}>
-            <button className={cx(ui.btn, ui.ghost, ui.sm)} onClick={() => void more()} disabled={busy}>
+            <Button variant="ghost" size="sm" onClick={() => void more()} disabled={busy}>
               {busy ? '불러오는 중…' : '더 보기'}
-            </button>
+            </Button>
           </div>
         )}
       </SettingsSection>

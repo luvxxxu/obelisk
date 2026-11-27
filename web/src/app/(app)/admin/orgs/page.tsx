@@ -3,10 +3,8 @@
 import { ROLE_LABEL_KO, type AdminOrg, type AdminOrgList, type AdminOrgMember } from '@obelisk/core';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { Icon } from '@/components/Icon';
-import { Avatar, Badge, Modal, Spinner, ui } from '@/components/primitives';
+import { Icon, Avatar, Badge, Modal, Spinner, Alert, AlertDescription, Button, Segment, SegmentedControl } from 'noon-ui';
 import { api } from '@/lib/api';
-import { cx } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { SettingsSection } from '../../settings/SettingsNav';
 import { AdminPage, dateOnly, num } from '../shared';
@@ -85,22 +83,22 @@ function AdminOrgs() {
             <Icon name="search" size={15} />
             <input placeholder="조직 이름으로 찾기" aria-label="조직 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <div className={ui.segmented} data-size="sm" role="group" aria-label="보기">
-            <button type="button" className={ui.segment} aria-pressed={!ownerless} onClick={() => setOwnerless(false)}>
+          <SegmentedControl size="sm" role="group" aria-label="보기">
+            <Segment type="button" aria-pressed={!ownerless} onClick={() => setOwnerless(false)}>
               전체
-            </button>
-            <button type="button" className={ui.segment} aria-pressed={ownerless} onClick={() => setOwnerless(true)}>
+            </Segment>
+            <Segment type="button" aria-pressed={ownerless} onClick={() => setOwnerless(true)}>
               소유자 없음
               {data && data.ownerless > 0 && <span className={s.count}>{data.ownerless}</span>}
-            </button>
-          </div>
+            </Segment>
+          </SegmentedControl>
         </div>
 
         {error && (
-          <div className={ui.alert} data-tone="danger" role="alert">
+          <Alert tone="danger" role="alert">
             <Icon name="alertCircle" size={16} />
-            <div className={ui.alertDescription}>{error}</div>
-          </div>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
 
         {!data ? (
@@ -131,9 +129,9 @@ function AdminOrgs() {
                 </div>
                 {o.ownerless && (
                   <div className={s.personActions}>
-                    <button className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => setRecover(o)}>
+                    <Button variant="outline" size="sm" onClick={() => setRecover(o)}>
                       소유자 지정
-                    </button>
+                    </Button>
                   </div>
                 )}
               </li>
@@ -143,9 +141,9 @@ function AdminOrgs() {
 
         {data && data.orgs.length < data.total && (
           <div className={s.more}>
-            <button className={cx(ui.btn, ui.ghost, ui.sm)} onClick={() => void loadMore()} disabled={more}>
+            <Button variant="ghost" size="sm" onClick={() => void loadMore()} disabled={more}>
               {more ? '불러오는 중…' : `더 보기 (${num(data.total - data.orgs.length)}곳 더)`}
-            </button>
+            </Button>
           </div>
         )}
       </SettingsSection>
@@ -204,20 +202,20 @@ function RecoverDialog({ org, onClose, onDone }: { org: AdminOrg | null; onClose
       width={480}
       footer={
         <>
-          <button className={cx(ui.btn, ui.outline)} onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             취소
-          </button>
-          <button className={cx(ui.btn, ui.primary)} onClick={() => void submit()} disabled={!pick || busy}>
+          </Button>
+          <Button variant="primary" onClick={() => void submit()} disabled={!pick || busy}>
             {busy ? '지정하는 중…' : chosen ? `${chosen.name}님을 소유자로` : '소유자로 지정'}
-          </button>
+          </Button>
         </>
       }
     >
       <div className={s.dialogStack}>
         {error && (
-          <div className={ui.alert} data-tone="danger" role="alert">
-            <div className={ui.alertDescription}>{error}</div>
-          </div>
+          <Alert tone="danger" role="alert">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
         {!members ? (
           !error && <Spinner />

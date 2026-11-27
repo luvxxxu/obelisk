@@ -12,11 +12,9 @@ import {
 } from '@obelisk/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
-import { cx } from '@/lib/format';
 import { memberAvatar, refresh, useApp } from '@/lib/store';
 import { toast } from '@/lib/toast';
-import { Icon } from './Icon';
-import { Avatar, isEnter, Modal, Spinner, ui } from './primitives';
+import { Avatar, Button, Icon, isEnter, MenuItem, Modal, Spinner, Truncate } from 'noon-ui';
 import s from './ShareDialog.module.css';
 
 const LEVELS: AccessLevel[] = ['view', 'edit', 'manage'];
@@ -128,18 +126,18 @@ export function ShareDialog({ project, open, onClose }: { project: Project; open
           <span className={s.footNote}>
             {info ? `멤버 ${info.effective.length}명 중 ${seeing}명이 볼 수 있어요` : ' '}
           </span>
-          <button
-            className={cx(ui.btn, ui.outline)}
+          <Button
+            variant="outline"
             onClick={() => {
               void navigator.clipboard?.writeText(`${location.origin}/projects/${project.id}`);
               toast.show('프로젝트 링크를 복사했어요');
             }}
           >
             <Icon name="link" size={15} /> 링크 복사
-          </button>
-          <button className={cx(ui.btn, ui.primary)} onClick={onClose}>
+          </Button>
+          <Button variant="primary" onClick={onClose}>
             완료
-          </button>
+          </Button>
         </>
       }
     >
@@ -170,7 +168,7 @@ export function ShareDialog({ project, open, onClose }: { project: Project; open
                 <div className={s.suggest} role="listbox" aria-label="추가할 수 있는 멤버와 팀">
                   {candidates.length ? (
                     candidates.map((c, i) => (
-                      <button key={c.id} className={ui.menuItem} data-active={i === 0} role="option" aria-selected={i === 0} onClick={() => add(c)}>
+                      <MenuItem key={c.id} active={i === 0} role="option" aria-selected={i === 0} onClick={() => add(c)}>
                         {c.kind === 'team' ? (
                           <span className={s.teamMark}>
                             <Icon name="users" size={13} />
@@ -179,11 +177,11 @@ export function ShareDialog({ project, open, onClose }: { project: Project; open
                           <Avatar name={c.name} src={memberAvatar(c.id, app)} size="sm" className={s.avatar} />
                         )}
                         <span className={s.who}>
-                          <span className={ui.truncate}>{c.name}</span>
+                          <Truncate>{c.name}</Truncate>
                           <span className={s.whoMeta}>{c.meta}</span>
                         </span>
                         <span className={s.addHint}>{LEVEL_LABEL_KO[addLevel]}로 추가</span>
-                      </button>
+                      </MenuItem>
                     ))
                   ) : (
                     <div className={s.none}>추가할 수 있는 멤버나 팀이 없어요</div>

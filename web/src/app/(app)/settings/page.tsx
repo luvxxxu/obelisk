@@ -2,12 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { Icon, type IconName } from '@/components/Icon';
+import { Avatar, Button, Icon, Input, Segment, SegmentedControl, Select, type IconName } from 'noon-ui';
 import { PhotoField } from '@/components/PhotoField';
-import { Avatar, ui } from '@/components/primitives';
 import { Page, ViewHeader } from '@/components/View';
 import { api, upload } from '@/lib/api';
-import { cx } from '@/lib/format';
 import { load, reset, setUser, useApp } from '@/lib/store';
 import { toast } from '@/lib/toast';
 import { applyThemePref, modCombo } from '@/lib/ui-helpers';
@@ -117,7 +115,7 @@ export default function SettingsPage() {
             />
           </SettingsRow>
           <SettingsRow label="이름" htmlFor="name" field>
-            <input id="name" className={ui.input} value={name} onChange={(e) => setName(e.target.value)} />
+            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
           </SettingsRow>
           <EmailRow user={user} />
           <SettingsRow
@@ -126,41 +124,39 @@ export default function SettingsPage() {
             field
             description="‘오늘’과 기한 지남 판단, AI 도구가 받는 날짜가 이 시간대를 기준으로 해요."
           >
-            <select id="tz" className={ui.input} value={tz} onChange={(e) => setTz(e.target.value)}>
+            <Select id="tz" value={tz} onChange={(e) => setTz(e.target.value)}>
               {zones.map((z) => (
                 <option key={z} value={z}>
                   {z}
                 </option>
               ))}
-            </select>
+            </Select>
           </SettingsRow>
           <div className={s.footer}>
             <span className={s.footerNote} data-dirty={dirty}>
               {dirty ? '저장하지 않은 변경 사항이 있어요' : '바꾸면 저장 버튼이 켜져요'}
             </span>
-            <button className={cx(ui.btn, ui.primary)} disabled={!dirty} onClick={() => void save()}>
+            <Button variant="primary" disabled={!dirty} onClick={() => void save()}>
               저장
-            </button>
+            </Button>
           </div>
         </SettingsSection>
 
         {/* ───────── appearance + keyboard */}
         <SettingsSection title="화면" lead="테마는 바로 적용되고 이 브라우저에 저장돼요.">
           <SettingsRow label={<span id="theme-label">테마</span>} description="‘시스템’은 기기의 라이트 · 다크 설정을 따라가요.">
-            <div className={ui.segmented} role="group" aria-labelledby="theme-label">
+            <SegmentedControl role="group" aria-labelledby="theme-label">
               {THEMES.map((t) => (
-                <button
+                <Segment
                   key={t.value}
                   type="button"
-                  className={ui.segment}
                   aria-pressed={theme === t.value}
-                  onClick={(e) => applyTheme(t.value, e.currentTarget)}
-                >
+                  onClick={(e) => applyTheme(t.value, e.currentTarget)}>
                   <Icon name={t.icon} size={15} />
                   {t.label}
-                </button>
+                </Segment>
               ))}
-            </div>
+            </SegmentedControl>
           </SettingsRow>
           <SettingsRow
             label="키보드 단축키"
@@ -170,30 +166,28 @@ export default function SettingsPage() {
               </>
             }
           >
-            <button type="button" className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => setUi({ shortcuts: true })}>
+            <Button variant="outline" size="sm" type="button" onClick={() => setUi({ shortcuts: true })}>
               단축키 보기
-            </button>
+            </Button>
           </SettingsRow>
         </SettingsSection>
 
         {/* ───────── account */}
         <SettingsSection title="계정" lead={user?.email ? `${user.email} 계정으로 로그인되어 있어요.` : undefined}>
           <SettingsRow label="로그아웃" description="이 기기에서 로그아웃해요. 작업은 그대로 남아 있어요.">
-            <button
-              className={cx(ui.btn, ui.outline, ui.sm)}
+            <Button variant="outline" size="sm"
               onClick={async () => {
                 await api('POST', '/api/auth/logout').catch(() => {});
                 reset();
                 router.replace('/login');
-              }}
-            >
+              }}>
               로그아웃
-            </button>
+            </Button>
           </SettingsRow>
           <SettingsRow label="계정 삭제" description="계정과 개인 공간의 모든 작업이 영구히 지워져요. 되돌릴 수 없어요.">
-            <button className={cx(ui.btn, ui.danger, ui.sm)} onClick={() => setDeleting(true)}>
+            <Button variant="danger" size="sm" onClick={() => setDeleting(true)}>
               계정 삭제
-            </button>
+            </Button>
           </SettingsRow>
         </SettingsSection>
       </div>

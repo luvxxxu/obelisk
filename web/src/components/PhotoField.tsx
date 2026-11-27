@@ -1,11 +1,9 @@
 'use client';
 
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { cx } from '@/lib/format';
 import { toast } from '@/lib/toast';
-import { Icon } from './Icon';
 import { imageFrom, PHOTO_ACCEPT, PhotoEditor, photoProblem } from './PhotoEditor';
-import { ui } from './primitives';
+import { Button, Icon } from 'noon-ui';
 import s from './PhotoField.module.css';
 
 /**
@@ -86,13 +84,13 @@ export function PhotoField({
       </button>
       {editable && (
         <div className={s.actions}>
-          <button type="button" className={cx(ui.btn, ui.outline, ui.sm)} onClick={pick}>
+          <Button variant="outline" size="sm" onClick={pick}>
             {hasPhoto ? '사진 바꾸기' : '사진 올리기'}
-          </button>
+          </Button>
           {hasPhoto && (
-            <button type="button" className={cx(ui.btn, ui.ghost, ui.sm)} onClick={() => void remove()} disabled={removing}>
+            <Button variant="ghost" size="sm" onClick={() => void remove()} disabled={removing}>
               삭제
-            </button>
+            </Button>
           )}
         </div>
       )}

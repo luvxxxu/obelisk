@@ -2,10 +2,8 @@
 
 import type { AdminMailJob, ServerSettings } from '@obelisk/core';
 import { useEffect, useState } from 'react';
-import { Icon } from '@/components/Icon';
-import { Modal, Progress, Skeleton, ui } from '@/components/primitives';
+import { Icon, Modal, Progress, Skeleton, Button, Field, Input, Label, Segment, SegmentedControl, Textarea } from 'noon-ui';
 import { api } from '@/lib/api';
-import { cx } from '@/lib/format';
 import { refresh } from '@/lib/store';
 import { toast } from '@/lib/toast';
 import { SettingsSection } from '../../settings/SettingsNav';
@@ -58,8 +56,7 @@ function Banner({ settings, onSaved }: { settings: ServerSettings; onSaved: (s: 
       }
     >
       <div className={s.formStack}>
-        <textarea
-          className={cx(ui.input, ui.textarea, s.textarea)}
+        <Textarea bare className={s.textarea}
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={300}
@@ -76,13 +73,13 @@ function Banner({ settings, onSaved }: { settings: ServerSettings; onSaved: (s: 
           <span className={s.formNote}>{text.length} / 300</span>
           <span style={{ display: 'inline-flex', gap: 8 }}>
             {settings.announcement && (
-              <button className={cx(ui.btn, ui.outline)} onClick={() => void put('')} disabled={busy}>
+              <Button variant="outline" onClick={() => void put('')} disabled={busy}>
                 내리기
-              </button>
+              </Button>
             )}
-            <button className={cx(ui.btn, ui.primary)} onClick={() => void put(text)} disabled={busy || !text.trim() || text.trim() === current}>
+            <Button variant="primary" onClick={() => void put(text)} disabled={busy || !text.trim() || text.trim() === current}>
               {settings.announcement ? '바꿔 올리기' : '올리기'}
-            </button>
+            </Button>
           </span>
         </div>
       </div>
@@ -166,9 +163,9 @@ function MailAll({ settings }: { settings: ServerSettings }) {
           <div className={s.jobHead}>
             <span className={s.jobTitle}>{job.subject}</span>
             {running ? (
-              <button className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => void stop()}>
+              <Button variant="outline" size="sm" onClick={() => void stop()}>
                 멈추기
-              </button>
+              </Button>
             ) : (
               <span>{job.finishedAt ? dateTime(job.finishedAt) : ''}</span>
             )}
@@ -182,27 +179,26 @@ function MailAll({ settings }: { settings: ServerSettings }) {
       )}
 
       <div className={s.formStack}>
-        <div className={ui.segmented} data-size="sm" role="group" aria-label="받는 사람">
-          <button type="button" className={ui.segment} aria-pressed={audience === 'all'} onClick={() => setAudience('all')}>
+        <SegmentedControl size="sm" role="group" aria-label="받는 사람">
+          <Segment type="button" aria-pressed={audience === 'all'} onClick={() => setAudience('all')}>
             모든 사용자
-          </button>
-          <button type="button" className={ui.segment} aria-pressed={audience === 'verified'} onClick={() => setAudience('verified')}>
+          </Segment>
+          <Segment type="button" aria-pressed={audience === 'verified'} onClick={() => setAudience('verified')}>
             메일 확인된 주소만
-          </button>
-        </div>
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor="mail-subject">
+          </Segment>
+        </SegmentedControl>
+        <Field>
+          <Label htmlFor="mail-subject">
             제목
-          </label>
-          <input id="mail-subject" className={ui.input} value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={120} disabled={disabled} />
-        </div>
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor="mail-body">
+          </Label>
+          <Input id="mail-subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={120} disabled={disabled} />
+        </Field>
+        <Field>
+          <Label htmlFor="mail-body">
             내용
-          </label>
-          <textarea
-            id="mail-body"
-            className={cx(ui.input, ui.textarea, s.textarea)}
+          </Label>
+          <Textarea
+            id="mail-body" bare className={s.textarea}
             style={{ minHeight: 160 }}
             value={body}
             onChange={(e) => setBody(e.target.value)}
@@ -210,16 +206,15 @@ function MailAll({ settings }: { settings: ServerSettings }) {
             disabled={disabled}
             placeholder="빈 줄로 문단을 나눠요."
           />
-        </div>
+        </Field>
         <div className={s.formFoot}>
           <span className={s.formNote}>{recipients !== null ? `받는 사람 ${num(recipients)}명` : ''}</span>
-          <button
-            className={cx(ui.btn, ui.primary)}
+          <Button variant="primary"
             disabled={disabled || running || busy || !subject.trim() || !body.trim() || !recipients}
             onClick={() => setConfirm(true)}
           >
             보내기
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -230,11 +225,10 @@ function MailAll({ settings }: { settings: ServerSettings }) {
         width={440}
         footer={
           <>
-            <button className={cx(ui.btn, ui.outline)} onClick={() => setConfirm(false)}>
+            <Button variant="outline" onClick={() => setConfirm(false)}>
               취소
-            </button>
-            <button
-              className={cx(ui.btn, ui.primary)}
+            </Button>
+            <Button variant="primary"
               autoFocus
               onClick={() => {
                 setConfirm(false);
@@ -242,7 +236,7 @@ function MailAll({ settings }: { settings: ServerSettings }) {
               }}
             >
               보내기
-            </button>
+            </Button>
           </>
         }
       >

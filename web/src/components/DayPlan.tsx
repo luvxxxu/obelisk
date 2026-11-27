@@ -20,8 +20,7 @@ import { cx } from '@/lib/format';
 import { usePref } from '@/lib/hooks';
 import { selectTask, useApp } from '@/lib/store';
 import { applyPlan, clearDay, createBlock, deleteBlock, previewPlan, updateBlock, useDay, useRunning } from '@/lib/timeplan';
-import { Icon } from './Icon';
-import { Button, Spinner, Switch, tip, ui } from './primitives';
+import { Button, Icon, IconButton, Spinner, Switch, tip } from 'noon-ui';
 import s from './DayPlan.module.css';
 
 const HOUR_PX = 64;
@@ -158,22 +157,22 @@ export function DayPlanView() {
     <div className={s.wrap}>
       <div className={s.bar}>
         <div className={s.nav}>
-          <button type="button" className={ui.iconBtn} onClick={() => setDate(addDays(date, -1))} aria-label="전날" {...tip('전날', { side: 'top' })}>
+          <IconButton onClick={() => setDate(addDays(date, -1))} aria-label="전날" {...tip('전날', { side: 'top' })}>
             <Icon name="chevronLeft" size={16} />
-          </button>
+          </IconButton>
           <span className={s.dateLabel}>
             {formatRelativeKo(date, view.today)}
             {!formatRelativeKo(date, view.today).includes('월') && <span className={s.dateSub}>{formatShortKo(date)}</span>}
           </span>
-          <button type="button" className={ui.iconBtn} onClick={() => setDate(addDays(date, 1))} aria-label="다음 날" {...tip('다음 날', { side: 'top' })}>
+          <IconButton onClick={() => setDate(addDays(date, 1))} aria-label="다음 날" {...tip('다음 날', { side: 'top' })}>
             <Icon name="chevronRight" size={16} />
-          </button>
+          </IconButton>
           {!isToday && (
             <button type="button" className={s.todayBtn} onClick={() => setDate(view.today)}>
               오늘
             </button>
           )}
-          {loading && <span className={cx(ui.spinner, s.spin)} aria-hidden="true" />}
+          {loading && <Spinner className={s.spin} aria-hidden="true" />}
         </div>
         {!past && (
           <div className={s.tools}>

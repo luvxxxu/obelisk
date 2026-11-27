@@ -14,9 +14,8 @@ import {
 } from '@obelisk/core';
 import { useClock } from '@/lib/clock';
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { Icon } from '@/components/Icon';
-import { tip, ui } from '@/components/primitives';
-import { cx, overdueLabel, spanLabel } from '@/lib/format';
+import { Button, Icon, tip } from 'noon-ui';
+import { overdueLabel, spanLabel } from '@/lib/format';
 import { usePref, useTasks } from '@/lib/hooks';
 import { getState, moveTasks, movesBack, selectTask, toggleDone, useApp, type TaskMove } from '@/lib/store';
 import { toast } from '@/lib/toast';
@@ -315,9 +314,10 @@ export function UrgentBoard({ today, doneToday, onNew }: { today: string; doneTo
       onNew={onNew}
       newLabel="새 작업"
       tools={
-        <button
-          type="button"
-          className={cx(ui.btn, ui.ghost, ui.sm, s.dbChip)}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={s.dbChip}
           onClick={toggleOrder}
           aria-label={`정렬: ${order === 'manual' ? '직접 정렬' : '긴급도순'}`}
           {...tip(order === 'manual' ? '긴급도순으로 보기' : '직접 정렬로 보기', {
@@ -327,7 +327,7 @@ export function UrgentBoard({ today, doneToday, onNew }: { today: string; doneTo
         >
           <Icon name="sort" size={14} />
           {order === 'manual' ? '직접 정렬' : '긴급도순'}
-        </button>
+        </Button>
       }
     >
       <Board label="급한 업무 보드" ref={boardRef} dragging={!!drag}>

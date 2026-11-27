@@ -2,9 +2,8 @@
 
 import { atLeast, type IncomingWebhook, type Project } from '@obelisk/core';
 import { useEffect, useState } from 'react';
-import { isEnter, Modal, Switch, ui } from '@/components/primitives';
+import { Button, Field, HelpText, Input, isEnter, Label, Modal, Select, Switch } from 'noon-ui';
 import { api } from '@/lib/api';
-import { cx } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import s from './webhooks.module.css';
 
@@ -65,20 +64,19 @@ export function IncomingForm({
       description="비밀 URL로 요청을 받으면 내 권한으로 작업을 만들거나 바꿔요."
       footer={
         <>
-          <button type="button" className={cx(ui.btn, ui.outline)} onClick={onClose}>
+          <Button variant="outline" type="button" onClick={onClose}>
             취소
-          </button>
-          <button type="button" className={cx(ui.btn, ui.primary)} disabled={!name.trim() || saving} onClick={() => void save()}>
+          </Button>
+          <Button variant="primary" type="button" disabled={!name.trim() || saving} onClick={() => void save()}>
             {saving ? '저장하는 중…' : initial ? '저장' : 'URL 만들기'}
-          </button>
+          </Button>
         </>
       }
     >
       <div className={s.form}>
-        <label className={ui.field}>
-          <span className={ui.label}>이름</span>
-          <input
-            className={ui.input}
+        <Field asChild><label>
+          <Label asChild><span>이름</span></Label>
+          <Input
             value={name}
             placeholder="예: GitHub Actions, 아이폰 단축어"
             maxLength={80}
@@ -86,21 +84,21 @@ export function IncomingForm({
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => isEnter(e) && void save()}
           />
-          <span className={ui.help}>활동 기록에 “웹훅 ‘{name.trim() || '이름'}’ 통해”로 남아요.</span>
-        </label>
+          <HelpText asChild><span>활동 기록에 “웹훅 ‘{name.trim() || '이름'}’ 통해”로 남아요.</span></HelpText>
+        </label></Field>
 
-        <label className={ui.field}>
-          <span className={ui.label}>새 작업을 넣을 곳</span>
-          <select className={ui.input} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+        <Field asChild><label>
+          <Label asChild><span>새 작업을 넣을 곳</span></Label>
+          <Select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
             <option value="">인박스</option>
             {writable.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
-          </select>
-          <span className={ui.help}>요청에 project를 적으면 그 프로젝트로 들어가요 (쓰기 권한이 있는 곳만).</span>
-        </label>
+          </Select>
+          <HelpText asChild><span>요청에 project를 적으면 그 프로젝트로 들어가요 (쓰기 권한이 있는 곳만).</span></HelpText>
+        </label></Field>
 
         <div className={s.switchRow}>
           <div className={s.switchText}>

@@ -4,8 +4,7 @@ import { compareTasks, isOverdue, isToday, type Task } from '@obelisk/core';
 import { useClock } from '@/lib/clock';
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { Icon } from '@/components/Icon';
-import { Avatar, AvatarStack, buttonClass } from '@/components/primitives';
+import { Avatar, AvatarStack, Button, Icon } from 'noon-ui';
 import { QuickAdd } from '@/components/QuickAdd';
 import { EmptyState, Page, TaskGroup, ViewHeader } from '@/components/View';
 import { useTasks } from '@/lib/hooks';
@@ -57,10 +56,12 @@ export default function MinePage() {
           title="내 작업은 조직에서 쓰는 보기예요"
           body="조직에서는 작업마다 담당자를 정할 수 있고, 여기에 내가 맡은 작업이 모여요."
           action={
-            <Link href="/all" className={buttonClass({ variant: 'outline', size: 'sm' })}>
-              <Icon name="layers" size={15} />
-              전체 작업 보기
-            </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/all">
+                <Icon name="layers" size={15} />
+                전체 작업 보기
+              </Link>
+            </Button>
           }
         />
       </Page>

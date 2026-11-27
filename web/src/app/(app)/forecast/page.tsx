@@ -9,11 +9,10 @@ import {
   type ImpactReport,
 } from '@obelisk/core';
 import { useMemo, useState } from 'react';
-import { Icon } from '@/components/Icon';
 import { ImpactView } from '@/components/ImpactView';
 import { OddsSection } from '@/components/OddsSection';
 import { Checkbox } from '@/components/TaskRow';
-import { Spinner, ui } from '@/components/primitives';
+import { Button, Heading, Icon, Spinner, Table, TableCell, TableHead, TableRow, TableWrap } from 'noon-ui';
 import { EmptyState, Page, ViewHeader } from '@/components/View';
 import { cx, daysLabel } from '@/lib/format';
 import { useForecast, useLeverage, useTasks } from '@/lib/hooks';
@@ -101,10 +100,10 @@ export default function ForecastPage() {
         {canApplyAll && (
           <div className={s.applyRow}>
             <p className={s.applyNote}>기한 지난 작업은 오늘로, 밀리는 작업은 예측된 날짜로 한 번에 옮겨요.</p>
-            <button className={cx(ui.btn, ui.primary, s.applyBtn)} onClick={() => void applyAll()} disabled={busy === 'all'}>
+            <Button variant="primary" className={s.applyBtn} onClick={() => void applyAll()} disabled={busy === 'all'}>
               {busy === 'all' && <Spinner label="재조정하는 중" />}
               전체 일정 오늘 기준으로 재조정
-            </button>
+            </Button>
           </div>
         )}
       </section>
@@ -113,10 +112,10 @@ export default function ForecastPage() {
       {roots.length > 0 && (
         <section className={s.section} aria-labelledby="fc-roots">
           <div className={s.sectionHead}>
-            <h2 className={cx(ui.pageSection, s.sectionTitle)} id="fc-roots">
+            <Heading className={s.sectionTitle} id="fc-roots">
               지금 밀리고 있는 일정
               <span className={s.count}>{roots.length}</span>
-            </h2>
+            </Heading>
             <p className={s.lead}>기한 지난 작업마다 따라 밀리는 일정을 보여줘요. 이미 끝냈다면 완료로, 아니면 오늘로 옮겨 보세요.</p>
           </div>
           <ul className={s.roots}>
@@ -161,11 +160,12 @@ export default function ForecastPage() {
                   </div>
 
                   <div className={s.rootActions}>
-                    <button className={cx(ui.btn, ui.sm, ui.ghost)} onClick={() => void toggleDone(task.id)}>
+                    <Button variant="ghost" size="sm" onClick={() => void toggleDone(task.id)}>
                       <Icon name="check" size={14} /> 완료했어요
-                    </button>
-                    <button
-                      className={cx(ui.btn, ui.sm, ui.outline)}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
                       disabled={busy === task.id}
                       onClick={async () => {
                         setBusy(task.id);
@@ -178,7 +178,7 @@ export default function ForecastPage() {
                     >
                       {busy === task.id ? <Spinner label="옮기는 중" /> : <Icon name="postpone" size={14} />}
                       오늘로 옮기기{report.summary.delayedCount ? ` · ${report.summary.delayedCount}개 연쇄` : ''}
-                    </button>
+                    </Button>
                   </div>
                 </li>
               );
@@ -192,10 +192,10 @@ export default function ForecastPage() {
       {/* ── leverage */}
       <section className={s.section} aria-labelledby="fc-key">
         <div className={s.sectionHead}>
-          <h2 className={cx(ui.pageSection, s.sectionTitle)} id="fc-key">
+          <Heading className={s.sectionTitle} id="fc-key">
             핵심 작업
             {bottlenecks.length > 0 && <span className={s.count}>{bottlenecks.length}</span>}
-          </h2>
+          </Heading>
           <p className={s.lead}>하루만 늦어도 다른 일정이 움직이는 작업이에요. 여기부터 지키면 전체 일정이 지켜져요.</p>
         </div>
         {bottlenecks.length === 0 ? (
@@ -207,42 +207,42 @@ export default function ForecastPage() {
             )}
           </div>
         ) : (
-          <div className={ui.tableWrap}>
-            <table className={cx(ui.table, s.table)}>
+          <TableWrap>
+            <Table className={s.table}>
               <thead>
-                <tr className={ui.tr}>
-                  <th className={ui.th} scope="col">
+                <TableRow>
+                  <TableHead scope="col">
                     작업
-                  </th>
-                  <th className={cx(ui.th, s.colDue)} scope="col">
+                  </TableHead>
+                  <TableHead className={s.colDue} scope="col">
                     마감
-                  </th>
-                  <th className={ui.th} scope="col">
+                  </TableHead>
+                  <TableHead scope="col">
                     여유
-                  </th>
-                  <th className={ui.th} scope="col">
+                  </TableHead>
+                  <TableHead scope="col">
                     1일 늦으면
-                  </th>
-                  <th className={cx(ui.th, s.colNum, s.colDown)} scope="col">
+                  </TableHead>
+                  <TableHead className={cx(s.colNum, s.colDown)} scope="col">
                     후속
-                  </th>
-                </tr>
+                  </TableHead>
+                </TableRow>
               </thead>
               <tbody>
                 {bottlenecks.map((l) => {
                   const t = byId[l.taskId]!;
                   const dueText = t.dueDate ? formatRelativeKo(t.dueDate, today) : '—';
                   return (
-                    <tr key={l.taskId} className={cx(ui.tr, s.row)} onClick={() => selectTask(t.id)}>
-                      <td className={cx(ui.td, s.cellTitle)}>
+                    <TableRow key={l.taskId} className={s.row} onClick={() => selectTask(t.id)}>
+                      <TableCell className={s.cellTitle}>
                         <button type="button" className={s.rowBtn}>
                           <span className={s.num}>#{t.number}</span>
                           <span className={s.titleText}>{t.title}</span>
                         </button>
                         <span className={s.mobileMeta}>마감 {dueText}</span>
-                      </td>
-                      <td className={cx(ui.td, s.cellMuted, s.colDue)}>{dueText}</td>
-                      <td className={ui.td}>
+                      </TableCell>
+                      <TableCell className={cx(s.cellMuted, s.colDue)}>{dueText}</TableCell>
+                      <TableCell>
                         {l.slackDays === null ? (
                           <span className={s.cellMuted}>—</span>
                         ) : l.slackDays === 0 ? (
@@ -252,8 +252,8 @@ export default function ForecastPage() {
                         ) : (
                           <span className={s.cellText}>{daysLabel(l.slackDays)}</span>
                         )}
-                      </td>
-                      <td className={ui.td}>
+                      </TableCell>
+                      <TableCell>
                         <span className={s.effects}>
                           {l.delayedIfLate > 0 && (
                             <span className={s.toneText} data-tone="warn">
@@ -267,14 +267,14 @@ export default function ForecastPage() {
                           )}
                           {l.delayedIfLate + l.conflictsIfLate === 0 && <span className={s.cellMuted}>영향 없음</span>}
                         </span>
-                      </td>
-                      <td className={cx(ui.td, s.colNum, s.colDown, s.cellMuted)}>{l.downstreamCount}개</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className={cx(s.colNum, s.colDown, s.cellMuted)}>{l.downstreamCount}개</TableCell>
+                    </TableRow>
                   );
                 })}
               </tbody>
-            </table>
-          </div>
+            </Table>
+          </TableWrap>
         )}
       </section>
 
@@ -282,52 +282,52 @@ export default function ForecastPage() {
       {chronic.length > 0 && (
         <section className={s.section} aria-labelledby="fc-chronic">
           <div className={s.sectionHead}>
-            <h2 className={cx(ui.pageSection, s.sectionTitle)} id="fc-chronic">
+            <Heading className={s.sectionTitle} id="fc-chronic">
               자꾸 미뤄지는 작업
               <span className={s.count}>{chronic.length}</span>
-            </h2>
+            </Heading>
             <p className={s.lead}>두 번 이상 미룬 작업이에요. 더 작게 쪼개거나, 맡기거나, 과감히 지우는 것도 방법이에요.</p>
           </div>
-          <div className={ui.tableWrap}>
-            <table className={cx(ui.table, s.table)}>
+          <TableWrap>
+            <Table className={s.table}>
               <thead>
-                <tr className={ui.tr}>
-                  <th className={ui.th} scope="col">
+                <TableRow>
+                  <TableHead scope="col">
                     작업
-                  </th>
-                  <th className={cx(ui.th, s.colDue)} scope="col">
+                  </TableHead>
+                  <TableHead className={s.colDue} scope="col">
                     마감
-                  </th>
-                  <th className={cx(ui.th, s.colNum)} scope="col">
+                  </TableHead>
+                  <TableHead className={s.colNum} scope="col">
                     미룬 횟수
-                  </th>
-                </tr>
+                  </TableHead>
+                </TableRow>
               </thead>
               <tbody>
                 {chronic.map((t) => {
                   const dueText = t.dueDate ? formatRelativeKo(t.dueDate, today) : '—';
                   return (
-                    <tr key={t.id} className={cx(ui.tr, s.row)} onClick={() => selectTask(t.id)}>
-                      <td className={cx(ui.td, s.cellTitle)}>
+                    <TableRow key={t.id} className={s.row} onClick={() => selectTask(t.id)}>
+                      <TableCell className={s.cellTitle}>
                         <button type="button" className={s.rowBtn}>
                           <span className={s.num}>#{t.number}</span>
                           <span className={s.titleText}>{t.title}</span>
                         </button>
                         <span className={s.mobileMeta}>마감 {dueText}</span>
-                      </td>
-                      <td className={cx(ui.td, s.cellMuted, s.colDue)}>{dueText}</td>
-                      <td className={cx(ui.td, s.colNum)}>
+                      </TableCell>
+                      <TableCell className={cx(s.cellMuted, s.colDue)}>{dueText}</TableCell>
+                      <TableCell className={s.colNum}>
                         <span className={cx(s.toneText, s.postponed)} data-tone="warn">
                           <Icon name="postpone" size={13} />
                           {t.postponedCount}회 미룸
                         </span>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
               </tbody>
-            </table>
-          </div>
+            </Table>
+          </TableWrap>
         </section>
       )}
     </Page>

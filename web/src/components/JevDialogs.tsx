@@ -4,59 +4,40 @@ import {
   formatRelativeKo,
   formatShortKo,
   JEV_CONFIDENT,
-  PRIORITY_LABEL_KO,
   type PostponeCandidate,
   type PostponePlan,
-  type Priority,
   type PrioritySuggestion,
   type Task,
 } from '@obelisk/core';
 import Link from 'next/link';
+import {
+  Alert,
+  AlertTitle,
+  Badge,
+  Button,
+  Confidence as UiConfidence,
+  cx,
+  Icon,
+  IconButton,
+  JevMark,
+  Modal,
+  PriorityPill,
+  Segment,
+  SegmentedControl,
+  Skeleton,
+  Spinner,
+} from 'noon-ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { cx } from '@/lib/format';
 import { applyPostpone, applyPriorities, fetchPostponePlan, jevMessage, refreshPriorities, useJev, usePriorities } from '@/lib/jev';
 import { selectTask, useApp } from '@/lib/store';
 import { setUi, useUi } from '@/lib/ui-state';
-import { Icon } from './Icon';
-import { Modal, Skeleton, tip, ui } from './primitives';
 import s from './Jev.module.css';
 
-export const PRIORITY_TONE: Record<Priority, string> = {
-  0: 'var(--text-3)',
-  1: 'var(--info)',
-  2: 'var(--warn)',
-  3: 'var(--danger)',
-};
+export { JevMark, PriorityPill };
 
-/** "Jev" mark: a small monochrome scale (Jev weighs decisions); Jev adds no colour of its own. */
-export function JevMark({ size = 'md' }: { size?: 'sm' | 'md' }) {
-  return (
-    <span className={s.mark} data-size={size} aria-hidden="true">
-      <Icon name="scale" size={size === 'sm' ? 13 : 16} />
-    </span>
-  );
-}
-
-/** Priority as plain text with a small flag in the priority's ink (no pill, no dot). */
-export function PriorityPill({ p, strong }: { p: Priority; strong?: boolean }) {
-  return (
-    <span className={s.pill} data-strong={strong || undefined} style={{ '--tone': PRIORITY_TONE[p] } as React.CSSProperties}>
-      <Icon name="flag" size={12} className={s.pillFlag} />
-      {p === 0 ? '없음' : PRIORITY_LABEL_KO[p]}
-    </span>
-  );
-}
-
+/** Jev's confidence in a suggestion; full ink from JEV_CONFIDENT up. */
 export function Confidence({ value }: { value: number }) {
-  const pct = Math.round(value * 100);
-  return (
-    <span className={s.conf} data-sure={value >= JEV_CONFIDENT || undefined} {...tip(`Jev 확신도 ${pct}%`, { side: 'top' })}>
-      <span className={s.confTrack} aria-hidden="true">
-        <span className={s.confBar} style={{ width: `${pct}%` }} />
-      </span>
-      {pct}%
-    </span>
-  );
+  return <UiConfidence value={value} sure={value >= JEV_CONFIDENT} />;
 }
 
 function Pick({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -104,21 +85,23 @@ function Loading({ label }: { label: string }) {
 function Failure({ message, onRetry }: { message: string; onRetry: () => void }) {
   const notConnected = /연결되어 있지 않|다시 입력|올바르지 않/.test(message);
   return (
-    <div className={ui.alert} data-tone="danger" role="alert">
+    <Alert tone="danger" role="alert">
       <Icon name="alertCircle" size={16} />
-      <div className={ui.alertTitle}>{message}</div>
+      <AlertTitle>{message}</AlertTitle>
       <div className={s.failActions}>
         {notConnected ? (
-          <Link href="/settings/jev" className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => setUi({ jev: null })}>
-            Jev 설정 열기
-          </Link>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/settings/jev" onClick={() => setUi({ jev: null })}>
+              Jev 설정 열기
+            </Link>
+          </Button>
         ) : (
-          <button type="button" className={cx(ui.btn, ui.outline, ui.sm)} onClick={onRetry}>
+          <Button variant="outline" size="sm" onClick={onRetry}>
             다시 시도
-          </button>
+          </Button>
         )}
       </div>
-    </div>
+    </Alert>
   );
 }
 
@@ -193,13 +176,13 @@ function PriorityDialog() {
       footer={
         <div className={s.footer}>
           <span className={s.footNote}>{p.data?.model ? `${p.data.model} · ` : ''}바꾼 뒤에도 언제든 되돌릴 수 있어요</span>
-          <button className={cx(ui.btn, ui.ghost)} onClick={() => setUi({ jev: null })}>
+          <Button variant="ghost" onClick={() => setUi({ jev: null })}>
             닫기
-          </button>
-          <button className={cx(ui.btn, ui.primary)} disabled={busy || picked.size === 0 || loading} onClick={() => void apply()}>
-            {busy ? <span className={ui.spinner} /> : <Icon name="check" size={15} />}
+          </Button>
+          <Button variant="primary" disabled={busy || picked.size === 0 || loading} onClick={() => void apply()}>
+            {busy ? <Spinner label="적용하는 중" /> : <Icon name="check" size={15} />}
             {picked.size ? `${picked.size}개 적용` : '적용'}
-          </button>
+          </Button>
         </div>
       }
     >
@@ -364,34 +347,34 @@ function PostponeDialog({ initialScope }: { initialScope: 'today' | 'week' }) {
       footer={
         <div className={s.footer}>
           <span className={s.footNote}>뒤따르는 작업도 함께 옮기고, 한 번에 되돌릴 수 있어요</span>
-          <button className={cx(ui.btn, ui.ghost)} onClick={() => setUi({ jev: null })}>
+          <Button variant="ghost" onClick={() => setUi({ jev: null })}>
             닫기
-          </button>
-          <button className={cx(ui.btn, ui.primary)} disabled={busy || loading || picked.size === 0} onClick={() => void apply()}>
-            {busy ? <span className={ui.spinner} /> : <Icon name="postpone" size={15} />}
+          </Button>
+          <Button variant="primary" disabled={busy || loading || picked.size === 0} onClick={() => void apply()}>
+            {busy ? <Spinner label="미루는 중" /> : <Icon name="postpone" size={15} />}
             {picked.size ? `${picked.size}개 미루기` : '미루기'}
-          </button>
+          </Button>
         </div>
       }
     >
       <div className={s.body}>
         <div className={s.controls}>
-          <div className={ui.segmented} role="group" aria-label="범위">
+          <SegmentedControl role="group" aria-label="범위">
             {(['today', 'week'] as const).map((sc) => (
-              <button key={sc} type="button" className={ui.segment} aria-pressed={scope === sc} onClick={() => setScope(sc)}>
+              <Segment key={sc} aria-pressed={scope === sc} onClick={() => setScope(sc)}>
                 {sc === 'today' ? '오늘' : '이번 주'}
-              </button>
+              </Segment>
             ))}
-          </div>
+          </SegmentedControl>
           <div className={s.stepper} aria-label="하루에 할 수 있는 양">
             <span className={s.stepLabel}>하루</span>
-            <button type="button" className={ui.iconBtn} onClick={() => setCap(cap - 1)} aria-label="줄이기" disabled={cap <= 1}>
+            <IconButton onClick={() => setCap(cap - 1)} aria-label="줄이기" disabled={cap <= 1}>
               <Icon name="chevronLeft" size={14} />
-            </button>
+            </IconButton>
             <span className={s.stepValue}>{cap}개</span>
-            <button type="button" className={ui.iconBtn} onClick={() => setCap(cap + 1)} aria-label="늘리기">
+            <IconButton onClick={() => setCap(cap + 1)} aria-label="늘리기">
               <Icon name="chevronRight" size={14} />
-            </button>
+            </IconButton>
             {plan && capacity === undefined && (
               <span className={s.stepSource}>{plan.capacitySource === 'history' ? '최근 14일 페이스' : '기본값'}</span>
             )}
@@ -537,9 +520,7 @@ function PostponeRow({
               <span className={s.moveDate}>{formatShortKo(c.toDate)}</span>
             </span>
             {c.delayed > 0 ? (
-              <span className={ui.badge} data-tone="warn">
-                함께 {c.delayed}개
-              </span>
+              <Badge tone="warn">함께 {c.delayed}개</Badge>
             ) : (
               <span className={s.noEffect}>영향 없음</span>
             )}

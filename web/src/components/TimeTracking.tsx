@@ -5,12 +5,11 @@ import {
   formatDurationKo,
   formatRelativeKo,
   parseDuration,
-  percentKo,
   type Task,
   type TaskOdds,
 } from '@obelisk/core';
+import { Button, cx, Icon, Input, isEnter, Modal, OddsBadge as UiOddsBadge, Popover, tip, useDisclosure } from 'noon-ui';
 import { useEffect, useRef, useState } from 'react';
-import { cx } from '@/lib/format';
 import { selectTask, updateTask, useApp } from '@/lib/store';
 import {
   clockText,
@@ -24,8 +23,6 @@ import {
   useRunning,
 } from '@/lib/timeplan';
 import { setUi, useUi } from '@/lib/ui-state';
-import { Icon } from './Icon';
-import { Button, isEnter, Modal, Popover, tip, ui, useDisclosure } from './primitives';
 import s from './TimeTracking.module.css';
 
 const SOURCE_KO = { auto: '진행 중 자동', timer: '타이머', manual: '직접 입력' } as const;
@@ -83,8 +80,7 @@ export function EstimateField({ task }: { task: Task }) {
               if (typed && typed >= 1 && typed <= 1440) pick(typed);
             }}
           >
-            <input
-              className={ui.input}
+            <Input
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="직접 입력 (예: 45분, 1h30m)"
@@ -211,9 +207,8 @@ export function TimeSection({ task, readOnly }: { task: Task; readOnly: boolean 
                 오늘 한 시간
               </label>
               <div className={s.customRow}>
-                <input
+                <Input
                   id={`log-${task.id}`}
-                  className={ui.input}
                   value={mins}
                   onChange={(e) => setMins(e.target.value)}
                   placeholder="예: 30분, 1h"
@@ -337,11 +332,11 @@ export function ActualDialog() {
         }}
       >
         <label className={s.actualField}>
-          <input className={ui.input} inputMode="numeric" value={h} onChange={(e) => setH(e.target.value.replace(/\D/g, ''))} aria-label="시간" />
+          <Input inputMode="numeric" value={h} onChange={(e) => setH(e.target.value.replace(/\D/g, ''))} aria-label="시간" />
           <span>시간</span>
         </label>
         <label className={s.actualField}>
-          <input className={ui.input} inputMode="numeric" value={m} onChange={(e) => setM(e.target.value.replace(/\D/g, ''))} aria-label="분" onKeyDown={(e) => isEnter(e) && e.currentTarget.form?.requestSubmit()} />
+          <Input inputMode="numeric" value={m} onChange={(e) => setM(e.target.value.replace(/\D/g, ''))} aria-label="분" onKeyDown={(e) => isEnter(e) && e.currentTarget.form?.requestSubmit()} />
           <span>분</span>
         </label>
       </form>
@@ -352,22 +347,9 @@ export function ActualDialog() {
 
 /* ───────── on-time odds */
 
-export function oddsTone(p: number | null | undefined): 'ok' | 'warn' | 'danger' | 'muted' {
-  if (p == null) return 'muted';
-  if (p >= 0.8) return 'ok';
-  if (p >= 0.5) return 'warn';
-  return 'danger';
-}
+export { oddsTone } from 'noon-ui';
 
 /** "제때 72%" next to a due date, with what it rests on in the tooltip. */
 export function OddsBadge({ odds, compact = false }: { odds: TaskOdds | undefined; compact?: boolean }) {
-  if (!odds || odds.onTime == null) return null;
-  const tone = oddsTone(odds.onTime);
-  const label = compact ? percentKo(odds.onTime) : `제때 끝낼 확률 ${percentKo(odds.onTime)}`;
-  const detail = odds.p85 ? `85% 확률로 ${odds.p85} 안에 끝나요` : '6개월 안에 끝나기 어려워요';
-  return (
-    <span className={s.odds} data-tone={tone} {...tip(detail, { side: 'top' })}>
-      {label}
-    </span>
-  );
+  return <UiOddsBadge odds={odds} compact={compact} />;
 }

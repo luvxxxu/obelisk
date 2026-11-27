@@ -3,8 +3,7 @@
 import type { User } from '@obelisk/core';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Icon, Logo, type IconName } from '@/components/Icon';
-import { buttonClass, Skeleton, ui } from '@/components/primitives';
+import { Icon, Logo, type IconName, Skeleton, Alert, AlertDescription, AlertTitle, Button, Spinner } from 'noon-ui';
 import { api, ApiError } from '@/lib/api';
 import s from '../../auth.module.css';
 
@@ -72,7 +71,7 @@ export default function AuthorizePage() {
   };
 
   const loading = !info && !error;
-  const spinner = <span className={ui.spinner} aria-hidden="true" />;
+  const spinner = <Spinner aria-hidden="true" />;
 
   return (
     <div className={s.page}>
@@ -100,14 +99,16 @@ export default function AuthorizePage() {
 
         {error && (
           <div className={s.stack}>
-            <div className={ui.alert} data-tone="danger" role="alert">
+            <Alert tone="danger" role="alert">
               <Icon name="alertCircle" size={16} />
-              <div className={ui.alertTitle}>{error}</div>
-              <div className={ui.alertDescription}>연결하려던 앱에서 처음부터 다시 시도해 주세요.</div>
-            </div>
-            <Link href="/" className={buttonClass({ variant: 'outline', size: 'lg', block: true, className: s.action })}>
-              Obelisk로 이동
-            </Link>
+              <AlertTitle>{error}</AlertTitle>
+              <AlertDescription>연결하려던 앱에서 처음부터 다시 시도해 주세요.</AlertDescription>
+            </Alert>
+            <Button asChild variant="outline" size="lg" block className={s.action}>
+              <Link href="/">
+                Obelisk로 이동
+              </Link>
+            </Button>
           </div>
         )}
 
@@ -147,9 +148,8 @@ export default function AuthorizePage() {
             </section>
 
             <div className={s.buttons}>
-              <button
-                type="button"
-                className={buttonClass({ variant: 'primary', size: 'lg', block: true, className: s.action })}
+              <Button
+                type="button" variant="primary" size="lg" block className={s.action}
                 disabled={busy}
                 onClick={() => {
                   setChoice(true);
@@ -159,10 +159,9 @@ export default function AuthorizePage() {
               >
                 {busy && choice === true && spinner}
                 허용
-              </button>
-              <button
-                type="button"
-                className={buttonClass({ variant: 'outline', size: 'lg', block: true, className: s.action })}
+              </Button>
+              <Button
+                type="button" variant="outline" size="lg" block className={s.action}
                 disabled={busy}
                 onClick={() => {
                   setChoice(false);
@@ -171,7 +170,7 @@ export default function AuthorizePage() {
               >
                 {busy && choice === false && spinner}
                 거부
-              </button>
+              </Button>
             </div>
 
             <ul className={s.notes}>

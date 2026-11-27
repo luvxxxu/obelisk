@@ -3,9 +3,8 @@
 import { formatShortKo } from '@obelisk/core';
 import { resolvePending, usePendingChange } from '@/lib/reschedule';
 import { daysLabel } from '@/lib/format';
-import { Icon } from './Icon';
 import { ImpactView } from './ImpactView';
-import { Modal, ui } from './primitives';
+import { Alert, AlertDescription, AlertTitle, Button, Icon, Modal } from 'noon-ui';
 import s from './PostponeDialog.module.css';
 
 /** Shown whenever a date edit would ripple into other tasks. */
@@ -37,15 +36,15 @@ export function PostponeDialog() {
       description="적용하기 전에 아래 영향을 확인하고, 어떻게 옮길지 골라 주세요."
       footer={
         <div className={s.actions}>
-          <button className={`${ui.btn} ${ui.ghost}`} onClick={() => void resolvePending('cancel')}>
+          <Button variant="ghost" onClick={() => void resolvePending('cancel')}>
             취소
-          </button>
-          <button className={`${ui.btn} ${ui.secondary}`} onClick={() => void resolvePending('only')}>
+          </Button>
+          <Button variant="secondary" onClick={() => void resolvePending('only')}>
             {p.count ? '고른 작업만 변경' : '이 작업만 변경'}
-          </button>
-          <button className={`${ui.btn} ${ui.primary}`} autoFocus onClick={() => void resolvePending('cascade')}>
+          </Button>
+          <Button variant="primary" autoFocus onClick={() => void resolvePending('cascade')}>
             {others > 0 ? `연쇄 적용 · ${others}개 함께 이동` : '변경'}
-          </button>
+          </Button>
         </div>
       }
     >
@@ -53,18 +52,20 @@ export function PostponeDialog() {
         <ImpactView report={p.preview.report} linkTasks={false} />
 
         {p.preview.startsBeforeBlockers.length > 0 && (
-          <div className={ui.alert} data-tone="danger" role="alert">
+          <Alert tone="danger" role="alert">
             <Icon name="lock" size={16} />
-            <div className={ui.alertTitle}>먼저 끝나야 하는 작업보다 앞서 시작하게 돼요</div>
-            <ul className={`${ui.alertDescription} ${s.blockerList}`}>
+            <AlertTitle>먼저 끝나야 하는 작업보다 앞서 시작하게 돼요</AlertTitle>
+            <AlertDescription asChild className={s.blockerList}>
+              <ul>
               {p.preview.startsBeforeBlockers.map((b) => (
                 <li key={b.taskId}>
                   {b.number ? `#${b.number} ` : ''}
                   {b.title} · {formatShortKo(b.dueDate)} 마감, {daysLabel(b.overlapDays)} 겹침
                 </li>
               ))}
-            </ul>
-          </div>
+              </ul>
+            </AlertDescription>
+          </Alert>
         )}
 
         {others > 0 && (

@@ -11,10 +11,9 @@ import {
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { CopyField } from '@/components/Copy';
-import { Icon } from '@/components/Icon';
-import { Avatar, Badge, ConfirmModal, Modal, Popover, Spinner, ui, useDisclosure, type BadgeTone } from '@/components/primitives';
+import { Icon, Avatar, Badge, ConfirmModal, Modal, Popover, Spinner, useDisclosure, type BadgeTone, Alert, AlertDescription, Button, Field, IconButton, Input, Label, MenuItem, MenuSeparator, Segment, SegmentedControl } from 'noon-ui';
 import { api } from '@/lib/api';
-import { cx, relativeTime } from '@/lib/format';
+import { relativeTime } from '@/lib/format';
 import { useApp } from '@/lib/store';
 import { toast } from '@/lib/toast';
 import { SettingsSection } from '../../settings/SettingsNav';
@@ -152,21 +151,21 @@ function AdminUsers() {
             <Icon name="search" size={15} />
             <input placeholder="이름이나 이메일로 찾기" aria-label="사용자 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <div className={cx(ui.segmented, s.filters)} data-size="sm" role="group" aria-label="보기">
+          <SegmentedControl size="sm" className={s.filters} role="group" aria-label="보기">
             {ADMIN_USER_FILTERS.map((f) => (
-              <button key={f} type="button" className={ui.segment} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              <Segment key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
                 {FILTER_LABEL[f]}
                 {counts && f !== 'all' && counts[f] > 0 && <span className={s.count}>{counts[f]}</span>}
-              </button>
+              </Segment>
             ))}
-          </div>
+          </SegmentedControl>
         </div>
 
         {error && (
-          <div className={ui.alert} data-tone="danger" role="alert">
+          <Alert tone="danger" role="alert">
             <Icon name="alertCircle" size={16} />
-            <div className={ui.alertDescription}>{error}</div>
-          </div>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
 
         {!data ? (
@@ -203,9 +202,9 @@ function AdminUsers() {
 
         {data && data.users.length < data.total && (
           <div className={s.more}>
-            <button className={cx(ui.btn, ui.ghost, ui.sm)} onClick={() => void more()} disabled={loadingMore}>
+            <Button variant="ghost" size="sm" onClick={() => void more()} disabled={loadingMore}>
               {loadingMore ? '불러오는 중…' : `더 보기 (${num(data.total - data.users.length)}명 더)`}
-            </button>
+            </Button>
           </div>
         )}
       </SettingsSection>
@@ -309,59 +308,59 @@ function UserRow({
         {busy && <Spinner />}
         {u.state === 'pending' && (
           <>
-            <button className={cx(ui.btn, ui.primary, ui.sm)} onClick={onApprove} disabled={busy}>
+            <Button variant="primary" size="sm" onClick={onApprove} disabled={busy}>
               승인
-            </button>
-            <button className={cx(ui.btn, ui.outline, ui.sm)} onClick={() => onDialog({ kind: 'reject', user: u })} disabled={busy}>
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => onDialog({ kind: 'reject', user: u })} disabled={busy}>
               거절
-            </button>
+            </Button>
           </>
         )}
         {u.state === 'suspended' && (
-          <button className={cx(ui.btn, ui.outline, ui.sm)} onClick={onUnsuspend} disabled={busy}>
+          <Button variant="outline" size="sm" onClick={onUnsuspend} disabled={busy}>
             정지 풀기
-          </button>
+          </Button>
         )}
-        <button ref={ref} className={ui.iconBtn} aria-label={`${u.name} 관리`} aria-haspopup="menu" aria-expanded={menu.open} onClick={menu.toggle}>
+        <IconButton ref={ref} aria-label={`${u.name} 관리`} aria-haspopup="menu" aria-expanded={menu.open} onClick={menu.toggle}>
           <Icon name="more" size={16} />
-        </button>
+        </IconButton>
         <Popover anchor={ref} open={menu.open} onClose={menu.close} align="end" width={240}>
           <div role="menu" aria-label={`${u.name} 관리`}>
             {u.state !== 'suspended' && (
-              <button role="menuitem" className={ui.menuItem} onClick={pick(() => onDialog({ kind: 'reset', user: u }))}>
+              <MenuItem role="menuitem" onClick={pick(() => onDialog({ kind: 'reset', user: u }))}>
                 <Icon name="key" size={16} /> 비밀번호 재설정 링크
-              </button>
+              </MenuItem>
             )}
             {u.state === 'unverified' && (
-              <button role="menuitem" className={ui.menuItem} onClick={pick(onSkipVerification)}>
+              <MenuItem role="menuitem" onClick={pick(onSkipVerification)}>
                 <Icon name="mail" size={16} /> 메일 확인 없이 허용
-              </button>
+              </MenuItem>
             )}
             {u.state === 'active' && !u.admin && (
-              <button role="menuitem" className={ui.menuItem} onClick={pick(() => onDialog({ kind: 'admin', user: u, admin: true }))}>
+              <MenuItem role="menuitem" onClick={pick(() => onDialog({ kind: 'admin', user: u, admin: true }))}>
                 <Icon name="shield" size={16} /> 운영자로 지정
-              </button>
+              </MenuItem>
             )}
             {u.admin && (
-              <button role="menuitem" className={ui.menuItem} onClick={pick(() => onDialog({ kind: 'admin', user: u, admin: false }))}>
+              <MenuItem role="menuitem" onClick={pick(() => onDialog({ kind: 'admin', user: u, admin: false }))}>
                 <Icon name="shield" size={16} /> 운영자에서 해제
-              </button>
+              </MenuItem>
             )}
             {!me && !u.admin && (
               <>
-                <div className={ui.menuSep} />
+                <MenuSeparator />
                 {u.state === 'suspended' ? (
-                  <button role="menuitem" className={ui.menuItem} onClick={pick(onUnsuspend)}>
+                  <MenuItem role="menuitem" onClick={pick(onUnsuspend)}>
                     <Icon name="undo" size={16} /> 정지 풀기
-                  </button>
+                  </MenuItem>
                 ) : (
-                  <button role="menuitem" className={ui.menuItem} onClick={pick(() => onDialog({ kind: 'suspend', user: u }))}>
+                  <MenuItem role="menuitem" onClick={pick(() => onDialog({ kind: 'suspend', user: u }))}>
                     <Icon name="lock" size={16} /> 정지
-                  </button>
+                  </MenuItem>
                 )}
-                <button role="menuitem" className={cx(ui.menuItem, s.menuDanger)} onClick={pick(() => onDialog({ kind: 'delete', user: u }))}>
+                <MenuItem role="menuitem" className={s.menuDanger} onClick={pick(() => onDialog({ kind: 'delete', user: u }))}>
                   <Icon name="trash" size={16} /> 계정 삭제
-                </button>
+                </MenuItem>
               </>
             )}
           </div>
@@ -390,11 +389,10 @@ function AdminRoleDialog({
       width={440}
       footer={
         <>
-          <button className={cx(ui.btn, ui.outline)} onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             취소
-          </button>
-          <button
-            className={cx(ui.btn, admin ? ui.primary : ui.danger)}
+          </Button>
+          <Button variant={admin ? 'primary' : 'danger'}
             autoFocus
             onClick={() => {
               onConfirm(u, admin);
@@ -402,7 +400,7 @@ function AdminRoleDialog({
             }}
           >
             {admin ? '운영자로 지정' : '해제'}
-          </button>
+          </Button>
         </>
       }
     >
@@ -456,19 +454,19 @@ function ResetLinkDialog({ user, onClose }: { user: AdminUser | null; onClose: (
       width={480}
       footer={
         url ? (
-          <button className={cx(ui.btn, ui.primary)} onClick={onClose}>
+          <Button variant="primary" onClick={onClose}>
             닫기
-          </button>
+          </Button>
         ) : (
           <>
             {mailOk && (
-              <button className={cx(ui.btn, ui.outline)} onClick={() => void make(true)} disabled={!!busy}>
+              <Button variant="outline" onClick={() => void make(true)} disabled={!!busy}>
                 {busy === 'mail' ? '보내는 중…' : '메일로 보내기'}
-              </button>
+              </Button>
             )}
-            <button className={cx(ui.btn, ui.primary)} onClick={() => void make(false)} disabled={!!busy}>
+            <Button variant="primary" onClick={() => void make(false)} disabled={!!busy}>
               {busy === 'link' ? '만드는 중…' : '링크 만들기'}
-            </button>
+            </Button>
           </>
         )
       }
@@ -518,12 +516,12 @@ function SuspendDialog({ user, onClose, onDone }: { user: AdminUser | null; onCl
       width={460}
       footer={
         <>
-          <button className={cx(ui.btn, ui.outline)} onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             취소
-          </button>
-          <button className={cx(ui.btn, ui.danger)} onClick={() => void submit()} disabled={busy}>
+          </Button>
+          <Button variant="danger" onClick={() => void submit()} disabled={busy}>
             {busy ? '정지하는 중…' : '정지'}
-          </button>
+          </Button>
         </>
       }
     >
@@ -534,12 +532,12 @@ function SuspendDialog({ user, onClose, onDone }: { user: AdminUser | null; onCl
           <li>이 사람이 만든 받는 웹훅이 멈춰요.</li>
           <li>작업, 프로젝트, 조직 멤버 자리는 그대로 남아요.</li>
         </ul>
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor="suspend-note">
+        <Field>
+          <Label htmlFor="suspend-note">
             메모 <span className={s.muted}>(운영 기록에만 남아요)</span>
-          </label>
-          <input id="suspend-note" className={ui.input} value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="예: 스팸 계정" />
-        </div>
+          </Label>
+          <Input id="suspend-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="예: 스팸 계정" />
+        </Field>
       </div>
     </Modal>
   );
@@ -585,24 +583,23 @@ function DeleteDialog({ user, onClose, onDone }: { user: AdminUser | null; onClo
       width={480}
       footer={
         <>
-          <button className={cx(ui.btn, ui.outline)} onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             취소
-          </button>
-          <button
-            className={cx(ui.btn, ui.danger)}
+          </Button>
+          <Button variant="danger"
             onClick={() => void submit()}
             disabled={busy || blocked || !preview || confirm.trim().toLowerCase() !== user.email.toLowerCase()}
           >
             {busy ? '삭제하는 중…' : '영구 삭제'}
-          </button>
+          </Button>
         </>
       }
     >
       <div className={s.dialogStack}>
         {error && (
-          <div className={ui.alert} data-tone="danger" role="alert">
-            <div className={ui.alertDescription}>{error}</div>
-          </div>
+          <Alert tone="danger" role="alert">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
         {!preview ? (
           !error && <Spinner />
@@ -621,19 +618,18 @@ function DeleteDialog({ user, onClose, onDone }: { user: AdminUser | null; onClo
               {preview.sharedOrgs > 0 && <li>다른 사람과 함께 쓰던 조직 {preview.sharedOrgs}곳에서는 빠지고, 만든 작업은 남아요.</li>}
               <li>되돌릴 수 없어요.</li>
             </ul>
-            <div className={ui.field}>
-              <label className={ui.label} htmlFor="delete-confirm">
+            <Field>
+              <Label htmlFor="delete-confirm">
                 확인을 위해 <strong>{user.email}</strong>을 입력하세요
-              </label>
-              <input
+              </Label>
+              <Input
                 id="delete-confirm"
-                className={ui.input}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 autoComplete="off"
                 spellCheck={false}
               />
-            </div>
+            </Field>
           </>
         )}
       </div>

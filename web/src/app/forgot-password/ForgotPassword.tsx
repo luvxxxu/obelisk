@@ -2,8 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Icon, Logo } from '@/components/Icon';
-import { buttonClass, Spinner, ui } from '@/components/primitives';
+import { Icon, Logo, Spinner, Alert, AlertDescription, AlertTitle, Button, Field, HelpText, Input, Label } from 'noon-ui';
 import { api } from '@/lib/api';
 import { FORGOT_EMAIL_KEY } from '../AuthForm';
 import s from '../auth.module.css';
@@ -66,39 +65,37 @@ export function ForgotPassword() {
             <Spinner />
           </div>
         ) : !available ? (
-          <div className={ui.alert}>
+          <Alert>
             <Icon name="lock" size={16} />
-            <div className={ui.alertTitle}>이 서버는 메일을 보낼 수 없어요</div>
-            <div className={ui.alertDescription}>서버 관리자에게 비밀번호 초기화를 요청하세요.</div>
-          </div>
+            <AlertTitle>이 서버는 메일을 보낼 수 없어요</AlertTitle>
+            <AlertDescription>서버 관리자에게 비밀번호 초기화를 요청하세요.</AlertDescription>
+          </Alert>
         ) : sentTo ? (
           <div className={s.buttons}>
-            <p className={`${ui.help} ${s.help}`}>메일이 오지 않으면 스팸함을 확인하거나 몇 분 뒤에 다시 보내 보세요.</p>
-            <button
-              type="button"
-              className={buttonClass({ variant: 'outline', size: 'lg', block: true, className: s.action })}
+            <HelpText className={s.help}>메일이 오지 않으면 스팸함을 확인하거나 몇 분 뒤에 다시 보내 보세요.</HelpText>
+            <Button
+              type="button" variant="outline" size="lg" block className={s.action}
               onClick={() => setSentTo(null)}
             >
               다시 보내기
-            </button>
+            </Button>
           </div>
         ) : (
           <form className={s.form} onSubmit={submit} aria-busy={busy}>
             {error && (
-              <div className={ui.alert} data-tone="danger" role="alert">
+              <Alert tone="danger" role="alert">
                 <Icon name="alertCircle" size={16} />
-                <div className={ui.alertTitle}>링크를 보내지 못했어요</div>
-                <div className={ui.alertDescription}>{error}</div>
-              </div>
+                <AlertTitle>링크를 보내지 못했어요</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
-            <div className={ui.field}>
-              <label className={ui.label} htmlFor="email">
+            <Field>
+              <Label htmlFor="email">
                 이메일
-              </label>
-              <input
+              </Label>
+              <Input
                 id="email"
-                type="email"
-                className={`${ui.input} ${s.pillInput}`}
+                type="email" className={s.pillInput}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -106,17 +103,17 @@ export function ForgotPassword() {
                 autoComplete="email"
                 placeholder="name@example.com"
               />
-            </div>
-            <button type="submit" className={buttonClass({ variant: 'primary', size: 'lg', block: true, className: `${s.action} ${s.submit}` })} disabled={busy}>
+            </Field>
+            <Button type="submit" variant="primary" size="lg" block className={`${s.action} ${s.submit}`} disabled={busy}>
               {busy ? (
                 <>
-                  <span className={ui.spinner} aria-hidden="true" />
+                  <Spinner aria-hidden="true" />
                   보내는 중…
                 </>
               ) : (
                 '링크 보내기'
               )}
-            </button>
+            </Button>
           </form>
         )}
 

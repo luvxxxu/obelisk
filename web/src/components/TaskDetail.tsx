@@ -47,9 +47,29 @@ import { trashTasks } from '@/lib/task-actions';
 import { toast } from '@/lib/toast';
 import { isApple } from '@/lib/ui-helpers';
 import { DatePickerPanel, TimePickerPanel } from './DatePicker';
-import { Icon, type IconName } from './Icon';
 import { ImpactView } from './ImpactView';
-import { AutoTextarea, Avatar, AvatarStack, Badge, buttonClass, isEnter, Popover, Separator, Switch, tip, ui, useDisclosure } from './primitives';
+import {
+  AutoTextarea,
+  Avatar,
+  AvatarStack,
+  Badge,
+  Button,
+  Dot,
+  Icon,
+  IconButton,
+  isEnter,
+  MenuHint,
+  MenuItem,
+  MenuLabel,
+  MenuSeparator,
+  Popover,
+  Separator,
+  Switch,
+  tip,
+  Truncate,
+  useDisclosure,
+  type IconName,
+} from 'noon-ui';
 import { Checkbox, shiftSpan } from './TaskRow';
 import { JevMark } from './JevDialogs';
 import { EstimateField, OddsBadge, TimeSection } from './TimeTracking';
@@ -154,9 +174,9 @@ export function TaskDetail({ taskId }: { taskId: string }) {
         <div className={s.top}>
           <span className={s.topLabel}>작업 상세</span>
           <div className={s.topActions}>
-            <button className={ui.iconBtn} onClick={() => selectTask(null)} aria-label="닫기" {...tip('닫기', { side: 'bottom', kbd: 'Esc' })}>
+            <IconButton onClick={() => selectTask(null)} aria-label="닫기" {...tip('닫기', { side: 'bottom', kbd: 'Esc' })}>
               <Icon name="x" />
-            </button>
+            </IconButton>
           </div>
         </div>
         <div className={s.missing}>
@@ -165,10 +185,12 @@ export function TaskDetail({ taskId }: { taskId: string }) {
           </span>
           <div className={s.missingTitle}>작업을 찾을 수 없어요</div>
           <div className={s.missingBody}>휴지통으로 옮겨졌거나 볼 수 없는 작업일 수 있어요.</div>
-          <Link href="/trash" className={buttonClass({ variant: 'outline', size: 'sm', className: s.missingAction })} onClick={() => selectTask(null)}>
-            <Icon name="trash" size={15} />
-            휴지통에서 찾기
-          </Link>
+          <Button asChild variant="outline" size="sm" className={s.missingAction}>
+            <Link href="/trash" onClick={() => selectTask(null)}>
+              <Icon name="trash" size={15} />
+              휴지통에서 찾기
+            </Link>
+          </Button>
         </div>
       </div>
     );
@@ -235,13 +257,12 @@ function TaskDetailInner({ task }: { task: Task }) {
         <span className={s.ref}>#{task.number}</span>
         {project && (
           <span className={s.crumb}>
-            <span className={ui.dot} style={{ background: `var(--c-${project.color})` }} />
-            <span className={ui.truncate}>{project.name}</span>
+            <Dot project={project.color} />
+            <Truncate>{project.name}</Truncate>
           </span>
         )}
         <div className={s.topActions}>
-          <button
-            className={ui.iconBtn}
+          <IconButton
             aria-label="링크 복사"
             {...tip('링크 복사', { side: 'bottom' })}
             onClick={() => {
@@ -250,38 +271,31 @@ function TaskDetailInner({ task }: { task: Task }) {
             }}
           >
             <Icon name="link" size={15} />
-          </button>
+          </IconButton>
           {readOnly && (
             <Badge tone="outline" className={s.readOnlyBadge} {...tip('쓰기 권한이 없어 볼 수만 있어요', { side: 'bottom' })}>
               <Icon name="eye" size={12} /> 보기 전용
             </Badge>
           )}
-          <button
+          <IconButton
             ref={moreRef}
-            className={ui.iconBtn}
             disabled={readOnly}
             onClick={more.toggle}
             aria-label="더 보기"
             aria-haspopup="menu"
             aria-expanded={more.open}
-            data-active={more.open}
+            active={more.open}
             {...tip(!more.open && '더 보기', { side: 'bottom' })}
           >
             <Icon name="more" size={18} />
-          </button>
+          </IconButton>
           <Separator orientation="vertical" className={s.topSep} />
-          <button
-            className={ui.iconBtn}
-            onClick={() => selectTask(null)}
-            aria-label="닫기 (Esc)"
-            {...tip('닫기', { side: 'bottom', kbd: 'Esc' })}
-          >
+          <IconButton onClick={() => selectTask(null)} aria-label="닫기 (Esc)" {...tip('닫기', { side: 'bottom', kbd: 'Esc' })}>
             <Icon name="x" />
-          </button>
+          </IconButton>
         </div>
         <Popover anchor={moreRef} open={more.open} onClose={more.close} align="end" width={208}>
-          <button
-            className={ui.menuItem}
+          <MenuItem
             onClick={() => {
               more.close();
               void updateTask(task.id, { status: task.status === 'canceled' ? 'todo' : 'canceled' });
@@ -289,12 +303,11 @@ function TaskDetailInner({ task }: { task: Task }) {
           >
             <Icon name="archive" size={15} />
             {task.status === 'canceled' ? '취소 해제' : '작업 취소 (보관)'}
-          </button>
-          <div className={ui.menuSep} />
+          </MenuItem>
+          <MenuSeparator />
           {/* No question first: it waits in the trash with its links, and the toast's 실행 취소 (or ⌘Z) brings it back. */}
-          <button
-            className={ui.menuItem}
-            data-tone="danger"
+          <MenuItem
+            tone="danger"
             onClick={() => {
               more.close();
               trashTasks([task.id]);
@@ -302,8 +315,8 @@ function TaskDetailInner({ task }: { task: Task }) {
           >
             <Icon name="trash" size={15} />
             휴지통으로 옮기기
-            <span className={ui.menuHint}>{isApple() ? '⌫' : 'Del'}</span>
-          </button>
+            <MenuHint>{isApple() ? '⌫' : 'Del'}</MenuHint>
+          </MenuItem>
         </Popover>
       </div>
 
@@ -525,13 +538,11 @@ function SelectMenu<T extends string | number>({
       <Popover anchor={ref} open={d.open} onClose={d.close} width={196}>
         <div ref={menuRef} role="menu" aria-label={label} onKeyDown={menuKeys}>
           {options.map((o) => (
-            <button
+            <MenuItem
               key={String(o.value)}
-              type="button"
               role="menuitemradio"
               aria-checked={o.value === value}
-              className={ui.menuItem}
-              data-selected={o.value === value}
+              selected={o.value === value}
               onClick={() => {
                 d.close();
                 onSelect(o.value);
@@ -539,9 +550,9 @@ function SelectMenu<T extends string | number>({
               }}
             >
               {o.icon}
-              <span className={ui.truncate}>{o.label}</span>
+              <Truncate>{o.label}</Truncate>
               {o.value === value && <Icon name="check" size={14} className={s.menuCheck} />}
-            </button>
+            </MenuItem>
           ))}
         </div>
       </Popover>
@@ -682,7 +693,7 @@ function ProjectPicker({ value, onChange }: { value: string | null; onChange: (i
       >
         {current ? (
           <>
-            <span className={ui.dot} style={{ background: `var(--c-${current.color})` }} />
+            <Dot project={current.color} />
             <span className={s.triggerText}>{current.name}</span>
           </>
         ) : (
@@ -694,9 +705,11 @@ function ProjectPicker({ value, onChange }: { value: string | null; onChange: (i
         <Chevron />
       </button>
       {href && pathname !== href && (
-        <Link href={href} className={ui.iconBtn} aria-label="프로젝트 열기" {...tip('프로젝트 열기', { side: 'top' })}>
-          <Icon name="arrowUpRight" size={14} />
-        </Link>
+        <IconButton asChild aria-label="프로젝트 열기" {...tip('프로젝트 열기', { side: 'top' })}>
+          <Link href={href}>
+            <Icon name="arrowUpRight" size={14} />
+          </Link>
+        </IconButton>
       )}
       <Popover anchor={ref} open={d.open} onClose={() => (d.close(), setQ(''))} width={260}>
         <div className={s.cmdInput}>
@@ -723,31 +736,24 @@ function ProjectPicker({ value, onChange }: { value: string | null; onChange: (i
           />
         </div>
         <div className={s.cmdList}>
-          <button className={ui.menuItem} data-selected={!value} onClick={() => (onChange(null), d.close())}>
+          <MenuItem selected={!value} onClick={() => (onChange(null), d.close())}>
             <Icon name="inbox" size={15} />
-            <span className={ui.truncate}>인박스</span>
+            <Truncate>인박스</Truncate>
             {!value && <Icon name="check" size={14} className={s.menuCheck} />}
-          </button>
-          {list.length > 0 && <div className={ui.menuTitle}>프로젝트</div>}
+          </MenuItem>
+          {list.length > 0 && <MenuLabel>프로젝트</MenuLabel>}
           {list.map((p, i) => (
-            <button
-              key={p.id}
-              className={ui.menuItem}
-              data-selected={p.id === value}
-              data-active={!!q.trim() && i === 0}
-              onClick={() => (onChange(p.id), d.close(), setQ(''))}
-            >
-              <span className={ui.dot} style={{ background: `var(--c-${p.color})` }} />
-              <span className={ui.truncate}>{p.name}</span>
+            <MenuItem key={p.id} selected={p.id === value} active={!!q.trim() && i === 0} onClick={() => (onChange(p.id), d.close(), setQ(''))}>
+              <Dot project={p.color} />
+              <Truncate>{p.name}</Truncate>
               {p.id === value && <Icon name="check" size={14} className={s.menuCheck} />}
-            </button>
+            </MenuItem>
           ))}
           {canCreate && (
             <>
-              {list.length > 0 && <div className={ui.menuSep} />}
-              <button
-                className={ui.menuItem}
-                data-active={list.length === 0}
+              {list.length > 0 && <MenuSeparator />}
+              <MenuItem
+                active={list.length === 0}
                 onClick={async () => {
                   const p = await createProject({ name: q.trim() });
                   if (p) onChange(p.id);
@@ -756,8 +762,8 @@ function ProjectPicker({ value, onChange }: { value: string | null; onChange: (i
                 }}
               >
                 <Icon name="plus" size={15} />
-                <span className={ui.truncate}>새 프로젝트 “{q.trim()}”</span>
-              </button>
+                <Truncate>새 프로젝트 “{q.trim()}”</Truncate>
+              </MenuItem>
             </>
           )}
         </div>
@@ -813,17 +819,18 @@ function DependencySection({
           {title}
           {list.length > 0 && <span className={s.count}>{list.length}</span>}
         </h3>
-        <button
+        <Button
           ref={ref}
-          type="button"
-          className={`${ui.btn} ${ui.ghost} ${ui.xs} ${s.addBtn}`}
+          variant="ghost"
+          size="xs"
+          className={s.addBtn}
           onClick={d.toggle}
           aria-haspopup="dialog"
           aria-expanded={d.open}
           aria-label={`${title} 추가`}
         >
           <Icon name="plus" size={14} /> 추가
-        </button>
+        </Button>
       </div>
       {list.length === 0 ? (
         <div className={s.depEmpty}>{empty}</div>
@@ -840,7 +847,7 @@ function DependencySection({
                   {t.title}
                 </button>
                 {p && p.id !== task.projectId && (
-                  <span className={ui.dot} style={{ background: `var(--c-${p.color})` }} {...tip(p.name, { side: 'top' })} />
+                  <Dot project={p.color} {...tip(p.name, { side: 'top' })} />
                 )}
                 <span className={s.depDate}>{t.dueDate ? formatShortKo(t.dueDate) : ''}</span>
                 <button
@@ -876,11 +883,11 @@ function DependencySection({
         <div className={s.cmdList}>
           {candidates.length === 0 && <div className={s.noResult}>연결할 수 있는 작업이 없어요</div>}
           {candidates.map((t, i) => (
-            <button key={t.id} className={ui.menuItem} data-active={!!q && i === 0} onClick={() => void add(t)}>
+            <MenuItem key={t.id} active={!!q && i === 0} onClick={() => void add(t)}>
               <span className={s.depNum}>#{t.number}</span>
-              <span className={ui.truncate}>{t.title}</span>
-              {t.dueDate && <span className={ui.menuHint}>{formatRelativeKo(t.dueDate, today)}</span>}
-            </button>
+              <Truncate>{t.title}</Truncate>
+              {t.dueDate && <MenuHint>{formatRelativeKo(t.dueDate, today)}</MenuHint>}
+            </MenuItem>
           ))}
         </div>
       </Popover>
@@ -924,9 +931,9 @@ function JevLinks({ task }: { task: Task }) {
         <JevMark size="sm" />
         <span className={js.linksTitle}>Jev 연결 제안</span>
         {st.status !== 'loading' && (
-          <button type="button" className={`${ui.btn} ${ui.ghost} ${ui.xs}`} onClick={() => void run()}>
+          <Button variant="ghost" size="xs" onClick={() => void run()}>
             {st.status === 'idle' ? '선후 관계 찾기' : '다시 찾기'}
-          </button>
+          </Button>
         )}
       </div>
       {st.status === 'idle' && <p className={js.linksNote}>같은 프로젝트에서 먼저 끝나야 할 일과 이 작업을 기다릴 일을 찾아 연결을 제안해요.</p>}
@@ -956,14 +963,14 @@ function JevLinks({ task }: { task: Task }) {
                   <span className={js.title}>{other.title}</span>
                 </button>
                 <span className={js.linkP}>{Math.round(sg.probability * 100)}%</span>
-                <button
-                  type="button"
-                  className={`${ui.btn} ${ui.outline} ${ui.xs}`}
+                <Button
+                  variant="outline"
+                  size="xs"
                   onClick={() => void (sg.direction === 'blockedBy' ? addDependency(task.id, other.id) : addDependency(other.id, task.id))}
                   {...tip(sg.direction === 'blockedBy' ? `#${other.number}이 끝나야 이 작업을 시작해요` : `이 작업이 끝나야 #${other.number}을 시작해요`, { side: 'top' })}
                 >
                   연결
-                </button>
+                </Button>
               </li>
             );
           })}
@@ -1042,20 +1049,22 @@ function DelaySimulator({ task, dependents }: { task: Task; dependents: Task[] }
         <div className={s.simResult}>
           <ImpactView report={preview.report} />
           <div className={s.simActions}>
-            <button className={`${ui.btn} ${ui.sm} ${ui.ghost}`} onClick={() => setDays(null)}>
+            <Button variant="ghost" size="sm" onClick={() => setDays(null)}>
               닫기
-            </button>
-            <button
-              className={`${ui.btn} ${ui.sm} ${ui.secondary}`}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={async () => {
                 if (await reschedule(preview.only, task.id)) setDays(null);
               }}
             >
               이 작업만 미루기
-            </button>
+            </Button>
             {preview.cascade.length > 1 && (
-              <button
-                className={`${ui.btn} ${ui.sm} ${ui.primary}`}
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={async () => {
                   if (await reschedule(preview.cascade, task.id)) {
                     toast.show(`${preview.cascade.length}개 작업 일정을 함께 옮겼어요`);
@@ -1064,7 +1073,7 @@ function DelaySimulator({ task, dependents }: { task: Task; dependents: Task[] }
                 }}
               >
                 연쇄 적용 · {preview.cascade.length}개
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -1165,11 +1174,11 @@ function AssigneePicker({ task, onChange }: { task: Task; onChange: (ids: string
         <div className={s.cmdList} role="listbox" aria-multiselectable="true" aria-label="담당자">
           {ids.length > 0 && !ql && (
             <>
-              <button className={ui.menuItem} onClick={() => (onChange([]), d.close())}>
+              <MenuItem onClick={() => (onChange([]), d.close())}>
                 <Icon name="x" size={15} />
-                <span className={ui.truncate}>{ids.length > 1 ? `담당자 ${ids.length}명 모두 해제` : '담당자 해제'}</span>
-              </button>
-              <div className={ui.menuSep} />
+                <Truncate>{ids.length > 1 ? `담당자 ${ids.length}명 모두 해제` : '담당자 해제'}</Truncate>
+              </MenuItem>
+              <MenuSeparator />
             </>
           )}
           {list.map((m, i) => {
@@ -1177,29 +1186,28 @@ function AssigneePicker({ task, onChange }: { task: Task; onChange: (ids: string
             const ok = canToggle(m.id);
             const why = !ok && (full ? `담당자는 ${ASSIGNEES_MAX}명까지 지정할 수 있어요` : '이 프로젝트를 볼 수 없는 멤버예요. 먼저 공유하세요.');
             return (
-              <button
+              <MenuItem
                 key={m.id}
                 role="option"
                 aria-selected={on}
-                className={ui.menuItem}
-                data-selected={on}
-                data-active={!!ql && ok && i === list.findIndex((x) => canToggle(x.id))}
+                selected={on}
+                active={!!ql && ok && i === list.findIndex((x) => canToggle(x.id))}
                 disabled={!ok}
                 onClick={() => toggle(m.id)}
                 {...tip(why, { side: 'left' })}
               >
                 <Avatar name={m.name} src={m.avatarUrl} size="sm" className={s.assigneeAvatar} />
                 <span className={s.memberText}>
-                  <span className={ui.truncate}>
+                  <Truncate>
                     {m.name}
                     {m.id === app.user?.id && <span className={s.memberMe}> (나)</span>}
-                  </span>
+                  </Truncate>
                   <span className={s.memberMeta}>{ok || full ? m.email : '프로젝트 권한 없음'}</span>
                 </span>
                 <span className={s.menuCheckBox} data-on={on} aria-hidden="true">
                   {on && <Icon name="check" size={12} />}
                 </span>
-              </button>
+              </MenuItem>
             );
           })}
           {list.length === 0 && <div className={s.cmdEmpty}>일치하는 멤버가 없어요</div>}

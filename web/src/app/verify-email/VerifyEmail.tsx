@@ -2,8 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { Icon, Logo } from '@/components/Icon';
-import { buttonClass, Spinner, ui } from '@/components/primitives';
+import { Icon, Logo, Spinner, Alert, AlertDescription, AlertTitle, Button } from 'noon-ui';
 import { api } from '@/lib/api';
 import s from '../auth.module.css';
 
@@ -74,17 +73,19 @@ export function VerifyEmail() {
         )}
 
         {state.kind === 'error' && (
-          <div className={ui.alert} data-tone="danger" role="alert">
+          <Alert tone="danger" role="alert">
             <Icon name="alertCircle" size={16} />
-            <div className={ui.alertTitle}>확인하지 못했어요</div>
-            <div className={ui.alertDescription}>{state.message}</div>
-          </div>
+            <AlertTitle>확인하지 못했어요</AlertTitle>
+            <AlertDescription>{state.message}</AlertDescription>
+          </Alert>
         )}
 
         {state.kind !== 'checking' && (
-          <Link href="/" className={buttonClass({ variant: 'primary', size: 'lg', block: true, className: s.action })}>
-            Obelisk 열기
-          </Link>
+          <Button asChild variant="primary" size="lg" block className={s.action}>
+            <Link href="/">
+              Obelisk 열기
+            </Link>
+          </Button>
         )}
       </main>
     </div>

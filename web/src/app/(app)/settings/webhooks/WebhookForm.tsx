@@ -18,10 +18,8 @@ import {
   type WorkspaceKind,
 } from '@obelisk/core';
 import { useEffect, useMemo, useState } from 'react';
-import { Icon } from '@/components/Icon';
-import { isEnter, Modal, ui } from '@/components/primitives';
+import { Button, Field, HelpText, Icon, Input, isEnter, Label, Modal, Segment, SegmentedControl, Select } from 'noon-ui';
 import { api } from '@/lib/api';
-import { cx } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { hourLabel, Pick } from './shared';
 import s from './webhooks.module.css';
@@ -143,21 +141,20 @@ export function WebhookForm({
       footer={
         <>
           {problem && <span className={s.footHint}>{problem}</span>}
-          <button type="button" className={cx(ui.btn, ui.outline)} onClick={onClose}>
+          <Button variant="outline" type="button" onClick={onClose}>
             취소
-          </button>
-          <button type="button" className={cx(ui.btn, ui.primary)} disabled={!!problem || saving} onClick={() => void save()}>
+          </Button>
+          <Button variant="primary" type="button" disabled={!!problem || saving} onClick={() => void save()}>
             {saving ? '저장하는 중…' : initial ? '저장' : '만들기'}
-          </button>
+          </Button>
         </>
       }
     >
       <div className={s.form}>
         <div className={s.formRow}>
-          <label className={ui.field}>
-            <span className={ui.label}>이름</span>
-            <input
-              className={ui.input}
+          <Field asChild><label>
+            <Label asChild><span>이름</span></Label>
+            <Input
               value={name}
               placeholder="예: #팀-알림 채널"
               maxLength={80}
@@ -165,13 +162,13 @@ export function WebhookForm({
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => isEnter(e) && void save()}
             />
-          </label>
+          </label></Field>
         </div>
 
-        <label className={ui.field}>
-          <span className={ui.label}>URL</span>
-          <input
-            className={cx(ui.input, s.mono)}
+        <Field asChild><label>
+          <Label asChild><span>URL</span></Label>
+          <Input
+            className={s.mono}
             value={url}
             placeholder="https://hooks.slack.com/services/…"
             spellCheck={false}
@@ -179,36 +176,34 @@ export function WebhookForm({
             onChange={(e) => onUrl(e.target.value)}
             onKeyDown={(e) => isEnter(e) && void save()}
           />
-        </label>
+        </label></Field>
 
-        <div className={ui.field}>
-          <span className={ui.label}>보내는 형식</span>
+        <Field>
+          <Label asChild><span>보내는 형식</span></Label>
           <div className={s.formatRow}>
-            <div className={ui.segmented} role="radiogroup" aria-label="보내는 형식">
+            <SegmentedControl role="radiogroup" aria-label="보내는 형식">
               {WEBHOOK_FORMATS.map((f) => (
-                <button
+                <Segment
                   key={f}
                   type="button"
                   role="radio"
                   aria-checked={format === f}
-                  className={ui.segment}
                   aria-pressed={format === f}
                   onClick={() => {
                     setFormat(f);
                     setFormatTouched(true);
-                  }}
-                >
+                  }}>
                   {WEBHOOK_FORMAT_LABEL[f]}
-                </button>
+                </Segment>
               ))}
-            </div>
+            </SegmentedControl>
             {!formatTouched && url.trim() && <span className={s.auto}>URL을 보고 골랐어요</span>}
           </div>
-          <p className={ui.help}>{FORMAT_HINT[format]}</p>
-        </div>
+          <HelpText>{FORMAT_HINT[format]}</HelpText>
+        </Field>
 
-        <div className={ui.field}>
-          <span className={ui.label}>보낼 이벤트</span>
+        <Field>
+          <Label asChild><span>보낼 이벤트</span></Label>
           <div className={s.groups}>
             {groups.map((g) => {
               const all = g.events.every((e) => events.has(e.key));
@@ -249,19 +244,18 @@ export function WebhookForm({
                     <div className={s.alertHour} data-on={hasSchedule}>
                       <Icon name="clock" size={14} />
                       <span>매일</span>
-                      <select
-                        className={cx(ui.input, s.hourSelect)}
+                      <Select
+                        className={s.hourSelect}
                         value={alertHour}
                         disabled={!hasSchedule}
                         aria-label="일정 알림 시각"
-                        onChange={(e) => setAlertHour(Number(e.target.value))}
-                      >
+                        onChange={(e) => setAlertHour(Number(e.target.value))}>
                         {Array.from({ length: 24 }, (_, h) => (
                           <option key={h} value={h}>
                             {hourLabel(h)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                       <span>부터 · 작업마다 하루 한 번</span>
                       <span className={s.tz}>{zoneOf(!!initial && initial.alertHour !== alertHour)}</span>
                     </div>
@@ -270,13 +264,12 @@ export function WebhookForm({
                     <div className={s.alertHour} data-on={hasReminder}>
                       <Icon name="bell" size={14} />
                       <span>시각 알림은</span>
-                      <select
-                        className={cx(ui.input, s.hourSelect)}
+                      <Select
+                        className={s.hourSelect}
                         value={remindMinutes}
                         disabled={!hasReminder}
                         aria-label="시각 알림을 보낼 때"
-                        onChange={(e) => setRemindMinutes(Number(e.target.value))}
-                      >
+                        onChange={(e) => setRemindMinutes(Number(e.target.value))}>
                         {[...new Set([...REMINDER_LEAD_OPTIONS, remindMinutes])]
                           .sort((a, b) => a - b)
                           .map((m) => (
@@ -284,7 +277,7 @@ export function WebhookForm({
                               {remindLeadLabel(m)}
                             </option>
                           ))}
-                      </select>
+                      </Select>
                       <span>보내요 · 시각이 정해진 작업만</span>
                       <span className={s.tz}>{zoneOf(!!initial && initial.remindMinutes !== remindMinutes)}</span>
                     </div>
@@ -293,26 +286,24 @@ export function WebhookForm({
               );
             })}
           </div>
-        </div>
+        </Field>
 
-        <div className={ui.field}>
-          <span className={ui.label}>프로젝트 범위</span>
-          <div className={ui.segmented} role="radiogroup" aria-label="프로젝트 범위">
-            <button type="button" role="radio" aria-checked={scope === 'all'} aria-pressed={scope === 'all'} className={ui.segment} onClick={() => setScope('all')}>
+        <Field>
+          <Label asChild><span>프로젝트 범위</span></Label>
+          <SegmentedControl role="radiogroup" aria-label="프로젝트 범위">
+            <Segment type="button" role="radio" aria-checked={scope === 'all'} aria-pressed={scope === 'all'} onClick={() => setScope('all')}>
               모든 프로젝트
-            </button>
-            <button
+            </Segment>
+            <Segment
               type="button"
               role="radio"
               aria-checked={scope === 'some'}
               aria-pressed={scope === 'some'}
-              className={ui.segment}
               disabled={!projects.length}
-              onClick={() => setScope('some')}
-            >
+              onClick={() => setScope('some')}>
               고른 프로젝트만
-            </button>
-          </div>
+            </Segment>
+          </SegmentedControl>
           {scope === 'some' && (
             <ul className={s.pickList}>
               {liveProjects.map((p) => (
@@ -336,12 +327,12 @@ export function WebhookForm({
               ))}
             </ul>
           )}
-          <p className={ui.help}>
+          <HelpText>
             {kind === 'org'
               ? '프로젝트에 속하지 않은 작업(인박스)은 만든 사람과 담당자만 보는 비공개라 보내지 않아요. 멤버·팀·초대 이벤트는 범위와 상관없이 보내요.'
               : '개인 공간의 모든 작업이 대상이에요. 범위를 고르면 그 프로젝트의 작업만 보내요.'}
-          </p>
-        </div>
+          </HelpText>
+        </Field>
       </div>
     </Modal>
   );

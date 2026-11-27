@@ -3,16 +3,28 @@
 import { setPref } from '@/lib/hooks';
 import { formatRelativeKo } from '@obelisk/core';
 import { usePathname, useRouter } from 'next/navigation';
+import {
+  Badge,
+  Dot,
+  Icon,
+  IconButton,
+  MenuHint,
+  MenuItem,
+  Modal,
+  ModalOverlay,
+  ModalSurface,
+  Toast,
+  ToastStack,
+  Truncate,
+  type IconName,
+} from 'noon-ui';
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { cx } from '@/lib/format';
 import { canWriteProject, selectTask, switchWorkspace, useApp } from '@/lib/store';
 import { dismiss, useToasts } from '@/lib/toast';
 import { isApple, modKey } from '@/lib/ui-helpers';
 import { setUi, useUi } from '@/lib/ui-state';
 import { redo, undo, useUndoState } from '@/lib/undo';
-import { Icon, type IconName } from './Icon';
-import { Badge, Modal, ui } from './primitives';
 import { QuickAdd } from './QuickAdd';
 import s from './Overlays.module.css';
 
@@ -46,8 +58,8 @@ export function QuickAddModal() {
           <span>새 작업</span>
           {project && (
             <Badge tone="outline" className={s.qaBadge}>
-              <span className={ui.dot} style={{ background: `var(--c-${project.color})` }} />
-              <span className={ui.truncate}>{project.name}</span>
+              <Dot project={project.color} />
+              <Truncate>{project.name}</Truncate>
             </Badge>
           )}
           {onToday && (
@@ -93,6 +105,7 @@ interface Cmd {
   /** Keyboard shortcut shown as kbd keys (display only). */
   keys?: string[];
   icon: IconName;
+  /** A project's hue (`blue`): the row shows its swatch instead of the icon. */
   color?: string;
   /** Finished/canceled task — rendered muted (display only). */
   muted?: boolean;
@@ -204,7 +217,7 @@ export function CommandPalette() {
           id: `p-${p.id}`,
           label: p.name,
           icon: 'folder' as const,
-          color: `var(--c-${p.color})`,
+          color: p.color,
           group: '프로젝트',
           run: go(`/projects/${p.id}`),
         })),
@@ -250,8 +263,8 @@ export function CommandPalette() {
   const listId = `${uid}-list`;
 
   return createPortal(
-    <div className={cx(ui.overlay, s.paletteOverlay)} onMouseDown={(e) => e.target === e.currentTarget && setUi({ palette: false })}>
-      <div className={cx(ui.modal, s.palette)} role="dialog" aria-label="명령 팔레트">
+    <ModalOverlay className={s.paletteOverlay} onMouseDown={(e) => e.target === e.currentTarget && setUi({ palette: false })}>
+      <ModalSurface className={s.palette} role="dialog" aria-label="명령 팔레트">
         <div className={s.paletteInput}>
           <Icon name="search" size={16} className={s.paletteSearchIcon} />
           <input
@@ -284,9 +297,8 @@ export function CommandPalette() {
             }}
           />
           {q && (
-            <button
-              type="button"
-              className={cx(ui.iconBtn, s.paletteClear)}
+            <IconButton
+              className={s.paletteClear}
               aria-label="검색어 지우기"
               onClick={() => {
                 setQ('');
@@ -295,7 +307,7 @@ export function CommandPalette() {
               }}
             >
               <Icon name="x" size={14} />
-            </button>
+            </IconButton>
           )}
         </div>
 
@@ -317,26 +329,26 @@ export function CommandPalette() {
                   {g.name}
                 </div>
                 {g.items.map(({ c, i }) => (
-                  <button
+                  <MenuItem
                     key={c.id}
                     id={optionId(i)}
                     role="option"
                     aria-selected={i === idx}
-                    className={cx(ui.menuItem, s.paletteItem)}
-                    data-active={i === idx}
+                    className={s.paletteItem}
+                    active={i === idx}
                     data-muted={c.muted || undefined}
                     onMouseMove={() => setIdx(i)}
                     onClick={c.run}
                   >
                     {c.color ? (
                       <span className={s.paletteDotWrap}>
-                        <span className={ui.dot} style={{ background: c.color }} />
+                        <Dot project={c.color} />
                       </span>
                     ) : (
                       <Icon name={c.icon} size={16} />
                     )}
                     <span className={s.paletteLabel}>{c.label}</span>
-                    {c.hint && <span className={ui.menuHint}>{c.hint}</span>}
+                    {c.hint && <MenuHint>{c.hint}</MenuHint>}
                     {c.keys && (
                       <span className={s.paletteKeys} aria-hidden="true">
                         {c.keys.map((k, ki) => (
@@ -344,7 +356,7 @@ export function CommandPalette() {
                         ))}
                       </span>
                     )}
-                  </button>
+                  </MenuItem>
                 ))}
               </div>
             </Fragment>
@@ -366,8 +378,8 @@ export function CommandPalette() {
             닫기
           </span>
         </div>
-      </div>
-    </div>,
+      </ModalSurface>
+    </ModalOverlay>,
     document.body,
   );
 }
@@ -517,50 +529,18 @@ export function ShortcutsHelp() {
 
 export function Toaster() {
   const toasts = useToasts();
-  if (typeof document === 'undefined') return null;
-  return createPortal(
-    <div className={s.toaster} aria-live="polite">
+  return (
+    <ToastStack>
       {toasts.map((t) => (
-        <div key={t.id} className={s.toast} data-tone={t.tone}>
-          {t.tone === 'error' && (
-            <span className={s.toastIcon}>
-              <Icon name="alertCircle" size={16} />
-            </span>
-          )}
-          {t.tone === 'success' && (
-            <span className={s.toastIcon}>
-              <Icon name="checkCircle" size={16} />
-            </span>
-          )}
-          <span className={s.toastMsg}>{t.message}</span>
-          {t.secondary && (
-            <button
-              className={cx(ui.btn, ui.xs, ui.ghost, s.toastAction)}
-              onClick={() => {
-                t.secondary!.run();
-                dismiss(t.id);
-              }}
-            >
-              {t.secondary.label}
-            </button>
-          )}
-          {t.action && (
-            <button
-              className={cx(ui.btn, ui.xs, ui.primary, s.toastAction)}
-              onClick={() => {
-                t.action!.run();
-                dismiss(t.id);
-              }}
-            >
-              {t.action.label}
-            </button>
-          )}
-          <button className={cx(ui.iconBtn, s.toastClose)} onClick={() => dismiss(t.id)} aria-label="닫기">
-            <Icon name="x" size={14} />
-          </button>
-        </div>
+        <Toast
+          key={t.id}
+          message={t.message}
+          tone={t.tone}
+          secondary={t.secondary && { label: t.secondary.label, onClick: t.secondary.run }}
+          action={t.action && { label: t.action.label, onClick: t.action.run }}
+          onDismiss={() => dismiss(t.id)}
+        />
       ))}
-    </div>,
-    document.body,
+    </ToastStack>
   );
 }
