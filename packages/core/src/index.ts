@@ -14,3 +14,4 @@ export * from './migration';
 export * from './admin';
 export * from './timeplan';
 export * from './odds';
+export * from './fit';

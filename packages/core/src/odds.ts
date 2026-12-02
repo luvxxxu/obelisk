@@ -48,6 +48,12 @@ export interface OddsTask {
   queues: readonly string[];
   /** The person's work in another space: it takes their time but isn't reported here. */
   external?: boolean;
+  /**
+   * Don't hold the finish to the due-date record. A due date a person set is a promise they keep
+   * early or late by habit; a date a plan assumed (backward planning gives undated work the target)
+   * is not, so that work is simulated as work alone.
+   */
+  noSlipHold?: boolean;
 }
 
 // ───────────────────────────── calibration
@@ -352,7 +358,7 @@ function prepare(input: OddsInput): Prepared {
       estimated[i] = t.estimateMinutes != null ? 1 : 0;
       const total = t.estimateMinutes ?? cal.defaultEstimate;
       base[i] = Math.max(t.estimateMinutes != null ? 5 : MIN_WORK, total - t.actualMinutes, t.estimateMinutes == null ? total * 0.3 : 0);
-      slips[i] = !t.fixed && t.estimateMinutes == null && due !== NONE ? 1 : 0;
+      slips[i] = !t.fixed && !t.noSlipHold && t.estimateMinutes == null && due !== NONE ? 1 : 0;
     }
   }
 
@@ -841,6 +847,14 @@ export function commitOdds(input: OddsInput, subject: CommitSubject, opts: { con
     days,
   };
 }
+
+// ───────────────────────────── for other engines (fit.ts)
+
+export type SimPlan = Prepared;
+export type SimRuns = Sims;
+/** "No date" in a SimPlan's day offsets. */
+export const SIM_NONE = NONE;
+export { prepare as simPrepare, simulateRuns as simRun, column as simColumn, quantiles as simQuantiles, taskOdds as simTaskOdds };
 
 /** "85%" */
 export const percentKo = (p: number) => `${Math.round(p * 100)}%`;

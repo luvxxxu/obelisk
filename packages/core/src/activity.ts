@@ -132,7 +132,8 @@ export function describeActivity(e: Pick<ActivityEntry, 'action' | 'data' | 'sub
     case 'task.updated': {
       const parts = changePhrases(changes);
       const cause = d.cause ? ` · ${String(d.cause)} 지연으로 함께 밀림` : '';
-      return (parts.join(' · ') || '작업을 수정했습니다') + cause;
+      const fit = d.fit ? ` · 역산 플래닝 ${String(d.fit)}` : '';
+      return (parts.join(' · ') || '작업을 수정했습니다') + cause + fit;
     }
     case 'task.postponed': {
       const days = Number(d.days ?? 0);
