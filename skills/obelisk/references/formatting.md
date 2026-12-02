@@ -76,6 +76,31 @@ One summary line of counts first, then day groups — 기한 지남, 오늘, 내
 
 Then ask one question: move everything (cascade) or only this task? If a fixed date conflicts, offer the alternatives (smaller delay, descoping, moving the fixed date).
 
+### Backward planning (fit_to_date)
+
+```
+### 역산 플래닝 · v1 출시 · 12/8 (화)까지 85%
+
+지금 그대로면 **43%** · 85% 확률로 끝나는 날 12월 10일 (목)
+범위: 남은 작업 8개 (약 46시간)
+
+**대안**
+1. **빼기** → 86% · `drop-40457094`
+   - `#4` 다크 모드 · 마감 12/8 (화) → 12/9 (수)
+   - `#5` 아이콘 정리 · 마감 12/8 (화) → 12/9 (수)
+2. **미루기** → 77% (기준엔 못 미침) · `defer-60208569`
+   - `#9` 서버 점검 · 마감 12/5 (토) → 12/9 (수)
+3. **목표일 옮기기** · 12/10 (목)면 90% · `date-0780a715`
+
+**다이얼** (덜 중요한 것부터 하나씩 뺄 때)
+0. 그대로 → 43%
+1. `#6` 도움말 문서 → 58%
+2. `#5` 아이콘 정리 → 75%
+3. `#4` 다크 모드 → 86% ✓
+```
+
+Relay the alternatives as trade-offs in a sentence each and ask which one to apply. Never show the option ids to the user; pass them back as `apply`.
+
 ### Task detail
 
 ```

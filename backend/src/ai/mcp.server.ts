@@ -12,6 +12,12 @@ import { HttpException } from '@nestjs/common';
 import {
   addDays,
   canEditTask,
+  DEFAULT_FIT_CONFIDENCE,
+  FIT_OPTION_LABEL_KO,
+  FIT_ROLE_LABEL_KO,
+  fitDialChanges,
+  parseDatePhrase,
+  type FitChange,
   describeActivity,
   formatDaysKo,
   isoDate,
@@ -42,6 +48,7 @@ import { z } from 'zod';
 import type { AuthContext } from '../auth/auth.service';
 import { config } from '../config';
 import type { JevService } from '../jev/jev.service';
+import type { FitService } from '../planner/fit.service';
 import type { ImpactService } from '../planner/impact.service';
 import type { OddsService } from '../planner/odds.service';
 import type { PlanService } from '../planner/plan.service';
@@ -58,6 +65,7 @@ import {
   mdBottlenecks,
   mdCommit,
   mdCompleted,
+  mdFit,
   mdDayPlan,
   mdOdds,
   mdActivity,
@@ -75,6 +83,8 @@ import {
   type CommitOptionOut,
   type CommitOut,
   type DayPlanOut,
+  type FitChangeOut,
+  type FitOut,
   type OddsOut,
   type ImpactOut,
   type LinkOut,
@@ -108,6 +118,7 @@ export interface McpDeps {
   time: TimeService;
   plan: PlanService;
   odds: OddsService;
+  fit: FitService;
 }
 
 const INSTRUCTIONS = `Obelisk is the user's to-do and schedule planner — for themselves and for the organizations they belong to.
@@ -133,6 +144,11 @@ Time planning (how long things take, when in the day, and how sure a date is)
 - get_odds gives each task's chance to finish by its due date and P50/P85 finish dates per project, learned from the user's own history (how long estimates really run, how often first due dates are met, how much of the day goes to tasks). Mention the 85% date when someone asks "when will this be done?".
 - Before promising a date (a new request, "can you do it by Friday?"), call check_commitment: it returns the safe date (85% and nothing else gets riskier), the earliest date (and which tasks it would push), and the odds for a date asked about. Tell the user the trade-off, then create the task with the chosen due date.
 - Work hours, breaks and focus share are set in Obelisk → 설정 → 일정 계획.
+
+Backward planning (역산 플래닝: "what has to give to be done by that date?")
+- When the user names a date for a project ("v1 by Friday", "금요일까지 되게 해줘", "12/20까지 끝낼 수 있어?"), call fit_to_date with the project, the date and a confidence (default 85%). It returns the odds as things are, the earliest date that reaches the confidence, and up to four alternatives: drop optional work (priority none → low → medium; high priority, fixed and booked work never drop), defer other work the same people would do first, hand work to a teammate with room (organizations), or move the date. It also returns the dial: the same drops one at a time, least important first.
+- Present the alternatives as trade-offs ("#12, #15 빼면 87%", "#9 미루면 81%") and let the user choose. Then call fit_to_date again with apply = the option id (or "dial:N" for the first N dial steps). Dropping and deferring move due dates to the first workday after the target; nothing is canceled.
+- Priority is what says a task is optional. If the user says something must stay, raise its priority to high first.
 
 Good habits
 - Start with get_overview when the user asks about their day/week.
@@ -1712,6 +1728,94 @@ export function buildMcpServer(auth: AuthContext, deps: McpDeps, opts: McpOption
       return out;
     },
     mdCommit,
+  );
+
+  tool(
+    'fit_to_date',
+    {
+      title: 'Fit a project to a date (backward planning)',
+      description:
+        'Backward planning (역산 플래닝): what has to give for a project to be done by a date at a confidence (default 85%). Returns the odds as things are, the earliest date that reaches the confidence, alternatives with their odds (drop optional work, defer other work the same people would do first, hand work to a teammate, move the date), and the dial (drops one at a time, least important first). To apply, call again with apply = an option id, or "dial:N" for the first N dial steps. Drops and defers move due dates to the first workday after the target; nothing is canceled.',
+      annotations: WRITE,
+    },
+    {
+      project: projectRef,
+      date: z.string().min(1).max(40).describe('Target date: YYYY-MM-DD, or a phrase like "friday", "금요일", "12/20"'),
+      confidence: z.number().min(0.5).max(0.99).default(DEFAULT_FIT_CONFIDENCE).describe('How sure, 0.5–0.99 (default 0.85)'),
+      apply: z.string().max(40).optional().describe('Apply: an option id from a previous call, or "dial:N"'),
+    },
+    async (a, c) => {
+      const projectId = await c.resolveProject(a.project);
+      if (!projectId) throw new ToolError('fit_to_date works on one project: name it (the inbox is not a project).');
+      const today = todayIn(auth.user.timezone);
+      const date = isoDate.safeParse(a.date.trim()).success ? a.date.trim() : parseDatePhrase(a.date, today);
+      if (!date) throw new ToolError(`Could not read the date "${a.date}". Use YYYY-MM-DD.`);
+      if (date < today) throw new ToolError(`${date} is in the past. Pick today or a later date.`);
+      const q = { date, confidence: a.confidence };
+      const first = await deps.fit.fit(auth, c.a, projectId, q);
+      let ctx = first;
+      let applied: { what: string; changes: FitChange[] } | null = null;
+      if (a.apply) {
+        const key = a.apply.trim();
+        const dial = /^dial:(\d+)$/i.exec(key);
+        if (dial) {
+          const n = Number(dial[1]);
+          const max = first.report.ladder.length - 1;
+          if (n < 1 || n > max) throw new ToolError(max ? `The dial goes from 1 to ${max}.` : 'There is nothing on the dial to drop.');
+          applied = { what: `다이얼 ${n}단계 (${Math.round(first.report.ladder[n]!.probability * 100)}%)`, changes: fitDialChanges(first.report, n) };
+        } else {
+          const opt = first.report.options.find((o) => o.id === key);
+          if (!opt) throw new ToolError('그 대안은 더 이상 없어요: 그 사이 작업이 바뀌었어요. fit_to_date를 다시 불러 새 대안에서 고르세요.');
+          if (opt.kind === 'date') throw new ToolError('Moving the target changes nothing in Obelisk by itself: tell the user the date, or call fit_to_date with it.');
+          applied = { what: `${FIT_OPTION_LABEL_KO[opt.kind]} (${Math.round(opt.probability * 100)}%)`, changes: opt.changes };
+        }
+        await deps.fit.apply(c.a, projectId, { date, confidence: a.confidence, changes: applied.changes });
+        ctx = await deps.fit.fit(auth, c.a, projectId, q);
+      }
+
+      const r = ctx.report;
+      const all = new Map([...first.tasks, ...ctx.tasks].map((t) => [t.id, t]));
+      const refOf = (id: string) => {
+        const t = all.get(id);
+        return { ref: t ? `#${t.number}` : '#?', taskId: id, title: t?.title ?? '?' };
+      };
+      const members = c.a.kind === 'org' ? await c.members() : [];
+      const name = (id: string) => members.find((m) => m.id === id)?.name ?? '?';
+      const changeOut = (x: FitChange): FitChangeOut =>
+        x.kind === 'assign'
+          ? { ...refOf(x.taskId), kind: 'assign', from: x.from, to: x.to, fromNames: x.from.map(name), toNames: x.to.map(name) }
+          : { ...refOf(x.taskId), kind: x.kind, from: x.from, to: x.to };
+      const out: FitOut = {
+        today: r.today,
+        project: ctx.project.name,
+        target: r.target,
+        confidence: r.confidence,
+        probability: r.probability,
+        fits: r.fits,
+        earliest: r.earliest,
+        finish: { p50: r.finish.p50, p85: r.finish.p85 },
+        scope: r.scope,
+        stays: r.tasks
+          .filter((t) => (t.role === 'high' || t.role === 'fixed' || t.role === 'needed' || t.role === 'locked') && t.late >= 0.15)
+          .slice(0, 5)
+          .map((t) => ({ ...refOf(t.taskId), reason: FIT_ROLE_LABEL_KO[t.role], late: t.late })),
+        dial: r.ladder.map((s, k) => ({ position: k, probability: s.probability, drops: s.taskIds.map(refOf) })),
+        enough: r.enough,
+        options: r.options.map((o) => ({
+          id: o.id,
+          kind: o.kind,
+          label: FIT_OPTION_LABEL_KO[o.kind],
+          probability: o.probability,
+          reaches: o.reaches,
+          date: o.date,
+          changes: o.changes.map(changeOut),
+          hurts: o.harmed.map((h) => ({ ...refOf(h.taskId), kind: h.kind, before: h.before, after: h.after })),
+        })),
+        applied: applied && { what: applied.what, changes: applied.changes.map(changeOut) },
+      };
+      return out;
+    },
+    mdFit,
   );
 
   // ───────────────────────────── prompts

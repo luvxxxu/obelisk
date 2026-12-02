@@ -58,6 +58,8 @@ Helper: `scripts/obelisk.sh METHOD PATH [JSON]`.
 | GET | `/api/odds` | `{today, report: {tasks: [{taskId, onTime, conflict, p50, p85, p95}], projects: [{projectId, tasks, p50, p85, p95}], overall}, calibration, external}` for the open space |
 | POST | `/api/odds/commit` | `{taskId? \| title?, estimateMinutes?, projectId?, assigneeIds?, blockedBy?, startDate?, date?, confidence?}` → `{report: {safe, earliest, proposed: {date, probability, harmed: [{taskId, kind, before, after}]}, natural, days}, minutes, estimated}` |
 | GET | `/api/odds/calibration` | what the odds learned from your history |
+| GET | `/api/projects/:id/fit?date=YYYY-MM-DD&confidence=0.85` | backward planning: `{report: {probability, fits, earliest, finish, scope, laterIds, tasks: [{taskId, priority, role, late, p85, dropAt}], ladder: [{taskIds, changes, probability, finish, curve}], enough, options: [{id, kind: drop\|defer\|assign\|date, changes, date, probability, reaches, harmed}]}}` |
+| POST | `/api/projects/:id/fit/apply` | `{date, confidence, changes, undo?}` → `{tasks}`. `changes` exactly as offered (`{kind: drop\|defer, taskId, from, to}` or `{kind: assign, taskId, from: [...], to: [...]}`); a `from` that no longer matches is 409. Undo = the same list with `from`/`to` swapped and `undo: true` |
 
 ### Jev hints (needs the user's own Jev key — TypeSafe or any System One service — set in the web app)
 

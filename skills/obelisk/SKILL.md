@@ -1,6 +1,6 @@
 ---
 name: obelisk
-description: Manage the user's Obelisk to-do list and schedule — capture, update, complete and postpone tasks, plan projects as ordered task chains with dependencies, predict which other tasks and fixed deadlines slip when something is delayed, plan the day into time blocks, track time, and give finish-date odds and safe promise dates. Use whenever the user talks about their tasks, to-dos, deadlines, schedule, plans, time or Obelisk, or asks things like "what should I do today?", "what happens if I push X to next week?", "can I promise this by Friday?", "when will this be done?", "plan this project for me", "할 일", "일정", "미루면", "언제까지 돼?", "시간표".
+description: Manage the user's Obelisk to-do list and schedule — capture, update, complete and postpone tasks, plan projects as ordered task chains with dependencies, predict which other tasks and fixed deadlines slip when something is delayed, plan the day into time blocks, track time, give finish-date odds and safe promise dates, and work backwards from a deadline (what to drop, defer or hand over to make a date). Use whenever the user talks about their tasks, to-dos, deadlines, schedule, plans, time or Obelisk, or asks things like "what should I do today?", "what happens if I push X to next week?", "can I promise this by Friday?", "when will this be done?", "make v1 happen by Friday", "what do we cut to ship on the 20th?", "plan this project for me", "할 일", "일정", "미루면", "언제까지 돼?", "금요일까지 되게 해줘", "뭘 빼야 돼?", "시간표".
 ---
 
 # Obelisk
@@ -37,6 +37,7 @@ Server: `{{OBELISK_URL}}`
 | Estimate | `estimate`: how long a task should take (minutes, or `"1h30m"`, `"45m"`, `"2시간"`). Actual time (`actualMinutes`) is recorded on its own while a task is in progress, or with `track_time`. |
 | Day plan | The user's own time blocks for a day, across all their spaces, packed around timed tasks (meetings) and breaks. Private to the user. |
 | Odds | Chance a task finishes by its due date and P50/P85 finish dates, simulated from the user's own history: how long their estimates really run, how often first due dates were met, how much of the day goes to tasks. |
+| Backward planning | 역산 플래닝: the odds turned around. Given a project, a target date and a confidence, what has to give: drop optional work, defer other work, hand work over, or move the date. Priority says what is optional (none → low → medium may drop; high, fixed and booked work stay). |
 
 How delays propagate (needed to explain predictions): [references/delay-model.md](references/delay-model.md).
 
@@ -80,6 +81,12 @@ If the user connected their own Jev key (Obelisk → 설정 → Jev — TypeSafe
 2. Tell the user: the **safe date** (85% likely and nothing else gets riskier), the **earliest date** and exactly which tasks it would push (with their odds before → after), and the odds for the date they asked about.
 3. Create or update the task with the date they choose. Promises to other people are often `fixed: true`.
 - "When will the project be done?" → `get_odds` (project filter): quote the 85% date, mention the 50% date, and name the tasks unlikely to make their dates. Say the numbers come from their own history.
+
+### "Make it happen by Friday" / "What do we cut to ship on the 20th?" (backward planning)
+1. `fit_to_date` with `project`, `date` (YYYY-MM-DD or a phrase like "friday") and `confidence` (default 0.85). It answers the odds as things are, the earliest date that reaches the confidence, up to four alternatives with their odds, and the **dial**: the same drops one at a time, least important first.
+2. Tell the user the trade-offs in one or two lines each, e.g. "`#12`, `#15` 빼면 87%", "`#9` 운영 점검을 다음 주로 미루면 81%", "`#7`을 민수 님께 넘기면 84%", "목표일을 12/23로 옮기면 85%". Mention any `hurts` (other work that gets riskier). Below the line (`reaches: false`) say so.
+3. Apply the one the user picks: `fit_to_date` again with `apply` = the option id, or `"dial:N"` to drop the first N dial steps. Dropping and deferring move due dates to the first workday after the target (nothing is canceled); handing over replaces the assignees. Moving the date is the user's call: nothing to apply.
+4. If the user says a task must stay, raise its priority to high first (`update_task`), then ask again. Ask the user before applying; never drop work on your own.
 
 ### Planning the day in hours
 1. `plan_day` (preview): today's work packed into free time around meetings and breaks — overdue and today's deadlines first, blockers before what waits on them, long work split, multi-day work as its daily share. It reports what doesn't fit and deadlines a block would miss.

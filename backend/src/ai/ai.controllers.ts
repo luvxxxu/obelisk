@@ -29,6 +29,7 @@ import { parse } from '../common/validation';
 import { config } from '../config';
 import { InjectDb, type Db } from '../db/db.module';
 import { OddsService } from '../planner/odds.service';
+import { FitService } from '../planner/fit.service';
 import { PlanService } from '../planner/plan.service';
 import { TimeService } from '../planner/time.service';
 import { ImpactService } from '../planner/impact.service';
@@ -60,6 +61,7 @@ export class McpController {
     private readonly time: TimeService,
     private readonly plan: PlanService,
     private readonly odds: OddsService,
+    private readonly fit: FitService,
   ) {}
 
   /** RFC 6750 §3.1: no error code when the request carried no credentials at all. */
@@ -96,6 +98,7 @@ export class McpController {
         time: this.time,
         plan: this.plan,
         odds: this.odds,
+        fit: this.fit,
       },
       { ui },
     );

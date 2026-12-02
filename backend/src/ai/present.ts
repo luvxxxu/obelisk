@@ -685,3 +685,98 @@ export function mdCommit(o: CommitOut): string {
   const natural = `_끼워 넣지 않고 순서대로 하면: 50% ${day(o.natural.p50, o.today)}, 85% ${day(o.natural.p85, o.today)}. 기준 확률 ${pct(o.confidence)}._`;
   return join(head, lines.join('\n'), natural);
 }
+
+// ───────────────────────────── backward planning (역산 플래닝)
+
+export interface FitRefOut {
+  ref: string;
+  /** Task id: what `changes` and the REST apply speak of. */
+  taskId: string;
+  title: string;
+}
+
+export type FitChangeOut = FitRefOut &
+  (
+    | { kind: 'drop' | 'defer'; from: ISODate | null; to: ISODate | null }
+    | { kind: 'assign'; from: string[]; to: string[]; fromNames: string[]; toNames: string[] }
+  );
+
+export interface FitOptionOut {
+  /** Pass as `apply` to fit_to_date. */
+  id: string;
+  kind: 'drop' | 'defer' | 'assign' | 'date';
+  label: string;
+  probability: number;
+  reaches: boolean;
+  /** 'date': the earliest date that reaches the confidence. */
+  date: ISODate | null;
+  changes: FitChangeOut[];
+  hurts: { ref: string; title: string; kind: 'late' | 'conflict'; before: number; after: number }[];
+}
+
+export type FitOut = {
+  today: ISODate;
+  project: string;
+  target: ISODate;
+  confidence: number;
+  /** As things are. */
+  probability: number;
+  fits: boolean;
+  earliest: ISODate | null;
+  finish: { p50: ISODate | null; p85: ISODate | null };
+  scope: { open: number; done: number; later: number; estimated: number; remainingMinutes: number };
+  /** Must-haves still likely to run late (high priority, fixed, needed by them). */
+  stays: (FitRefOut & { reason: string; late: number })[];
+  /** The dial: position k drops steps 1..k. Pass "dial:k" as `apply`. */
+  dial: { position: number; probability: number; drops: FitRefOut[] }[];
+  enough: number | null;
+  options: FitOptionOut[];
+  applied: { what: string; changes: FitChangeOut[] } | null;
+};
+
+function fitChangeLine(c: FitChangeOut): string {
+  if (c.kind === 'assign') {
+    const from = c.fromNames.length ? c.fromNames.join(', ') : '담당자 없음';
+    return `${code(c.ref)} ${esc(c.title)} · ${esc(from)} → ${esc(c.toNames.join(', ') || '담당자 없음')}`;
+  }
+  const from = c.from ? formatShortKo(c.from) : '날짜 없음';
+  const to = c.to ? formatShortKo(c.to) : '날짜 없음';
+  return `${code(c.ref)} ${esc(c.title)} · 마감 ${from} → ${to}`;
+}
+
+export function mdFit(o: FitOut): string {
+  const head = `### 역산 플래닝 · ${esc(o.project)} · ${formatShortKo(o.target)}까지 ${pct(o.confidence)}`;
+  const applied = o.applied
+    ? `**적용했어요** · ${esc(o.applied.what)}\n${o.applied.changes.map((c) => `- ${fitChangeLine(c)}`).join('\n')}\n_되돌리려면 위 작업의 마감일이나 담당자를 원래대로 바꾸세요 (update_task)._`
+    : null;
+  const hours = Math.round(o.scope.remainingMinutes / 6) / 10;
+  const now = `지금 그대로면 **${pct(o.probability)}**${o.fits ? ' · 이미 충분해요' : ''} · ${pct(o.confidence)} 확률로 끝나는 날 ${day(o.earliest, o.today)}\n범위: 남은 작업 ${o.scope.open}개 (약 ${hours}시간)${o.scope.done ? `, 완료 ${o.scope.done}개` : ''}${o.scope.later ? `, 목표일 뒤로 잡힌 ${o.scope.later}개는 제외` : ''}`;
+  const options = o.options.length
+    ? `**대안**\n${o.options
+        .map((x, i) => {
+          if (x.kind === 'date') return `${i + 1}. **${x.label}** · ${formatShortKo(x.date!)}면 ${pct(x.probability)} · ${code(x.id)}`;
+          const lines = x.changes.slice(0, 8).map((c) => `   - ${fitChangeLine(c)}`);
+          if (x.changes.length > 8) lines.push(`   - 외 ${x.changes.length - 8}개`);
+          const hurts = x.hurts.slice(0, 5).map((h) => `   - 영향: ${code(h.ref)} ${esc(h.title)} · ${h.kind === 'conflict' ? '충돌 위험' : '제때 끝낼 확률'} ${pct(h.before)} → ${pct(h.after)}`);
+          return [`${i + 1}. **${x.label}** → ${pct(x.probability)}${x.reaches ? '' : ' (기준엔 못 미침)'} · ${code(x.id)}`, ...lines, ...hurts].join('\n');
+        })
+        .join('\n')}`
+    : o.fits
+      ? null
+      : '_뺄 수 있는 작업이나 옮길 수 있는 다른 일이 없어요. 목표일을 옮기거나 우선순위를 다시 정해야 해요._';
+  const dial =
+    o.dial.length > 1
+      ? `**다이얼** (덜 중요한 것부터 하나씩 뺄 때)\n${o.dial
+          .map((s) => `${s.position}. ${s.position === 0 ? '그대로' : s.drops.map((d) => `${code(d.ref)} ${esc(d.title)}`).join(', ')} → ${pct(s.probability)}${o.enough === s.position ? ' ✓' : ''}`)
+          .join('\n')}`
+      : null;
+  const stays = o.stays.length
+    ? `**남아야 하는 작업 중 늦을 위험**\n${o.stays.map((s) => `- ${code(s.ref)} ${esc(s.title)} · ${esc(s.reason)} · 늦을 확률 ${pct(s.late)}`).join('\n')}`
+    : null;
+  const foot = o.applied
+    ? null
+    : o.fits
+      ? null
+      : `_적용하려면 fit_to_date에 apply="<id>" 또는 apply="dial:N"을 주세요. 빼기와 미루기는 마감일을 목표일 다음 근무일로 옮겨요(취소하지 않아요)._`;
+  return join(head, applied, now, options, dial, stays, foot);
+}

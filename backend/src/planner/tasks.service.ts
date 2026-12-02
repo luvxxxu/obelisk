@@ -433,7 +433,18 @@ export class TasksService {
     return row.id;
   }
 
-  async update(a: Access, id: string, patch: UpdateTaskInput, conn: Conn = this.db): Promise<Task> {
+  /**
+   * `opts.note` joins the activity entry (what made the change, e.g. backward planning). A `planned`
+   * date is a plan's output, not the person's promise: it neither counts as a postponement nor
+   * becomes the first due date the finish-date odds learn from.
+   */
+  async update(
+    a: Access,
+    id: string,
+    patch: UpdateTaskInput,
+    conn: Conn = this.db,
+    opts: { note?: Record<string, unknown>; planned?: boolean } = {},
+  ): Promise<Task> {
     const { completedAt: doneAt, ...fields } = patch;
     const cur = await this.editableRow(a, id, conn);
     const start = patch.startDate !== undefined ? patch.startDate : cur.startDate;
@@ -463,8 +474,8 @@ export class TasksService {
     }
     // A given completion time (an undo putting a task back to done) wins over now, never later than now.
     if ((patch.status ?? cur.status) === 'done' && doneAt) set.completedAt = new Date(Math.min(Date.parse(doneAt), Date.now()));
-    if (cur.dueDate && due && due > cur.dueDate) set.postponedCount = cur.postponedCount + 1;
-    if (!cur.firstDueDate && due) set.firstDueDate = due;
+    if (!opts.planned && cur.dueDate && due && due > cur.dueDate) set.postponedCount = cur.postponedCount + 1;
+    if (!opts.planned && !cur.firstDueDate && due) set.firstDueDate = due;
     const onlyPosition = Object.keys(patch).every((k) => k === 'position');
     if (onlyPosition) delete set.updatedAt;
 
@@ -484,7 +495,7 @@ export class TasksService {
         taskId: id,
         projectId: row!.projectId,
         subject: taskSubject(row!),
-        data: { changes },
+        data: { changes, ...opts.note },
       });
     }
     return toTask(row!);

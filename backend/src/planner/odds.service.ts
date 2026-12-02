@@ -62,7 +62,11 @@ export class OddsService {
     return t.assigneeIds.length ? t.assigneeIds : [UNASSIGNED];
   }
 
-  private async input(auth: AuthContext, a: Access, runs?: number): Promise<{ input: OddsInput; mine: Calibration; external: number }> {
+  /**
+   * The space as the odds see it, from the caller's side (their other spaces count as load).
+   * Backward planning reuses it; `active` is the open work it was built from.
+   */
+  async input(auth: AuthContext, a: Access, runs?: number): Promise<{ input: OddsInput; mine: Calibration; external: number; active: Task[] }> {
     const [active, deps, spaces] = await Promise.all([this.tasks.listActive(a), this.tasks.dependencies(a), this.work.spaces(auth)]);
     const others = spaces.filter((s) => s.a.workspaceId !== a.workspaceId);
     const elsewhere = (await this.work.active(others)).flatMap((x) => x.tasks);
@@ -92,6 +96,7 @@ export class OddsService {
       },
       mine,
       external: elsewhere.length,
+      active,
     };
   }
 
@@ -133,13 +138,7 @@ export class OddsService {
         startDate: body.startDate ?? null,
       };
     }
-    const missing = subject.queues.filter((q) => q !== UNASSIGNED && !input.people.has(q));
-    if (missing.length) {
-      const rows = await this.db.query.users.findMany({ where: inArray(users.id, missing) });
-      for (const u of rows) {
-        (input.people as Map<string, OddsPerson>).set(u.id, { hours: workHoursOf(u.workHours), calibration: await this.work.calibration(u, [a], false) });
-      }
-    }
+    await this.addPeople(input, subject.queues, a);
     const cal = input.people.get(subject.queues[0] ?? UNASSIGNED)?.calibration ?? mine;
     const report = commitOdds(input, subject, { confidence: body.confidence, date: body.date });
     return {
@@ -148,6 +147,16 @@ export class OddsService {
       minutes: subject.estimateMinutes ?? cal.defaultEstimate,
       estimated: subject.estimateMinutes != null,
     };
+  }
+
+  /** Work hours and history for people who have no work in the input yet (new assignees). */
+  async addPeople(input: OddsInput, ids: readonly string[], a: Access) {
+    const missing = [...new Set(ids)].filter((q) => q !== UNASSIGNED && !input.people.has(q));
+    if (!missing.length) return;
+    const rows = await this.db.query.users.findMany({ where: inArray(users.id, missing) });
+    for (const u of rows) {
+      (input.people as Map<string, OddsPerson>).set(u.id, { hours: workHoursOf(u.workHours), calibration: await this.work.calibration(u, [a], false) });
+    }
   }
 
   /** The caller's calibration alone (settings screen). */
