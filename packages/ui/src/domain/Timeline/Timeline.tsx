@@ -73,6 +73,15 @@ export interface TimelineRow extends TimelineSpan {
   fixed?: boolean;
   /** Project hue name (`--c-<color>`) for the swatch and bar tint. Leave out for no project. */
   color?: string | null;
+  /** Left out of a plan being previewed (the backward-planning dial): bar and label fade, nothing else changes. */
+  dimmed?: boolean;
+}
+
+/** A date line across the grid, at the end of that day: a target the rows are measured against. */
+export interface TimelineMarker {
+  date: ISODate;
+  /** A word or two, in that day's weekday slot on the header (as "오늘" is): "목표". */
+  label: string;
 }
 
 /** `taskId` waits for `dependsOnId` (finish-to-start). Drawn as an arrow when both rows have dates. */
@@ -152,6 +161,8 @@ export interface TimelineProps extends Omit<ComponentProps<'div'>, 'children'> {
   /** A Shift+drag box started on the empty grid (the app closes the open task). */
   onBoxStart?: () => void;
 
+  /** A target date line (end of that day). */
+  marker?: TimelineMarker | null;
   /** Shown when no row has a date. */
   emptyHint?: ReactNode;
   /** Takes the legend's place at the bottom, e.g. the bulk action bar while tasks are picked. */
@@ -233,6 +244,7 @@ export function Timeline({
   onPickChange,
   onClearPicks,
   onBoxStart,
+  marker = null,
   emptyHint,
   actionBar,
   className,
@@ -303,15 +315,18 @@ export function Timeline({
       if (sp.s < min) min = sp.s;
       if (sp.e > max) max = sp.e;
     }
+    if (marker && marker.date > max) max = marker.date;
     min = addDays(min, -3);
     max = addDays(max, 14);
     const days = Math.min(400, diffDays(max, min) + 1);
     return { start: min, days };
-  }, [rows, today]);
+  }, [rows, today, marker]);
   const origin = toDay(range.start) * DAY_MINUTES;
 
   const x = (d: ISODate) => diffDays(d, range.start) * scale;
   const width = range.days * scale;
+  /** The marker sits at the end of its day: work due that day is still on time. */
+  const markerX = marker && marker.date >= range.start ? x(marker.date) + scale : null;
   const height = rows.length * ROW_H;
 
   /** Where a task's bar is drawn: whole days at day scale, its clock span at hour scale. */
@@ -728,6 +743,7 @@ export function Timeline({
                             </span>
                             <span className={s.dayBlockWd}>{WEEKDAYS[wd]}</span>
                             {isToday && <span className={s.dayBlockToday}>오늘</span>}
+                            {marker?.date === d && <span className={s.dayBlockToday}>{marker.label}</span>}
                           </span>
                           {ticks.map((h) => (
                             <span key={h} className={cx(s.hourTick, h === 0 && s.hourTickDay)} style={{ left: (h / 24) * scale }}>
@@ -755,6 +771,7 @@ export function Timeline({
                         >
                           {first && <span className={s.month}>{Number(d.slice(5, 7))}월</span>}
                           {isToday && !first && <span className={s.todayTag}>오늘</span>}
+                          {marker?.date === d && !first && !isToday && <span className={s.markerTag}>{marker.label}</span>}
                           <span className={s.wd}>{WEEKDAYS[wd]}</span>
                           <span className={s.dnum}>{Number(d.slice(8))}</span>
                         </div>
@@ -771,7 +788,13 @@ export function Timeline({
                   return (
                     <button
                       key={t.id}
-                      className={cx(s.label, selectedId === t.id && s.labelActive, picked.has(t.id) && s.labelPicked, contextId === t.id && s.labelContext)}
+                      className={cx(
+                        s.label,
+                        selectedId === t.id && s.labelActive,
+                        picked.has(t.id) && s.labelPicked,
+                        contextId === t.id && s.labelContext,
+                        t.dimmed && s.labelDimmed,
+                      )}
                       style={{ height: ROW_H }}
                       onContextMenu={(e) => openMenu(e, t)}
                       onMouseDown={(e) => e.shiftKey && e.preventDefault()}
@@ -826,6 +849,7 @@ export function Timeline({
                 ))}
                 <div className={s.todayCol} style={{ left: x(today), width: scale }} />
                 <div className={s.todayLine} style={{ left: hourMode ? nowX : x(today) + scale / 2 }} />
+                {markerX !== null && <div className={s.markerLine} style={{ left: markerX }} />}
 
                 <svg className={s.arrows} width={width} height={Math.max(height, 1)}>
                   <defs>
@@ -875,6 +899,7 @@ export function Timeline({
                           picked.has(t.id) && s.barPicked,
                           contextId === t.id && !picked.has(t.id) && s.barContext,
                           !done && t.dueDate && t.dueDate < today && s.barOverdue,
+                          t.dimmed && s.barDimmed,
                         )}
                         style={{
                           left: g.left,
@@ -963,7 +988,7 @@ export function Timeline({
             <span className={s.unschedCount}>{unscheduled.length}</span>
           </span>
           {unscheduled.map((t) => (
-            <button key={t.id} className={s.unschedItem} onClick={() => onOpenTask?.(t.id)} data-task-focus={t.id} title={`${t.title} · 열어서 날짜 넣기`}>
+            <button key={t.id} className={cx(s.unschedItem, t.dimmed && s.unschedDimmed)} onClick={() => onOpenTask?.(t.id)} data-task-focus={t.id} title={`${t.title} · 열어서 날짜 넣기`}>
               {t.title}
             </button>
           ))}
@@ -996,6 +1021,11 @@ export function Timeline({
             <span>
               <i className={s.lgToday} /> {hourMode ? '지금' : '오늘'}
             </span>
+            {marker && (
+              <span>
+                <i className={s.lgMarker} /> 목표일
+              </span>
+            )}
           </span>
         </div>
       )}

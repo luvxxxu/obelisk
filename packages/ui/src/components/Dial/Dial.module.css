@@ -1,0 +1,105 @@
+/* Rotary knob with detents. Pure base surface, ink for what is reached, hairlines for the rest. */
+
+.dial {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: 0 solid transparent;
+  outline-offset: 3px;
+  transition: outline-color var(--dur-fast) var(--ease);
+}
+
+.dial:active {
+  cursor: grabbing;
+}
+
+.dial:focus-visible {
+  outline: 2px solid var(--ring-color);
+}
+
+.disabled {
+  cursor: default;
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+}
+
+.track,
+.value {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.track {
+  stroke: var(--border);
+}
+
+.value {
+  stroke: var(--text);
+  transition: stroke-dasharray var(--dur) var(--ease);
+}
+
+.value[data-empty] {
+  stroke: transparent;
+}
+
+.tick {
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke: var(--text-4);
+  cursor: pointer;
+  transition: stroke var(--dur-fast) var(--ease);
+}
+
+.tick[data-tone='on'] {
+  stroke: var(--text);
+}
+
+.tick[data-mark] {
+  stroke-width: 2;
+}
+
+.disabled .tick {
+  cursor: default;
+}
+
+.knob {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.indicator {
+  transition: transform var(--dur) var(--ease);
+}
+
+.indicator line {
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.readout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .value,
+  .indicator {
+    transition: none;
+  }
+}

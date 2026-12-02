@@ -538,6 +538,7 @@
   transition:
     left var(--dur) var(--ease),
     width var(--dur) var(--ease),
+    opacity var(--dur-mid) var(--ease),
     box-shadow var(--dur-fast) var(--ease),
     background-color var(--dur-fast) var(--ease),
     outline-color var(--dur-fast) var(--ease);
@@ -1045,4 +1046,59 @@
   .shiftTag {
     animation: none;
   }
+}
+
+/* ───────── a plan being previewed: left-out rows fade, the target is a solid ink line */
+
+.labelDimmed .labelText,
+.labelDimmed .labelDot,
+.labelDimmed .labelPin {
+  opacity: 0.32;
+}
+
+.labelText,
+.labelDot,
+.labelPin {
+  transition: opacity var(--dur-mid) var(--ease);
+}
+
+.barDimmed {
+  opacity: 0.22;
+}
+
+.unschedDimmed {
+  opacity: 0.4;
+  text-decoration: line-through;
+  text-decoration-color: var(--text-4);
+}
+
+.markerLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: var(--text);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* the marker's word takes the weekday slot on its day, as "오늘" does; the line runs at the day's end */
+.markerTag {
+  font-size: var(--fs-2xs);
+  line-height: 1;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.markerTag + .wd {
+  display: none;
+}
+
+.legend i.lgMarker {
+  width: 1.5px;
+  height: 12px;
+  border-radius: 0;
+  background: var(--text);
 }

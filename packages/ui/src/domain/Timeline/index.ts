@@ -10,5 +10,6 @@ export {
   type TimelinePreview,
   type TimelineProps,
   type TimelineRow,
+  type TimelineMarker,
   type TimelineSpan,
 } from './Timeline';

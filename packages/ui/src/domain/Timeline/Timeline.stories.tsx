@@ -355,6 +355,22 @@ export const Picked: Story = {
   },
 };
 
+export const TargetAndDimmed: Story = {
+  name: '목표일과 흐린 작업',
+  args: {
+    marker: { date: '2026-12-11', label: '목표' },
+    rows: launchRows.map((r) => (r.id === 'qa' || r.id === 'press' ? { ...r, dimmed: true } : r)),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`marker`는 그날이 끝나는 자리에 세로선을 긋고 날짜 머리의 요일 자리에 짧은 말("목표")을 넣습니다. `dimmed`인 작업은 이름과 막대가 흐려지고, 날짜 없는 작업은 줄이 그어집니다. 앱의 ‘날짜에 맞추기’ 다이얼이 빼거나 미룰 작업을 이렇게 보여 줍니다.',
+      },
+    },
+  },
+};
+
 export const OpenAndMenu: Story = {
   name: '열린 작업과 메뉴',
   args: { selectedId: 'api', contextId: 'qa' },

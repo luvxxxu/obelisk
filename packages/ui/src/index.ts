@@ -25,6 +25,7 @@ export * from './components/Badge/Badge';
 export * from './components/Button/Button';
 export * from './components/Card/Card';
 export * from './components/Checkbox';
+export * from './components/Dial/Dial';
 export * from './components/Dot/Dot';
 export * from './components/Field/Field';
 export * from './components/Heading/Heading';
