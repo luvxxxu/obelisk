@@ -148,7 +148,7 @@ struct AdminUsersTab: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if busy == u.id {
-                ProgressView().controlSize(.small).padding(.top, 6)
+                ObSpinner(size: 14).padding(.top, 6)
             }
             menu(u, me: me)
                 .modifier(confirmations(u))
@@ -276,7 +276,7 @@ struct AdminUsersTab: View {
             d.users.removeAll { $0.id == id }
             d.total = max(0, d.total - 1)
         }
-        withAnimation(ObMotion.standard) { data = d }
+        data = d
         Task {
             if let r: AdminUserList = try? await API.shared.get("/api/admin/users", query: ["limit": "1", "q": query.isEmpty ? nil : query]) {
                 data?.counts = r.counts
@@ -423,7 +423,6 @@ struct AdminResetLinkSheet: View {
                 .padding(.horizontal, ObSpace.page)
                 .padding(.top, ObSpace.sm)
                 .padding(.bottom, ObSpace.lg)
-                .animation(ObMotion.standard, value: url)
             }
             .obPage()
             .toolbar {

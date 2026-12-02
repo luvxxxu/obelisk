@@ -78,7 +78,6 @@ struct AdminBannerSection: View {
                     .background(Ob.tint, in: RoundedRectangle(cornerRadius: ObRadius.md))
                     .overlay(RoundedRectangle(cornerRadius: ObRadius.md).strokeBorder(Ob.border, lineWidth: 1))
                     .accessibilityLabel("미리보기: \(trimmed)")
-                    .transition(.opacity)
                 }
                 HStack(spacing: ObSpace.sm) {
                     Text("\(text.count) / 300")
@@ -95,7 +94,6 @@ struct AdminBannerSection: View {
                         .disabled(busy || trimmed.isEmpty || trimmed == current)
                 }
             }
-            .animation(ObMotion.standard, value: trimmed.isEmpty)
         }
         .onAppear { text = current }
         .onChange(of: current) { _, v in text = v }

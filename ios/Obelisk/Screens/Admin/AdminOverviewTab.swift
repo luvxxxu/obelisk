@@ -188,7 +188,7 @@ struct AdminOverviewTab: View {
                 Button {
                     Task { await checkNow() }
                 } label: {
-                    if checking { ProgressView().controlSize(.small) } else { Text("지금 확인") }
+                    if checking { ObSpinner(size: 14) } else { Text("지금 확인") }
                 }
                 .buttonStyle(.ob(.outline, size: .small))
                 .disabled(checking)

@@ -71,7 +71,6 @@ struct JevPriorityDialog: View {
             .padding(.horizontal, ObSpace.page)
             .padding(.top, ObSpace.sm)
             .padding(.bottom, ObSpace.xxl)
-            .animation(ObMotion.standard, value: center.phase)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -326,7 +325,6 @@ struct JevPostponeDialog: View {
                         .padding(.leading, ObSize.row - ObSpace.md + ObSpace.xs)
                         .padding(.vertical, ObSpace.md)
                         .overlay(alignment: .bottom) { Hairline() }
-                        .transition(.opacity)
                 }
             }
         }
@@ -351,9 +349,7 @@ struct JevPostponeDialog: View {
                 Spacer(minLength: 0)
                 if c.delayed > 0 {
                     Button {
-                        withAnimation(ObMotion.standard) {
-                            if open { expanded.remove(c.taskId) } else { expanded.insert(c.taskId) }
-                        }
+                        if open { expanded.remove(c.taskId) } else { expanded.insert(c.taskId) }
                     } label: {
                         HStack(spacing: 3) {
                             Text("함께 \(c.delayed)개")
@@ -396,11 +392,9 @@ struct JevPostponeDialog: View {
         do {
             let pl = try await JevCenter.shared.fetchPostponePlan(scope, capacity: capacity)
             guard mine == seq else { return }
-            withAnimation(ObMotion.standard) {
-                plan = pl
-                picked = Set(pl.candidates.filter { $0.verdict == .postpone }.map(\.taskId))
-                expanded = []
-            }
+            plan = pl
+            picked = Set(pl.candidates.filter { $0.verdict == .postpone }.map(\.taskId))
+            expanded = []
         } catch is CancellationError {
             return
         } catch {

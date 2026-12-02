@@ -39,11 +39,8 @@ struct Composer: View {
         .padding(.horizontal, ObSpace.md)
         .padding(.top, ObSpace.xs)
         .padding(.bottom, ObSpace.sm)
-        .animation(ObMotion.standard, value: m.chips.map(\.id))
-        .animation(ObMotion.standard, value: m.offers.map(\.kind))
-        .animation(ObMotion.standard, value: m.typing)
-        .animation(ObMotion.mid, value: helpOpen)
-        .animation(ObMotion.standard, value: pasted)
+        // web QuickAdd: rows (chips, Jev, help, ↑) play `in` as they mount and leave at once; the field's size
+        // never animates. So no layout animation here: each piece carries its own entrance.
         .task(id: m.triageKey) {
             await jev.run(
                 key: m.triageKey,
@@ -165,7 +162,8 @@ struct Composer: View {
                 .frame(maxHeight: 280)
                 .fixedSize(horizontal: false, vertical: true)
                 .overlay(alignment: .bottom) { Hairline().padding(.horizontal, ObSpace.lg) }
-                .transition(.opacity)
+                .obEntrance(y: -3)
+                .transition(.identity)
             }
             if let p = pasted, text == p.joined {
                 Button {
@@ -178,7 +176,9 @@ struct Composer: View {
                 .padding(.horizontal, 14)
                 .padding(.top, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .transition(.opacity)
+                // iOS-only row (the web pastes with ⌘V): it enters like the QuickAdd rows around it
+                .obEntrance(y: -3)
+                .transition(.identity)
                 .accessibilityHint("붙여넣은 줄을 각각 작업으로 추가해요")
             }
             if !m.chips.isEmpty || m.defaultChip != nil {
@@ -189,9 +189,14 @@ struct Composer: View {
                             Haptics.select()
                             if let k = c.kind { disabled.append(k) }
                         }
-                        .transition(.opacity)
+                        .obEntrance(y: -3)
+                        .transition(.identity)
                     }
-                    if let d = m.defaultChip { ComposeChip(chip: d) }
+                    if let d = m.defaultChip {
+                        ComposeChip(chip: d)
+                            .obEntrance(y: -3)
+                            .transition(.identity)
+                    }
                     if !m.title.isEmpty {
                         // 약속하기 전에: when could this really be done?
                         Button {
@@ -200,13 +205,18 @@ struct Composer: View {
                             ComposeChip(chip: ComposeChipModel(id: "commit", kind: nil, symbol: "calendar.badge.checkmark", text: "가능한 날짜", tone: .dashed))
                         }
                         .buttonStyle(.plain)
+                        // web QuickAddOddsChip: a `.chip`, so it plays `in` too
+                        .obEntrance(y: -3)
+                        .transition(.identity)
                         .accessibilityLabel("가능한 날짜 보기")
                         .accessibilityHint("언제까지 끝낼 수 있는지 계산해요")
                     }
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 12)
-                .transition(.opacity)
+                // web .chips `in`: opacity 0 + 3px up → rest over --dur --ease-out (ObMotion.pop)
+                .obEntrance(y: -3)
+                .transition(.identity)
             }
             if m.showJev {
                 ComposeJevRow(
@@ -218,7 +228,8 @@ struct Composer: View {
                 )
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
-                .transition(.opacity)
+                .obEntrance(y: -3)
+                .transition(.identity)
             }
             HStack(alignment: .bottom, spacing: 4) {
                 input(m)
@@ -253,7 +264,8 @@ struct Composer: View {
                     guard new.contains("\n") else { return }
                     // Return adds the task (↵ on the web); pasted lines become one, or one each when the
                     // offer above the field is taken.
-                    let returned = new.hasSuffix("\n") && String(new.dropLast()) == old
+                    // Return anywhere in the line (not only at its end) is one "\n" more than before.
+                    let returned = new.count == old.count + 1 && new.replacingOccurrences(of: "\n", with: "") == old
                     let joined = new.replacingOccurrences(of: "\n", with: returned ? "" : " ")
                     if !returned {
                         let count = pasteLines(new).count
@@ -279,15 +291,17 @@ struct Composer: View {
                 Task { await submit() }
             } label: {
                 ZStack {
+                    // web .submit: background and colour move over --dur-fast --ease
                     Circle().fill(canSend ? Ob.primary : Ob.surface3)
+                        .animation(ObMotion.fast, value: canSend)
                     if busy {
-                        ProgressView()
-                            .controlSize(.small)
-                            .tint(Ob.onPrimary)
+                        ObSpinner(label: nil)
+                            .foregroundStyle(Ob.onPrimary)
                     } else {
                         Image(systemName: "arrow.up")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(canSend ? Ob.onPrimary : Ob.text3)
+                            .animation(ObMotion.fast, value: canSend)
                     }
                 }
                 .frame(width: 34, height: 34)
@@ -298,7 +312,9 @@ struct Composer: View {
             .disabled(!canSend || busy)
             .padding(.trailing, 2)
             .padding(.bottom, 2)
-            .transition(.opacity)
+            // web .submit `in` as it replaces the ? button; it leaves at once
+            .obEntrance(y: -3)
+            .transition(.identity)
             .accessibilityLabel("추가")
             .accessibilityHint(canSend ? "" : "제목을 함께 적어주세요")
         } else {
@@ -310,13 +326,16 @@ struct Composer: View {
                 Image(systemName: "questionmark.circle")
                     .font(.system(size: 18, weight: helpOpen ? .semibold : .regular))
                     .foregroundStyle(helpOpen ? Ob.text : Ob.text3)
+                    // web .helpBtn[data-active]: colour over --dur-fast --ease
+                    .animation(ObMotion.fast, value: helpOpen)
                     .frame(width: ComposerMetrics.height - 4, height: ComposerMetrics.height - 4)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .padding(.trailing, 2)
             .padding(.bottom, 2)
-            .transition(.opacity)
+            // web .helpBtn has no entrance: it comes back at once when the field empties
+            .transition(.identity)
             .accessibilityLabel("입력 도움말")
             .accessibilityValue(helpOpen ? "열림" : "")
             .accessibilityHint("날짜, #프로젝트, !우선순위를 한 줄에 적을 수 있어요")
@@ -334,7 +353,8 @@ struct Composer: View {
         t.assigneeIds = m.ctx.defaultAssigneeId.map { [$0] } ?? []
         if take(.priority, m), let live = m.live { t.priority = live.priority.value }
         if take(.fixed, m) { t.fixed = true }
-        t.estimateMinutes = m.parsed.estimateMinutes
+        // A "~1h" stays in the title and the form reads it there, like the dates and the #project: copied
+        // into the form's own field too, it would outlive cancelling the chip or deleting the words.
         let kinds = disabled
         focused = false
         helpOpen = false
@@ -421,12 +441,12 @@ enum ComposerMetrics {
     static let height: CGFloat = 48
 }
 
-/// Send button press: a slight dip, no bounce.
+/// Send button press: a slight dip, no bounce. web `.submit:active { transform: scale(0.94) }` with no
+/// transform in `.submit`'s transition list, so the dip is immediate both ways (not animated).
 private struct ComposerPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .animation(ObMotion.fast, value: configuration.isPressed)
     }
 }
 

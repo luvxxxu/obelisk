@@ -39,7 +39,6 @@ struct InviteMembersSheet: View {
                 .padding(.horizontal, ObSpace.page)
                 .padding(.top, ObSpace.sm)
                 .padding(.bottom, ObSpace.lg)
-                .animation(ObMotion.mid, value: url)
             }
             .safeAreaInset(edge: .bottom) { footer }
             .obPage()
@@ -132,7 +131,6 @@ struct InviteMembersSheet: View {
                 .buttonStyle(.ob(.outline, fullWidth: true))
             }
         }
-        .transition(.opacity)
     }
 
     // MARK: footer
@@ -141,7 +139,7 @@ struct InviteMembersSheet: View {
         Group {
             if url != nil {
                 Button("링크 하나 더") {
-                    withAnimation(ObMotion.mid) { url = nil }
+                    url = nil
                 }
                 .buttonStyle(.ob(.outline, size: .large, fullWidth: true))
             } else {
@@ -150,7 +148,7 @@ struct InviteMembersSheet: View {
                 } label: {
                     ZStack {
                         Text("링크 만들기").opacity(busy ? 0 : 1)
-                        if busy { ProgressView().tint(Ob.onPrimary) }
+                        if busy { ObSpinner().foregroundStyle(Ob.onPrimary) }
                     }
                 }
                 .buttonStyle(.ob(.primary, size: .large, fullWidth: true))
@@ -174,7 +172,7 @@ struct InviteMembersSheet: View {
         do {
             let r: Response = try await API.shared.send(.post, "/api/workspaces/\(ws.id)/invites", json: body)
             Haptics.success()
-            withAnimation(ObMotion.mid) { url = r.url }
+            url = r.url
             NotificationCenter.default.post(name: .orgInvitesChanged, object: nil)
         } catch {
             store.report(error)

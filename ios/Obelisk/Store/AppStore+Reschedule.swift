@@ -9,7 +9,8 @@ extension PendingChange: Identifiable {
 /// Port of web/src/lib/reschedule.ts. Every date edit in the UI goes through `requestDateChange`:
 /// if moving a task would push other work or break a fixed date, we stop and show the impact first.
 extension AppStore {
-    var planItemsNow: [PlanItem] { planItems(Array(tasks.values)) }
+    /// In #number order: the forecast breaks ties by input order, and a dictionary's order changes on every sync.
+    var planItemsNow: [PlanItem] { planItems(tasks.values.sorted { $0.number < $1.number }) }
 
     /// The impact of moving `taskId` to `next` (no write).
     func previewFor(_ taskId: String, _ next: DateSpanLike) -> DateChangePreview {

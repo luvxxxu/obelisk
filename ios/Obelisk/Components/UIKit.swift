@@ -47,7 +47,10 @@ struct ObButtonStyle: ButtonStyle {
             }
             .contentShape(Capsule())
             .opacity(isEnabled ? 1 : 0.4)
+            // web .btn:active scale(0.98); colour, opacity and transform all move over --dur-fast --ease
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(ObMotion.fast, value: configuration.isPressed)
+            .animation(ObMotion.fast, value: isEnabled)
     }
 
     private var foreground: Color {
@@ -173,6 +176,8 @@ struct PageHeader<Trailing: View>: View {
         .padding(.horizontal, ObSpace.page)
         .padding(.top, ObSpace.sm)
         .padding(.bottom, ObSpace.md)
+        // web Page .header: head-in, a fade from 0 over --dur-slow --ease-out
+        .obEntrance(ObMotion.slow)
     }
 }
 
@@ -428,10 +433,57 @@ struct LoadingView: View {
     var label: String?
     var body: some View {
         VStack(spacing: ObSpace.sm) {
-            ProgressView()
+            // a label under it already says what is loading
+            ObSpinner(label: label == nil ? "불러오는 중" : nil)
+                .foregroundStyle(Ob.text3)
             if let label { Text(label).font(ObFont.footnote).foregroundStyle(Ob.text3) }
         }
         .frame(maxWidth: .infinity, minHeight: 160)
+    }
+}
+
+/// noon-ui `Spinner`: a 16pt ring in the foreground colour (the track at 22%, the top quarter in full ink)
+/// turning once every 0.7 s, linear. It is the one loop the house rules allow, so show it only while
+/// something is loading. Colour it with `.foregroundStyle`, not `.tint`. With Reduce Motion it stands still,
+/// like the web under prefers-reduced-motion.
+struct ObSpinner: View {
+    var size: CGFloat = 16
+    var lineWidth: CGFloat = 2
+    /// What is loading, for VoiceOver (web default 불러오는 중). `nil` hides it when a nearby label says it.
+    var label: String? = "불러오는 중"
+
+    /// web Spinner.module.css `spin 0.7s linear infinite`: the component's own period, not a motion token.
+    static let period = 0.7
+
+    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    var body: some View {
+        Group {
+            if reduce {
+                ring(turn: 0)
+            } else {
+                TimelineView(.animation) { ctx in
+                    let t = ctx.date.timeIntervalSinceReferenceDate
+                    ring(turn: t.truncatingRemainder(dividingBy: Self.period) / Self.period)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityElement()
+        .accessibilityLabel(label ?? "")
+        .accessibilityHidden(label == nil)
+    }
+
+    private func ring(turn: Double) -> some View {
+        let circle = Circle().inset(by: lineWidth / 2)
+        return ZStack {
+            circle.stroke(ForegroundStyle().opacity(0.22), lineWidth: lineWidth)
+            // border-top-color on a round box: the quarter centred on 12 o'clock
+            circle.trim(from: 0, to: 0.25)
+                .stroke(ForegroundStyle(), lineWidth: lineWidth)
+                .rotationEffect(.degrees(-135))
+        }
+        .rotationEffect(.degrees(turn * 360))
     }
 }
 
@@ -466,16 +518,22 @@ private struct ObSwitchTrack: View {
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        ZStack(alignment: isOn ? .trailing : .leading) {
-            Capsule().fill(isOn ? Ob.primary : Ob.borderStrong)
+        // web Switch: the track's colour moves over --dur-fast, the knob slides over --dur (both --ease);
+        // the knob's own colour has no transition, so it swaps at once.
+        ZStack(alignment: .leading) {
+            Capsule()
+                .fill(isOn ? Ob.primary : Ob.borderStrong)
+                .animation(ObMotion.fast, value: isOn)
             Circle()
                 .fill(isOn ? Ob.onPrimary : (scheme == .dark ? Ob.text : Ob.bg))
+                .animation(nil, value: isOn)
+                .frame(width: 24, height: 24)
                 .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
-                .padding(2)
+                .offset(x: isOn ? 20 : 2)
+                .animation(ObMotion.standard, value: isOn)
         }
         .frame(width: 46, height: 28)
         .opacity(isEnabled ? 1 : 0.4)
-        .animation(ObMotion.standard, value: isOn)
         .accessibilityHidden(true)
     }
 }

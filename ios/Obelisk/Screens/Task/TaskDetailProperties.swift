@@ -217,10 +217,13 @@ struct TaskDetailProperties: View {
                 Spacer(minLength: ObSpace.sm)
                 pills
             }
+            // Full width, leading: narrower than the card, the column would otherwise sit centred in it
+            // (icon and label shifted right of the other rows').
             VStack(alignment: .leading, spacing: ObSpace.xs) {
                 labelView
                 pills.padding(.leading, Self.iconWidth + ObSpace.md - 10)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, ObSpace.xs)
         .frame(minHeight: 52)
@@ -444,12 +447,17 @@ struct TaskDetailProperties: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: ObSpace.sm)
-            Toggle("고정 일정", isOn: Binding(get: { task.fixed }, set: { v in
+            // No label of its own: the app's switch style draws a Toggle's label even with .labelsHidden(),
+            // and the row already says 고정 일정 on the left. fixedSize keeps it to the switch's width.
+            Toggle(isOn: Binding(get: { task.fixed }, set: { v in
                 var p = TaskPatch()
                 p.fixed = v
                 Task { await store.updateTask(task.id, p) }
-            }))
-            .labelsHidden()
+            })) {
+                EmptyView()
+            }
+            .fixedSize()
+            .accessibilityLabel("고정 일정")
             .tint(Ob.primary)
             .disabled(readOnly)
         }

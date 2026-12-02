@@ -9,10 +9,32 @@ struct InviteSheet: View {
     @Environment(Router.self) private var router
     @Environment(\.dismiss) private var dismiss
     @State private var invite: InvitePreview?
+    /// A claim link (obr_…) of an imported organization: the reserved place it joins as.
+    @State private var reservation: Reservation?
     @State private var error: String?
     @State private var busy = false
 
-    private struct Response: Decodable { var invite: InvitePreview }
+    private struct Reservation: Decodable, Hashable {
+        var name: String
+        var email: String
+    }
+
+    /// `invite.reservation` is read here too (InvitePreview doesn't carry it).
+    private struct Response: Decodable {
+        var invite: InvitePreview
+        var reservation: Reservation?
+
+        private enum Keys: String, CodingKey { case invite }
+        private enum InviteKeys: String, CodingKey { case reservation }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: Keys.self)
+            invite = try c.decode(InvitePreview.self, forKey: .invite)
+            reservation = try c.nestedContainer(keyedBy: InviteKeys.self, forKey: .invite)
+                .decodeIfPresent(Reservation.self, forKey: .reservation)
+        }
+    }
+
     private struct Accepted: Decodable { var workspaceId: String }
 
     private var path: String {
@@ -28,14 +50,13 @@ struct InviteSheet: View {
                     } else if let error {
                         failure(error)
                     } else {
-                        ProgressView()
+                        ObSpinner()
                             .frame(maxWidth: .infinity, minHeight: 240)
                     }
                 }
                 .padding(.horizontal, ObSpace.xl)
                 .padding(.top, ObSpace.xl)
                 .padding(.bottom, ObSpace.xxl)
-                .animation(ObMotion.mid, value: invite)
             }
             .obPage()
             .toolbar {
@@ -66,7 +87,6 @@ struct InviteSheet: View {
                 .padding(.top, ObSpace.sm)
         }
         .frame(maxWidth: .infinity)
-        .transition(.opacity)
     }
 
     private func content(_ inv: InvitePreview) -> some View {
@@ -85,6 +105,14 @@ struct InviteSheet: View {
                     Text("멤버 \(inv.workspace.memberCount)명 · \(inv.role.labelKo)로 참여해요")
                         .font(ObFont.sub)
                         .foregroundStyle(Ob.text2)
+                    if let r = reservation {
+                        Text(verbatim: "\(r.name)(\(r.email)) 자리로 합류해요. 맡던 작업과 프로젝트 권한을 그대로 이어받아요.")
+                            .font(ObFont.footnote)
+                            .foregroundStyle(Ob.text2)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, ObSpace.xs)
+                    }
                 }
             }
 
@@ -100,24 +128,28 @@ struct InviteSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .obCallout(.danger)
-                .transition(.opacity)
             }
 
             action(inv)
 
-            OrgNotes(lines: [
+            OrgNotes(lines: (reservation == nil ? [] : [
+                inv.alreadyMember == true
+                    ? "이미 이 조직의 멤버예요. 지금 역할은 그대로 두고 이 자리의 작업과 권한만 이어받아요. 링크는 한 번만 쓸 수 있어요."
+                    : "이 링크는 한 번만 쓸 수 있어요. 지금 로그인한 계정으로 자리를 채워요.",
+            ]) + [
                 "공유받은 프로젝트만 볼 수 있어요. 내 개인 공간은 그대로 나만 봐요.",
                 "연결한 AI도 이 조직에서 내 권한만큼만 일해요.",
             ])
             .padding(.top, ObSpace.sm)
         }
         .frame(maxWidth: .infinity)
-        .transition(.opacity)
     }
 
     @ViewBuilder
     private func action(_ inv: InvitePreview) -> some View {
-        if inv.alreadyMember == true {
+        // A claim link still hands its place over to someone already in (their tasks and grants).
+        let takeOver = reservation != nil && inv.alreadyMember == true
+        if inv.alreadyMember == true, reservation == nil {
             Button("이미 멤버예요 · 열기") { open(inv.workspace.id) }
                 .buttonStyle(.ob(.primary, size: .large, fullWidth: true))
         } else if !inv.valid {
@@ -138,11 +170,11 @@ struct InviteSheet: View {
             } label: {
                 if busy {
                     HStack(spacing: ObSpace.sm) {
-                        ProgressView().tint(Ob.onPrimary)
-                        Text("참여하는 중…")
+                        ObSpinner().foregroundStyle(Ob.onPrimary)
+                        Text(takeOver ? "이어받는 중…" : "참여하는 중…")
                     }
                 } else {
-                    Text("\(inv.workspace.name)에 참여하기")
+                    Text(takeOver ? "이 자리 이어받기" : "\(inv.workspace.name)에 참여하기")
                 }
             }
             .buttonStyle(.ob(.primary, size: .large, fullWidth: true))
@@ -163,8 +195,14 @@ struct InviteSheet: View {
     // MARK: actions
 
     private func load() async {
+        // Another link opened while this sheet is up arrives as a new token in the same sheet.
+        invite = nil
+        reservation = nil
+        error = nil
+        busy = false
         do {
             let r: Response = try await API.shared.get(path)
+            reservation = r.reservation
             invite = r.invite
         } catch is CancellationError {
             return
@@ -175,7 +213,7 @@ struct InviteSheet: View {
 
     private func join() async {
         busy = true
-        withAnimation(ObMotion.standard) { error = nil }
+        error = nil
         do {
             let r: Accepted = try await API.shared.send(.post, "\(path)/accept")
             Haptics.success()
@@ -185,9 +223,7 @@ struct InviteSheet: View {
                 store.report(e)
                 return
             }
-            withAnimation(ObMotion.standard) {
-                self.error = (error as? LocalizedError)?.errorDescription ?? "참여하지 못했어요"
-            }
+            self.error = (error as? LocalizedError)?.errorDescription ?? "참여하지 못했어요"
             busy = false
         }
     }
@@ -197,6 +233,9 @@ struct InviteSheet: View {
         router.dismissSheet()
         router.path = NavigationPath()
         router.open(.home)
-        Task { @MainActor in await store.switchWorkspace(workspaceId) }
+        Task { @MainActor in
+            // Taking over a place in the open organization: switching would do nothing, so reload.
+            if store.workspace?.id == workspaceId { await store.refresh() } else { await store.switchWorkspace(workspaceId) }
+        }
     }
 }

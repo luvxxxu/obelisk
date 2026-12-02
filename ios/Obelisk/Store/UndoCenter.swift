@@ -39,6 +39,8 @@ final class UndoCenter {
     private var nextId = 1
     /// Counts pushes, so an undo that finishes after a newer change doesn't become redoable.
     private var pushes = 0
+    /// Bumped by `clear`: an undo still running for the workspace that was left must not come back.
+    private var epoch = 0
     private let toasts: Toasts
 
     init(toasts: Toasts) {
@@ -106,6 +108,7 @@ final class UndoCenter {
 
     /// Workspace switch, sign-out: the entries point at tasks that are no longer loaded.
     func clear() {
+        epoch += 1
         undoStack.removeAll()
         redoStack.removeAll()
     }
@@ -121,10 +124,12 @@ final class UndoCenter {
         busy = true
         defer { busy = false }
         let before = pushes
-        let ok = await (undoing ? entry.undo() : entry.redo())
+        let at = epoch
+        // Off the list while it runs, so an edit made meanwhile can't merge into it and vanish with it.
         undoStack.removeAll { $0.id == entry.id }
         redoStack.removeAll { $0.id == entry.id }
-        guard ok else { return }
+        let ok = await (undoing ? entry.undo() : entry.redo())
+        guard ok, at == epoch else { return }
         // Undoing never merges into a later edit.
         var moved = entry
         moved.key = nil

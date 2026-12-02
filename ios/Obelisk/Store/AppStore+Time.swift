@@ -16,7 +16,7 @@ extension AppStore {
     /// A task changed by a time call: keep the open workspace's copy current.
     private func took(_ t: TaskItem) {
         if tasks[t.id] != nil || t.workspaceId == workspace?.id {
-            tasks[t.id] = t
+            upsert([t])
         }
         timeRevision &+= 1
     }
@@ -137,8 +137,11 @@ extension AppStore {
     @discardableResult
     func loadOdds(force: Bool = false) async -> OddsResponse? {
         if !force, let odds, odds.today == today { return odds }
+        // The workspace the request is sent for (switchWorkspace changes it at once).
+        let ws = Session.workspaceId
         do {
             let r: OddsResponse = try await API.shared.get("/api/odds")
+            guard Session.workspaceId == ws else { return nil }
             odds = r
             return r
         } catch {
@@ -151,7 +154,8 @@ extension AppStore {
     struct CommitRequest: Hashable {
         var taskId: String?
         var title: String?
-        var estimateMinutes: Int?
+        /// `.some(nil)` sends null: an existing task's estimate taken away (left out = the task's own).
+        var estimateMinutes: Int??
         var projectId: String?
         var assigneeIds: [String] = []
         var blockedBy: [String] = []
@@ -162,7 +166,7 @@ extension AppStore {
             var o: [String: JSONValue] = [:]
             if let taskId { o["taskId"] = .string(taskId) }
             if let title, !title.isEmpty { o["title"] = .string(title) }
-            if let estimateMinutes { o["estimateMinutes"] = .number(Double(estimateMinutes)) }
+            if let estimateMinutes { o["estimateMinutes"] = estimateMinutes.map { .number(Double($0)) } ?? .null }
             if let projectId { o["projectId"] = .string(projectId) }
             if !assigneeIds.isEmpty { o["assigneeIds"] = .array(assigneeIds.map(JSONValue.string)) }
             if !blockedBy.isEmpty { o["blockedBy"] = .array(blockedBy.map(JSONValue.string)) }

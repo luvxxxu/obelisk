@@ -83,15 +83,17 @@ struct ShellKeys: ViewModifier {
 
     // MARK: actions
 
+    // Not over a sheet or dialog the router doesn't know about (the detail's pickers, the impact sheet):
+    // the shell can't present on top of it, and `router.sheet` would be left set with nothing showing.
     private func newTask() {
-        guard noSheet else { return }
+        guard !covered else { return }
         router.selection.end()
         let prefill = router.newTaskPrefill
         router.present(.init(id: "new-task", detents: [.medium, .large]) { NewTaskSheet(prefill: prefill) })
     }
 
     private func search() {
-        guard noSheet else { return }
+        guard !covered else { return }
         router.selection.end()
         router.present(.init(id: "search", detents: [.large]) { SearchSheet() })
     }

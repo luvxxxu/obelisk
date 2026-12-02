@@ -143,7 +143,9 @@ struct SelectionBarShell<Items: View>: View {
         .padding(.horizontal, ObSpace.md)
         .padding(.top, ObSpace.xs)
         .padding(.bottom, ObSpace.sm)
-        .transition(.opacity)
+        // web SelectionBar barIn: fades in over --dur --ease-out, whatever animates around it; it leaves at
+        // once (the dock unmounts).
+        .transition(.asymmetric(insertion: AnyTransition.opacity.animation(ObMotion.pop), removal: .identity))
     }
 }
 

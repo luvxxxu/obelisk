@@ -45,7 +45,6 @@ struct WebhooksOutgoingForm: View {
         NavigationStack {
             if let created {
                 WebhooksRevealContent(model: model, item: created) { dismiss() }
-                    .transition(.opacity)
             } else {
                 form
             }
@@ -301,7 +300,7 @@ struct WebhooksOutgoingForm: View {
     private var scopeField: some View {
         VStack(alignment: .leading, spacing: ObSpace.sm) {
             WebhooksFieldLabel("프로젝트 범위")
-            Picker("프로젝트 범위", selection: $scope.animation(ObMotion.standard)) {
+            Picker("프로젝트 범위", selection: $scope) {
                 Text("모든 프로젝트").tag(Scope.all)
                 Text("고른 프로젝트만").tag(Scope.some)
             }
@@ -318,7 +317,6 @@ struct WebhooksOutgoingForm: View {
                     }
                 }
                 .obCard(padding: 0, radius: ObRadius.lg)
-                .transition(.opacity)
             }
             WebhooksHelp(
                 kind == .org
@@ -351,9 +349,7 @@ struct WebhooksOutgoingForm: View {
         }
         if let secret {
             Haptics.success()
-            withAnimation(ObMotion.standard) {
-                created = WebhooksRevealItem(kind: .secret(hook, secret), fresh: true)
-            }
+            created = WebhooksRevealItem(kind: .secret(hook, secret), fresh: true)
         } else {
             store.toasts.show("저장했어요")
             dismiss()

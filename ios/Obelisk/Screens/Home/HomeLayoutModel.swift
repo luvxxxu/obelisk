@@ -57,16 +57,31 @@ enum HomeWidgets {
         HomeWidgetDef(
             id: "spaces", name: "다른 공간", symbol: "square.grid.2x2", chrome: .section,
             lead: "지금 열지 않은 공간에서 기다리는 일이에요. 개인 공간은 전부, 조직은 나에게 배정된 일만 세요.",
-            minW: 4, minH: 6, desktop: .init(x: 0, y: 35, w: 12, h: 10)
+            minW: 4, minH: 6, desktop: .init(x: 0, y: 49, w: 12, h: 10)
         ),
-        HomeWidgetDef(id: "urgent", name: "급한 업무", symbol: "bolt", chrome: .section, minW: 4, minH: 10, desktop: .init(x: 0, y: 45, w: 6, h: 22)),
-        HomeWidgetDef(id: "upcoming", name: "다가오는 일정", symbol: "calendar", chrome: .section, minW: 3, minH: 8, desktop: .init(x: 6, y: 45, w: 6, h: 22)),
-        HomeWidgetDef(id: "projects", name: "진행 상황", symbol: "folder", chrome: .section, minW: 4, minH: 10, desktop: .init(x: 0, y: 67, w: 12, h: 20)),
+        HomeWidgetDef(id: "urgent", name: "급한 업무", symbol: "bolt", chrome: .section, minW: 4, minH: 10, desktop: .init(x: 0, y: 59, w: 6, h: 22)),
+        HomeWidgetDef(id: "upcoming", name: "다가오는 일정", symbol: "calendar", chrome: .section, minW: 3, minH: 8, desktop: .init(x: 6, y: 59, w: 6, h: 22)),
+        HomeWidgetDef(id: "projects", name: "진행 상황", symbol: "folder", chrome: .section, minW: 4, minH: 10, desktop: .init(x: 0, y: 81, w: 12, h: 20)),
     ]
 
     static let byId: [String: HomeWidgetDef] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 
-    static let defaultLayout: HomeLayout = homeDefaultLayout(all)
+    /// The web's widgets the phone doesn't draw (오늘 시간표, 완료 확률). They are still part of the saved
+    /// layout, so an edit made here keeps their place on the wide grid and in the narrow order, and keeps
+    /// them hidden where the user hid them.
+    private static let webOnly: [HomeWidgetDef] = [
+        HomeWidgetDef(id: "dayplan", name: "오늘 시간표", symbol: "clock", chrome: .section, minW: 4, minH: 8, desktop: .init(x: 0, y: 35, w: 6, h: 14)),
+        HomeWidgetDef(id: "odds", name: "완료 확률", symbol: "scope", chrome: .section, minW: 4, minH: 8, desktop: .init(x: 6, y: 35, w: 6, h: 14)),
+    ]
+
+    /// Every widget in the web's order (page.tsx `WIDGETS`): saved layouts are normalized against these
+    /// and the default is the web's, so a layout saved here reads back the same there.
+    static let layoutDefs: [HomeWidgetDef] = {
+        let i = all.firstIndex { $0.id == "spaces" } ?? all.count
+        return Array(all[..<i]) + webOnly + Array(all[i...])
+    }()
+
+    static let defaultLayout: HomeLayout = homeDefaultLayout(layoutDefs)
 }
 
 // MARK: - Grid helpers (layout.ts)

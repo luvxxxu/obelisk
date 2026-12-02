@@ -65,7 +65,7 @@ struct MoveProjectSheet: View {
                     ZStack {
                         Text(chosen.map { "\(orgWorkspaceLabel($0))(으)로 옮기기" } ?? "옮기기")
                             .opacity(busy ? 0 : 1)
-                        if busy { ProgressView().tint(Ob.onPrimary) }
+                        if busy { ObSpinner().foregroundStyle(Ob.onPrimary) }
                     }
                 }
                 .buttonStyle(.ob(.primary, size: .large, fullWidth: true))

@@ -24,7 +24,7 @@ struct TaskDetailActivity: View {
                 .id(store.now.minutes)
                 if entries.count > 6 {
                     Button(all ? "접기" : "이전 기록 \(entries.count - 6)개 더 보기") {
-                        withAnimation(ObMotion.standard) { all.toggle() }
+                        all.toggle()
                     }
                     .font(ObFont.footnote.weight(.medium))
                     .foregroundStyle(Ob.text2)

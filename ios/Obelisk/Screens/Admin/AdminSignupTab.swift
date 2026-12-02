@@ -47,7 +47,7 @@ struct AdminSignupTab: View {
         defer { saving = nil }
         do {
             let s: ServerSettings = try await API.shared.send(.patch, "/api/admin/settings", json: .object(patch))
-            withAnimation(ObMotion.standard) { apply(s) }
+            apply(s)
             if let done {
                 Haptics.success()
                 store.toasts.show(done)
@@ -261,7 +261,7 @@ struct AdminInvitesSection: View {
     private func load() async {
         struct R: Decodable { var invites: [ServerInvite] }
         if let r: R = try? await API.shared.get("/api/admin/invites") {
-            withAnimation(ObMotion.standard) { invites = r.invites }
+            invites = r.invites
         } else if invites == nil {
             invites = []
         }
@@ -330,7 +330,6 @@ struct AdminCreateInviteSheet: View {
                 .padding(.horizontal, ObSpace.page)
                 .padding(.top, ObSpace.sm)
                 .padding(.bottom, ObSpace.lg)
-                .animation(ObMotion.standard, value: url)
             }
             .scrollDismissesKeyboard(.interactively)
             .obPage()

@@ -74,7 +74,6 @@ struct TaskDetailDependencySection: View {
                 .clipShape(RoundedRectangle(cornerRadius: ObRadius.md))
             }
         }
-        .animation(ObMotion.standard, value: list.map(\.id))
     }
 
     private func row(_ t: TaskItem) -> some View {
@@ -299,7 +298,7 @@ struct TaskDetailJevLinks: View {
                 note("같은 프로젝트에서 먼저 끝나야 할 일과 이 작업을 기다릴 일을 찾아 연결을 제안해요.")
             case .loading:
                 HStack(spacing: ObSpace.sm) {
-                    ProgressView().controlSize(.small)
+                    ObSpinner(size: 14)
                     note("Jev가 살펴보는 중…")
                 }
             case let .failed(message):
@@ -323,20 +322,10 @@ struct TaskDetailJevLinks: View {
                 }
             }
         }
-        .animation(ObMotion.standard, value: phaseKey)
     }
 
     private var isIdle: Bool { if case .idle = phase { true } else { false } }
     private var isLoading: Bool { if case .loading = phase { true } else { false } }
-
-    private var phaseKey: String {
-        switch phase {
-        case .idle: "idle"
-        case .loading: "loading"
-        case .failed: "failed"
-        case let .ready(a, b): "ready-\(a.count)-\(b.count)-\(store.deps.count)"
-        }
-    }
 
     private func note(_ text: String) -> some View {
         Text(text)
@@ -399,17 +388,17 @@ struct TaskDetailJevLinks: View {
     }
 
     private func run() async {
-        withAnimation(ObMotion.standard) { phase = .loading }
+        phase = .loading
         do {
             let r: DependencyResult = try await API.shared.send(.post, "/api/jev/dependencies", json: ["taskId": .string(task.id)])
-            withAnimation(ObMotion.standard) { phase = .ready(blockedBy: r.blockedBy, blocks: r.blocks) }
+            phase = .ready(blockedBy: r.blockedBy, blocks: r.blocks)
         } catch {
             if let e = error as? APIError, e.isUnauthorized {
                 store.report(error)
                 return
             }
             let message = (error as? LocalizedError)?.errorDescription ?? "Jev에 묻지 못했어요"
-            withAnimation(ObMotion.standard) { phase = .failed(message.isEmpty ? "Jev에 묻지 못했어요" : message) }
+            phase = .failed(message.isEmpty ? "Jev에 묻지 못했어요" : message)
         }
     }
 }

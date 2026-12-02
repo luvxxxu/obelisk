@@ -121,7 +121,8 @@ struct DateTimePickerSheet: View {
 
     private var timeRow: some View {
         VStack(spacing: 0) {
-            Toggle(isOn: $hasTime.animation(ObMotion.standard)) {
+            // The switch animates itself (ObSwitchStyle); the card reflows at once like the web's panels.
+            Toggle(isOn: $hasTime) {
                 Label("시간", systemImage: "clock")
                     .font(ObFont.body)
                     .foregroundStyle(Ob.text)
@@ -134,7 +135,10 @@ struct DateTimePickerSheet: View {
                     .labelsHidden()
                     .environment(\.locale, Locale(identifier: "ko_KR"))
                     .frame(maxWidth: .infinity)
-                    .transition(.opacity)
+                    // Stands in for the web's time panel, a Popover: `pop`, from 4px up and transparent over
+                    // --dur --ease-out; it closes at once.
+                    .obEntrance(y: -4)
+                    .transition(.identity)
             }
         }
         .padding(.horizontal, ObSpace.md)

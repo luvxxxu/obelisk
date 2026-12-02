@@ -58,14 +58,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let taskId = content.userInfo["taskId"] as? String
         switch response.actionIdentifier {
         case Reminders.completeAction:
-            guard let taskId else { return }
-            // Runs without opening the app: PATCH directly with the shared session.
-            _ = try? await API.shared.send(.patch, "/api/tasks/\(taskId)", json: ["status": "done"])
-            Snapshot.update(task: taskId) { $0.status = .done }
+            // Runs without opening the app: PATCH directly with the shared session (and only a saved
+            // completion goes into the widget's snapshot).
+            guard let taskId, (try? await QuickCreate.setDone(taskId, true)) != nil else { return }
             WidgetCenter.shared.reloadAllTimelines()
             await MainActor.run {
                 if let store = AppContext.shared.store { Task { await store.refresh() } }
             }
+            // The task's other reminder (start or due) and the morning summary, also when the app isn't running.
+            if let s = Snapshot.load() { await Reminders.sync(snapshot: s) }
         case Reminders.snoozeAction:
             guard let taskId else { return }
             await Reminders.snooze(content, taskId: taskId)

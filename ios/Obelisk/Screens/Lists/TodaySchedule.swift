@@ -216,6 +216,14 @@ struct TodaySchedule: View {
         .onAppear {
             if model.view == nil { model.date = store.today }
         }
+        .onChange(of: store.today) { _, d in
+            // A new day (midnight, another time zone): back to today, like the web.
+            guard model.date != d else { return }
+            selected = nil
+            model.proposal = nil
+            model.view = nil
+            model.date = d
+        }
         .onChange(of: model.fillAhead) { _, _ in
             if model.proposal != nil { Task { await model.propose(store) } }
         }
@@ -363,7 +371,7 @@ struct TodaySchedule: View {
                         Task { await model.propose(store) }
                     } label: {
                         HStack(spacing: 6) {
-                            if model.proposing { ProgressView().controlSize(.small) } else {
+                            if model.proposing { ObSpinner(size: 14) } else {
                                 Image(systemName: "wand.and.rays").font(.system(size: 13, weight: .medium))
                             }
                             Text("자동으로 채우기")
@@ -401,15 +409,16 @@ struct TodaySchedule: View {
                     .buttonStyle(.ob(.primary, size: .small))
                     .disabled(model.proposing)
                 Button("취소") {
-                    withAnimation(ObMotion.standard) { model.proposal = nil }
+                    model.proposal = nil
                 }
                 .buttonStyle(.ob(.ghost, size: .small))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .obCallout(.info)
+        // web DayPlan .proposal rise: fades and rises 4pt (--dur-mid, --ease-out); 취소 removes it at once.
+        .obEntrance(y: 4, ObMotion.enter)
         .padding(.horizontal, ObSpace.page)
-        .transition(.opacity)
     }
 
     // MARK: pending
@@ -461,7 +470,9 @@ struct TodaySchedule: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .disabled(v.date < v.today)
+                    // As on the web: nothing to place on a past day, while a proposal is up, or for
+                    // work still waiting on its blocker.
+                    .disabled(v.date < v.today || model.proposal != nil || p.reason == .blocked)
                     .contextMenu {
                         Button {
                             openTask(p.taskId)
@@ -518,7 +529,7 @@ struct TodayModePicker: View {
             get: { mode },
             set: { m in
                 Haptics.select()
-                withAnimation(ObMotion.mid) { mode = m }
+                mode = m // the web swaps the view at once
             }
         )) {
             ForEach(TodayMode.allCases) { m in Text(m.label).tag(m) }
@@ -554,7 +565,8 @@ struct DayTimeline: View {
                 ZStack(alignment: .topLeading) {
                     // Where the screen opens: an hour before now today, the start of work on other days.
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: max(0, y(focusMinute(v), range)))
+                        // Kept inside the grid: in the evening "an hour before now" lies past its last hour.
+                        Color.clear.frame(height: max(0, min(y(focusMinute(v), range), height - 2 * Self.hourHeight)))
                         Color.clear.frame(height: 1).id(DayTimeline.anchor)
                     }
                     grid(v, range: range, width: width)
@@ -572,7 +584,9 @@ struct DayTimeline: View {
                         let l = selected == b.id ? (0, 1) : (lane["b:" + b.id] ?? (0, 1))
                         blockBar(b, range: range, width: (width - 4) / CGFloat(l.1), x: (width - 4) / CGFloat(l.1) * CGFloat(l.0))
                     }
-                    if v.now.date == v.date {
+                    // Only inside the drawn hours (web `nowMin >= from && nowMin <= to`): outside them the
+                    // unclipped line lands on the header or the pending list.
+                    if v.now.date == v.date, (range.lowerBound * 60 ... range.upperBound * 60).contains(v.now.minutes) {
                         nowLine(v.now.minutes, range: range, width: width)
                     }
                 }
@@ -733,6 +747,8 @@ struct DayTimeline: View {
             RoundedRectangle(cornerRadius: ObRadius.sm)
                 .strokeBorder(Ob.text3, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
         )
+        // web DayPlan .ghost rise, like the proposal above it.
+        .obEntrance(y: 4, ObMotion.enter)
         .offset(x: Self.gutter + 2, y: y(s, range))
         .allowsHitTesting(false)
         .accessibilityLabel("제안: \(t?.task.title ?? "작업"), \(formatTimeRangeKo(b.start, b.end))")
@@ -749,7 +765,9 @@ struct DayTimeline: View {
         let project = t?.task.projectId.flatMap { model.projects[$0] }
         let palette = project?.color.palette
         let done = t.map { !$0.task.isActive } ?? false
-        let editable = model.view.map { $0.date >= $0.today } ?? false
+        // Read-only while a proposal is up (web `readOnly={past || !!proposal}`): a block moved under the
+        // ghosts would make 이대로 저장 save something other than what is shown.
+        let editable = (model.view.map { $0.date >= $0.today } ?? false) && model.proposal == nil
 
         return ZStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 1) {

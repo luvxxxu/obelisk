@@ -88,7 +88,7 @@ struct NewTaskSheet: View {
                 .padding(.horizontal, ObSpace.page)
                 .padding(.top, ObSpace.xs)
                 .padding(.bottom, ObSpace.xxxl)
-                .animation(ObMotion.standard, value: parsed.tokens)
+                // web QuickAdd (modal): the chips play `in`, nothing else moves; the form reflows at once.
             }
             .scrollDismissesKeyboard(.interactively)
             .obPage()
@@ -103,7 +103,7 @@ struct NewTaskSheet: View {
                         Task { await submit() }
                     } label: {
                         if busy {
-                            ProgressView()
+                            ObSpinner(label: "추가하는 중")
                         } else {
                             Text("추가").fontWeight(.semibold)
                         }
@@ -269,7 +269,8 @@ struct NewTaskSheet: View {
                 .onChange(of: text) { old, new in
                     guard new.contains("\n") else { return }
                     // Return adds the task (like ↵ on the web); pasted lines become one.
-                    let returned = new.hasSuffix("\n") && String(new.dropLast()) == old
+                    // Return anywhere in the line (not only at its end) is one "\n" more than before.
+                    let returned = new.count == old.count + 1 && new.replacingOccurrences(of: "\n", with: "") == old
                     text = new.replacingOccurrences(of: "\n", with: returned ? "" : " ")
                     if returned { Task { await submit() } }
                 }
@@ -303,10 +304,15 @@ struct NewTaskSheet: View {
                         Haptics.select()
                         if let k = c.kind { disabled.append(k) }
                     }
+                    // web .chips .chip `in`; it leaves at once
+                    .obEntrance(y: -3)
+                    .transition(.identity)
                 }
             }
             .padding(.top, 10)
-            .transition(.opacity)
+            // web .chips `in`: opacity 0 + 3px up → rest over --dur --ease-out
+            .obEntrance(y: -3)
+            .transition(.identity)
         }
         if typing, !offers.isEmpty || (jev.asking && live == nil && (store.user?.jev.connected ?? false)) {
             ComposeJevRow(
@@ -317,7 +323,9 @@ struct NewTaskSheet: View {
                 onTakeAll: { for o in offers where !jevIsOn(o.kind, parsed) { toggleJev(o.kind, parsed) } }
             )
             .padding(.top, 8)
-            .transition(.opacity)
+            // web .jevRow `in`; it leaves at once
+            .obEntrance(y: -3)
+            .transition(.identity)
         }
     }
 
@@ -812,7 +820,7 @@ struct ComposeProjectPicker: View {
                 Section {
                     composePickRow(selected: false) {
                         if creating {
-                            ProgressView().frame(width: 20)
+                            ObSpinner(label: nil).foregroundStyle(Ob.text2).frame(width: 20)
                         } else {
                             Image(systemName: "plus").foregroundStyle(Ob.text2).frame(width: 20)
                         }

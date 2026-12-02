@@ -38,16 +38,14 @@ struct ShareProjectSheet: View {
                         .opacity(busy ? 0.6 : 1)
                         .allowsHitTesting(!busy)
                         .animation(ObMotion.fast, value: busy)
-                        .transition(.opacity)
                     } else {
-                        ProgressView()
+                        ObSpinner()
                             .frame(maxWidth: .infinity, minHeight: 200)
                     }
                 }
                 .padding(.horizontal, ObSpace.page)
                 .padding(.top, ObSpace.sm)
                 .padding(.bottom, ObSpace.lg)
-                .animation(ObMotion.mid, value: info == nil)
             }
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) { footer }
@@ -151,10 +149,10 @@ struct ShareProjectSheet: View {
                         }
                     }
                 }
-                .transition(.opacity)
+                // web .suggest share-in: drops 4pt into place (--dur, --ease-out); closing is instant.
+                .obEntrance(y: -4)
             }
         }
-        .animation(ObMotion.standard, value: showSuggestions)
     }
 
     private func add(_ c: Candidate) {
@@ -250,7 +248,6 @@ struct ShareProjectSheet: View {
                     .foregroundStyle(Ob.text3)
             }
         }
-        .animation(ObMotion.standard, value: info)
     }
 
     private func row<Control: View>(mark: AnyView, name: Text, meta: String, @ViewBuilder control: () -> Control) -> some View {

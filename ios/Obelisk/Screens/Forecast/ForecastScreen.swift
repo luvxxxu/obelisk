@@ -11,7 +11,9 @@ struct ForecastScreen: View {
     @State private var howOpen = false
 
     var body: some View {
-        let items = store.planItemsNow
+        // A stable order, the same as Home's (HomeData): the forecast and leverage break ties by it, and
+        // `store.tasks` iterates differently after every sync, which reshuffled tied rows every 20 seconds.
+        let items = planItems(store.taskList.sorted { $0.number < $1.number })
         let fc = forecast(items, store.deps, store.today)
         let lev = leverage(items, store.deps)
         let roots = ForecastRoot.list(fc, items: items, store: store)
@@ -57,7 +59,7 @@ struct ForecastScreen: View {
     private var howItWorks: some View {
         VStack(alignment: .leading, spacing: ObSpace.sm) {
             Button {
-                withAnimation(ObMotion.standard) { howOpen.toggle() }
+                howOpen.toggle() // web <details>: the steps show at once, only the chevron turns
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "info.circle").foregroundStyle(Ob.text3)
@@ -66,6 +68,7 @@ struct ForecastScreen: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Ob.text3)
                         .rotationEffect(.degrees(howOpen ? 180 : 0))
+                        .animation(ObMotion.standard, value: howOpen)
                 }
                 .font(ObFont.footnote.weight(.medium))
                 .padding(.horizontal, 10)
@@ -87,7 +90,6 @@ struct ForecastScreen: View {
                 .padding(ObSpace.md)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Ob.tint, in: RoundedRectangle(cornerRadius: ObRadius.lg))
-                .transition(.opacity)
             }
         }
     }
@@ -180,7 +182,7 @@ struct ForecastScreen: View {
                     } label: {
                         HStack(spacing: ObSpace.sm) {
                             if busy == "all" {
-                                ProgressView().controlSize(.small).tint(Ob.onPrimary)
+                                ObSpinner(size: 14).foregroundStyle(Ob.onPrimary)
                             }
                             Text("전체 일정 오늘 기준으로 재조정")
                         }
@@ -346,7 +348,7 @@ struct ForecastScreen: View {
                     } label: {
                         HStack(spacing: 6) {
                             if busy == t.id {
-                                ProgressView().controlSize(.mini)
+                                ObSpinner(size: 12, lineWidth: 1.5)
                             } else {
                                 Image(systemName: "calendar.badge.clock")
                             }

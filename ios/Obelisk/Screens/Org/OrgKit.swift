@@ -182,7 +182,7 @@ struct OrgSaveFooter: View {
             Button(action: save) {
                 ZStack {
                     Text("저장").opacity(busy ? 0 : 1)
-                    if busy { ProgressView().controlSize(.small).tint(Ob.onPrimary) }
+                    if busy { ObSpinner(size: 14).foregroundStyle(Ob.onPrimary) }
                 }
             }
             .buttonStyle(.ob(.primary, size: .small))

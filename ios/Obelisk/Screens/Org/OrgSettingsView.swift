@@ -39,8 +39,9 @@ struct OrgSettingsView: View {
                         case .general: OrgGeneralTab()
                         }
                     }
+                    // web org .panel org-fade: the new tab fades in (--dur, --ease-out), the old one is gone at once.
+                    .obEntrance()
                     .id(tab)
-                    .transition(.opacity)
                     .padding(.horizontal, ObSpace.page)
                     .padding(.top, ObSpace.lg)
                     .padding(.bottom, ObSpace.xxxl)
@@ -55,7 +56,6 @@ struct OrgSettingsView: View {
             reload += 1
         }
         .obPage()
-        .animation(ObMotion.standard, value: tab)
     }
 
     private func header(_ ws: Workspace) -> some View {

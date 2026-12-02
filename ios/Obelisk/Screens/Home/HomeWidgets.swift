@@ -67,7 +67,7 @@ struct HomeStatusCallout: View {
                     } label: {
                         HStack(spacing: 6) {
                             if busy {
-                                ProgressView().controlSize(.small).tint(Ob.onPrimary)
+                                ObSpinner(size: 14).foregroundStyle(Ob.onPrimary)
                             } else {
                                 Image(systemName: "bolt").font(.system(size: 13, weight: .semibold))
                             }
@@ -284,6 +284,16 @@ struct HomeCardButtonStyle: ButtonStyle {
     }
 }
 
+/// The small round ✓ / ▶ on home cards and 지연 파급: a slight press-in (web `:active { scale(0.94) }`,
+/// --dur-fast, --ease), no dimming.
+struct HomeCheckPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(ObMotion.fast, value: configuration.isPressed)
+    }
+}
+
 // MARK: - 지연 파급
 
 struct HomeRippleBoard: View {
@@ -358,7 +368,7 @@ struct HomeRippleCard: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(HomeCheckPressStyle())
                 .padding(.leading, -12)
                 .padding(.vertical, -8)
                 .accessibilityLabel("\(task.title) 완료로 표시")

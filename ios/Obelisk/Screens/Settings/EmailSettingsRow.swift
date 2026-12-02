@@ -54,11 +54,9 @@ struct EmailSettingsRow: View {
                     .buttonStyle(.ob(.outline, size: .small))
                 }
                 .padding(.top, ObSpace.sm)
-                .transition(.opacity)
             }
         }
         .orgRow()
-        .animation(ObMotion.standard, value: mail)
         .task {
             struct R: Decodable { var available: Bool }
             let r: R? = try? await API.shared.get("/api/auth/password-reset")
@@ -117,7 +115,6 @@ struct ChangeEmailSheet: View {
                                 .foregroundStyle(Ob.dangerText)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .obCallout(.danger)
-                                .transition(.opacity)
                         }
                         VStack(alignment: .leading, spacing: 6) {
                             Text("새 이메일").font(ObFont.footnote.weight(.medium)).foregroundStyle(Ob.text2)
@@ -144,8 +141,6 @@ struct ChangeEmailSheet: View {
                 .padding(.horizontal, ObSpace.page)
                 .padding(.top, ObSpace.sm)
                 .padding(.bottom, ObSpace.lg)
-                .animation(ObMotion.standard, value: error)
-                .animation(ObMotion.standard, value: sent)
             }
             .scrollDismissesKeyboard(.interactively)
             .obPage()

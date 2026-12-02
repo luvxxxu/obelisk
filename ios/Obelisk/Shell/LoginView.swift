@@ -75,7 +75,6 @@ struct LoginView: View {
                         .font(ObFont.sub)
                         .foregroundStyle(Ob.dangerText)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .transition(.opacity)
                 }
 
                 Button {
@@ -100,17 +99,14 @@ struct LoginView: View {
                     .frame(maxWidth: .infinity)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, -ObSpace.md)
-                    .transition(.opacity)
                 }
 
                 HStack(spacing: 6) {
                     Text(mode == .login ? "처음이신가요?" : "이미 계정이 있나요?")
                         .foregroundStyle(Ob.text3)
                     Button(mode == .login ? "계정 만들기" : "로그인") {
-                        withAnimation(ObMotion.standard) {
-                            mode = mode == .login ? .signup : .login
-                            error = nil
-                        }
+                        mode = mode == .login ? .signup : .login
+                        error = nil
                     }
                     .foregroundStyle(Ob.text)
                     .fontWeight(.medium)
@@ -126,14 +122,14 @@ struct LoginView: View {
             .padding(.top, 72)
             .padding(.bottom, ObSpace.xxxl)
             .frame(maxWidth: 480)
+            // web auth card `enter`: fades and rises 4pt. 로그인 and 계정 만들기 are separate pages there, so the
+            // card enters again on each switch. Errors, notes and the invite row appear without motion.
+            .obEntrance(y: 4, ObMotion.enter)
+            .id(mode)
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
         .obPage()
-        .animation(ObMotion.standard, value: error)
-        .animation(ObMotion.standard, value: status)
-        .animation(ObMotion.standard, value: enteringInvite)
-        .animation(ObMotion.standard, value: invite)
         // What sign-up allows here (with this invite): on the way in, and whenever the server or link changes.
         .task(id: StatusKey(server: editingServer ? nil : server, invite: invite?.token, signup: mode == .signup)) {
             guard mode == .signup, !editingServer else { return }
@@ -306,7 +302,7 @@ struct LoginView: View {
                         .foregroundStyle(Ob.text3)
                         .frame(width: 36, height: 36)
                 }
-                .accessibilityLabel("비밀번호 표시")
+                .accessibilityLabel(showPassword ? "비밀번호 숨기기" : "비밀번호 표시")
             }
             .font(ObFont.body)
             .padding(.leading, ObSpace.md)
@@ -377,6 +373,12 @@ struct LoginView: View {
         do {
             if mode == .login {
                 let user = try await API.shared.login(email: email.trimmingCharacters(in: .whitespaces), password: password)
+                // An organization invite in use ("로그인하면 … 초대를 수락할 수 있어요") opens once signed in: a link
+                // opened while signed out already queued its sheet, one pasted here had none.
+                if let invite, !invite.isServerInvite {
+                    let token = invite.token
+                    router.present(.init(id: "invite", detents: [.medium, .large]) { InviteSheet(token: token) })
+                }
                 await store.signedIn(user: user)
             } else {
                 if password.count < 8 {

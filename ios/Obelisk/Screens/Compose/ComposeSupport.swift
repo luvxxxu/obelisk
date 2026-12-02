@@ -290,7 +290,11 @@ final class ComposeJevState {
             asking = false
             return
         }
-        if self.key == key, suggestion != nil { return }
+        if self.key == key, suggestion != nil {
+            // Back to text already answered: a request cancelled midway left `asking` on.
+            asking = false
+            return
+        }
         do {
             try await Task.sleep(for: .milliseconds(450))
         } catch {
@@ -335,7 +339,8 @@ struct ComposeJevRow: View {
         FlowRow(spacing: 6, lineSpacing: 6) {
             HStack(spacing: 4) {
                 if asking {
-                    ProgressView().controlSize(.mini)
+                    // web span.jevSpin: the Spinner at 12px with a 1.5px ring
+                    ObSpinner(size: 12, lineWidth: 1.5, label: nil)
                 } else {
                     Image(systemName: "scalemass").font(.system(size: 11, weight: .medium))
                 }
@@ -377,9 +382,15 @@ struct ComposeJevRow: View {
                         }
                     }
                     .fixedSize()
+                    // web .jevChip[data-on]: background, colour and border over --dur-fast --ease
+                    .animation(ObMotion.fast, value: on)
                 }
-                .buttonStyle(.plain)
+                // web .jevChip:active scale(0.96), transform over --dur-fast --ease
+                .buttonStyle(ComposeJevChipPressStyle())
                 .contentShape(Rectangle().inset(by: -8))
+                // web .jevChip `in` (each suggestion as it arrives); it leaves at once
+                .obEntrance(y: -3)
+                .transition(.identity)
                 .accessibilityLabel(o.text)
                 .accessibilityValue(on ? "적용됨" : "")
                 .accessibilityHint(on ? "누르면 제안을 빼요" : "누르면 적용해요 · 확신 \(Int((o.confidence * 100).rounded()))%")
@@ -396,9 +407,20 @@ struct ComposeJevRow: View {
                 .padding(.horizontal, 4)
                 .frame(height: 26)
                 .contentShape(Rectangle().inset(by: -8))
+                // web .jevHint has no motion of its own
+                .transition(.identity)
             }
         }
-        .animation(ObMotion.standard, value: offers.map(\.kind))
+        // No layout animation: the web row reflows at once, only the chips play `in`.
+    }
+}
+
+/// web `.jevRow .jevChip:active { transform: scale(0.96) }`, eased over --dur-fast like its colours.
+private struct ComposeJevChipPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(ObMotion.fast, value: configuration.isPressed)
     }
 }
 

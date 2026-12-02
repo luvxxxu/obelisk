@@ -73,6 +73,12 @@ private func val(_ field: String, _ v: JSONValue?) -> String {
     }
 }
 
+/// "https://a.example:8443/x" → "a.example:8443"; nil when it isn't a URL.
+private func hostOf(_ url: JSONValue?) -> String? {
+    guard case let .string(s)? = url, !s.isEmpty, let u = JSURL(s), !u.host.isEmpty else { return nil }
+    return u.host
+}
+
 private let LEVEL_LABEL_KO: [String: String] = ["none": "권한 없음", "view": "보기", "edit": "쓰기", "manage": "관리"]
 
 private func level(_ l: JSONValue?) -> String {
@@ -117,6 +123,10 @@ func changePhrases(_ changes: JSONValue?) -> [String] {
             continue
         }
         if field == "archived" { continue }
+        if field == "photo" {
+            out.append(JS.truthy(to) ? "사진 변경" : "사진 삭제")
+            continue
+        }
         let label = FIELD_KO[field] ?? field
         out.append("\(label) \(val(field, from)) → \(val(field, to))")
     }
@@ -192,14 +202,26 @@ func describeActivity(action: String, data: [String: JSONValue]?, subject: Strin
         return "조직을 만들었습니다"
     case "workspace.updated":
         return "조직 설정 · \(changePhrases(changes).joined(separator: " · "))"
+    case "workspace.imported":
+        let host = hostOf(d["from"])
+        return host.map { "다른 서버에서 가져왔어요 · \($0)" } ?? "다른 서버에서 가져왔어요"
+    case "workspace.exported":
+        if d["to"] == .string("file") { return "파일로 내보냈어요" }
+        let host = hostOf(d["to"])
+        return host.map { "다른 서버로 보냈어요 · \($0)" } ?? "다른 서버로 보냈어요"
     case "member.joined":
+        if JS.truthy(d["reservation"]), JS.truthy(d["verifiedEmail"]) { return "확인된 메일 주소로 가져온 자리에 합류했어요 · \(role(d["role"]))" }
+        if JS.truthy(d["reservation"]), JS.truthy(d["alreadyMember"]) { return "가져온 자리를 이어받았어요 · \(role(d["role"]))" }
+        if JS.truthy(d["reservation"]) { return "가져온 자리로 합류했어요 · \(role(d["role"]))" }
         return "초대 링크로 참여했습니다 · \(role(d["role"]))"
     case "member.role":
+        if JS.truthy(d["byOperator"]) { return "서버 운영자가 소유자로 지정했어요 · \(role(d["from"])) → \(role(d["to"]))" }
         return "역할 \(role(d["from"])) → \(role(d["to"]))"
     case "member.removed":
         return "조직에서 내보냈습니다"
     case "member.left":
-        return "조직을 떠났습니다"
+        if JS.truthy(d["byOperator"]) { return "서버 운영자가 계정을 삭제해 조직을 떠났습니다" }
+        return JS.truthy(d["accountDeleted"]) ? "계정을 삭제해 조직을 떠났습니다" : "조직을 떠났습니다"
     case "invite.created":
         return "\(role(d["role"])) 초대 링크를 만들었습니다"
     case "invite.revoked":

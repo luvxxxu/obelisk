@@ -91,7 +91,7 @@ struct HomeUrgentBoard: View {
             HomeListHeader(symbol: "rectangle.split.3x1", title: "작업", page: .today, pageLabel: "오늘 보기",
                            newLabel: "새 작업", onNew: { homeNewTask(router) }) {
                 Button {
-                    withAnimation(ObMotion.mid) { orderRaw = (order == .manual ? HomeUrgentOrder.urgency : .manual).rawValue }
+                    withAnimation(ObMotion.enter) { orderRaw = (order == .manual ? HomeUrgentOrder.urgency : .manual).rawValue }
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "arrow.up.arrow.down").font(.system(size: 12, weight: .medium))
@@ -119,7 +119,9 @@ struct HomeUrgentBoard: View {
             .scrollPosition(id: $visibleCol, anchor: .leading)
             .contentMargins(.horizontal, ObSpace.page, for: .scrollContent)
             .padding(.horizontal, -ObSpace.page)
-            .animation(ObMotion.mid, value: signature(lists))
+            // web useFlip: cards glide from where they were to where they land (240ms ease-out there;
+            // the nearest token is --dur-mid, --ease-out).
+            .animation(ObMotion.enter, value: signature(lists))
             .accessibilityLabel("급한 업무 보드")
             .onChange(of: targetCol) { _, col in pageWhileDragging(to: col) }
         }
@@ -207,7 +209,8 @@ struct HomeUrgentBoard: View {
                     .fill(Ob.text3)
                     .frame(height: 3)
                     .padding(.horizontal, ObSpace.xs)
-                    .transition(.opacity)
+                    // web .cardSlot slot-in: fades in where the card would land, gone at once when it lands.
+                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
             }
             HomeUrgentCard(
                 task: t,
@@ -271,7 +274,7 @@ struct HomeUrgentBoard: View {
                 if canMoveDown { Button("아래로") { move(t.id, from: from, to: from, aimed: i + 1, lists: lists) } }
             }
         }
-        .animation(ObMotion.standard, value: targetCard == t.id)
+        .animation(ObMotion.pop, value: targetCard == t.id)
     }
 
     // MARK: moves
@@ -374,7 +377,7 @@ struct HomeUrgentBoard: View {
         if switched { orderRaw = HomeUrgentOrder.manual.rawValue }
         if switched {
             store.toasts.show("직접 정렬로 바꿨어요 · 끌어 놓은 순서가 그대로 남아요", action: .init(label: "긴급도순으로") {
-                withAnimation(ObMotion.mid) { orderRaw = HomeUrgentOrder.urgency.rawValue }
+                withAnimation(ObMotion.enter) { orderRaw = HomeUrgentOrder.urgency.rawValue }
             })
         }
         let store = self.store
@@ -463,7 +466,7 @@ private struct HomeUrgentCard: View {
                             .frame(width: 32, height: 40)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(HomeCheckPressStyle())
                     .accessibilityLabel("진행 중으로 옮기기")
                 }
                 Button(action: onCheck) {
@@ -477,10 +480,11 @@ private struct HomeUrgentCard: View {
                         }
                     }
                     .frame(width: 20, height: 20)
+                    .animation(ObMotion.fast, value: done)
                     .frame(width: 36, height: 40)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(HomeCheckPressStyle())
                 .accessibilityLabel(done ? "완료 취소" : "완료로 표시")
             }
             .padding(.trailing, 2)

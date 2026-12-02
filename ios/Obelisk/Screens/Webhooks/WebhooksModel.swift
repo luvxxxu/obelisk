@@ -335,7 +335,7 @@ final class WebhooksModel {
                 try await API.shared.send(.delete, "/api/webhooks/\(h.id)")
                 if var o = overview {
                     o.webhooks.removeAll { $0.id == h.id }
-                    withAnimation(ObMotion.standard) { overview = o }
+                    overview = o
                 }
                 logs[h.id] = nil
                 store?.toasts.show("“\(h.name)”을(를) 삭제했어요")
@@ -344,7 +344,7 @@ final class WebhooksModel {
                 try await API.shared.send(.delete, "/api/incoming-webhooks/\(h.id)")
                 if var o = overview {
                     o.incoming.removeAll { $0.id == h.id }
-                    withAnimation(ObMotion.standard) { overview = o }
+                    overview = o
                 }
                 store?.toasts.show("“\(h.name)”을(를) 삭제했어요")
                 return (true, nil)

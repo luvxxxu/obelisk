@@ -32,7 +32,6 @@ struct OrgTeamsTab: View {
                     ForEach(store.teams) { t in row(t) }
                 }
             }
-            .animation(ObMotion.standard, value: store.teams)
         }
     }
 

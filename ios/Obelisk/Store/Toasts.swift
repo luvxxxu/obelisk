@@ -39,7 +39,8 @@ final class Toasts {
     private func present(_ item: Item) {
         current = item
         dismissTask?.cancel()
-        let seconds: Double = item.action != nil ? 5 : (item.isError ? 4.5 : 3)
+        // web lib/toast.ts: 6 s with an action or for an error, 3.6 s otherwise; then it goes at once.
+        let seconds: Double = item.action != nil || item.isError ? 6 : 3.6
         dismissTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled, self?.current?.id == item.id else { return }

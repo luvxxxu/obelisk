@@ -98,7 +98,7 @@ struct OrgActivityTab: View {
     @ViewBuilder
     private var feed: some View {
         if entries == nil {
-            ProgressView()
+            ObSpinner()
                 .frame(maxWidth: .infinity, minHeight: 160)
         } else if shown.isEmpty {
             Text("기록된 활동이 없어요.")

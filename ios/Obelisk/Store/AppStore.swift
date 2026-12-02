@@ -163,6 +163,8 @@ final class AppStore {
     /// Bumped by every local task write. A background refresh that was already in flight when one
     /// happened carries a snapshot from before it; applying it would undo the optimistic change.
     private var localWrites = 0
+    /// Bumped by `setUser` (a settings save): a bootstrap already on its way carries the user from before it.
+    private var userWrites = 0
     /// Bumped on every workspace switch: a response for the previous workspace is thrown away.
     private var generation = 0
     private var inflight: Task<Void, Never>?
@@ -176,6 +178,7 @@ final class AppStore {
         if !silent { status = status == .ready ? .ready : .loading }
         let gen = generation
         let writes = localWrites
+        let userSaves = userWrites
         let job = Task { @MainActor in
             defer { self.inflight = nil }
             do {
@@ -191,7 +194,12 @@ final class AppStore {
                 guard gen == self.generation else { return }
                 if self.status == .ready, self.localWrites != writes, self.workspace?.id == b.workspace.id { return }
                 let first = self.status != .ready
+                let saved = self.userWrites != userSaves ? self.user : nil
                 self.apply(b)
+                if let saved {
+                    self.user = saved
+                    self.today = AppStore.localToday(saved.timezone)
+                }
                 if first { Task { await self.refreshRunning() } }
             } catch {
                 guard gen == self.generation else { return }
@@ -296,6 +304,7 @@ final class AppStore {
         server = .legacy
         running = nil
         odds = nil
+        pendingChange = nil
         status = .unauthenticated
         SideEffects.signedOut()
     }
@@ -318,6 +327,7 @@ final class AppStore {
     }
 
     func setUser(_ u: User) {
+        userWrites += 1
         user = u
         today = Self.localToday(u.timezone)
         changed()
@@ -376,7 +386,7 @@ final class AppStore {
     struct TaskResponse: Codable { var task: TaskItem }
     struct TasksResponse: Codable { var tasks: [TaskItem] }
 
-    private func upsert(_ list: [TaskItem]) {
+    func upsert(_ list: [TaskItem]) {
         localWrites += 1
         for t in list { tasks[t.id] = t }
         changed()
@@ -455,7 +465,8 @@ final class AppStore {
             toasts.show("한 번에 \(Self.maxBatch)개까지 복제할 수 있어요")
             list = Array(list.prefix(Self.maxBatch))
         }
-        let inputs = list.map { NewTask(copying: $0, blockedBy: blockers(of: $0.id).map(\.id)) }
+        // A bulk task waits on at most 50 others (the server's limit), as on the web.
+        let inputs = list.map { NewTask(copying: $0, blockedBy: Array(blockers(of: $0.id).map(\.id).prefix(50))) }
         let made = await createTasks(inputs, label: list.count == 1 ? "작업 복제" : "작업 \(list.count)개 복제")
         guard !made.isEmpty else { return [] }
         history.notify(made.count == 1 ? "“\(made[0].title)”을(를) 복제했어요" : "작업 \(made.count)개를 복제했어요", history.latest)
@@ -754,8 +765,13 @@ final class AppStore {
         changed()
         do {
             try await API.shared.send(.post, "/api/tasks/delete", json: ["ids": .array(list.map { .string($0.id) })])
-            // A background refresh that started before the call may still list them: drop it.
+            // A background refresh that read the server before the delete landed may have put them back.
             localWrites += 1
+            if gone.contains(where: { tasks[$0] != nil }) {
+                for id in gone { tasks[id] = nil }
+                deps.removeAll { gone.contains($0.taskId) || gone.contains($0.dependsOnId) }
+                changed()
+            }
             trashRevision += 1
         } catch {
             for t in list where tasks[t.id] == nil { tasks[t.id] = t }
@@ -841,6 +857,12 @@ final class AppStore {
         changed()
         do {
             try await API.shared.send(.delete, "/api/tasks/\(taskId)/dependencies/\(dependsOn)")
+            // As in trashTasks: a refresh that read the server before the delete may have put it back.
+            localWrites += 1
+            if deps.contains(link) {
+                deps.removeAll { $0 == link }
+                changed()
+            }
             if record {
                 history.push("의존 관계 해제", undo: { [weak self] in
                     await self?.addDependency(taskId, dependsOn: dependsOn, record: false) ?? false

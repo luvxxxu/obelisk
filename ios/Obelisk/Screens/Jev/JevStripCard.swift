@@ -70,7 +70,6 @@ struct JevStripCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .animation(ObMotion.standard, value: center.phase)
 
                 HStack(spacing: ObSpace.sm) {
                     Button {

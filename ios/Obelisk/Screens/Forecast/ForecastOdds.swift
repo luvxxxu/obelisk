@@ -7,6 +7,19 @@ struct ForecastOddsSection: View {
     @Environment(AppStore.self) private var store
     @Environment(Router.self) private var router
     @State private var loading = false
+    /// `oddsKey` of the odds on screen.
+    @State private var loadedKey: String?
+
+    /// What the odds read (web timeplan.ts `oddsKey`): the 20-second sync bumps `revision` even when nothing
+    /// changed, and recomputing then re-ran the simulation and dimmed the section every time.
+    private var oddsKey: String {
+        var parts = [store.workspace?.id ?? "", store.today, String(store.timeRevision)]
+        for t in store.activeTasks.sorted(by: { $0.id < $1.id }) {
+            parts.append("\(t.id):\(t.status.rawValue):\(t.startDate ?? ""):\(t.dueDate ?? ""):\(t.dueTime ?? ""):\(t.fixed):\(t.estimateMinutes ?? -1):\(t.actualMinutes ?? -1):\(t.assigneeIds.joined(separator: ",")):\(t.priority)")
+        }
+        parts.append(String(store.deps.count))
+        return parts.joined(separator: "|")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -40,8 +53,10 @@ struct ForecastOddsSection: View {
             }
         }
         .task(id: store.revision) {
+            let key = oddsKey
+            if store.odds != nil, key == loadedKey { return }
             loading = true
-            await store.loadOdds(force: store.odds != nil)
+            if await store.loadOdds(force: store.odds != nil) != nil { loadedKey = key }
             loading = false
         }
     }

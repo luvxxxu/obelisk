@@ -67,8 +67,9 @@ struct AdminView: View {
                         case .log: AdminLogTab(reload: reload)
                         }
                     }
+                    // Each admin tab is its own page on the web, so switching plays the page route-in.
+                    .obEntrance(y: 4, ObMotion.enter)
                     .id(tab)
-                    .transition(.opacity)
                     .padding(.horizontal, ObSpace.page)
                     .padding(.top, ObSpace.lg)
                     .padding(.bottom, ObSpace.xxxl)
@@ -83,7 +84,6 @@ struct AdminView: View {
             await store.refresh()
         }
         .obPage()
-        .animation(ObMotion.standard, value: tab)
     }
 
     private var header: some View {
@@ -95,7 +95,6 @@ struct AdminView: View {
             .padding(.horizontal, ObSpace.page)
             .padding(.top, ObSpace.md)
             .padding(.bottom, ObSpace.lg)
-            .animation(nil, value: tab)
     }
 
     private var tabs: some View {
@@ -297,7 +296,7 @@ struct AdminErrorCallout: View {
 struct AdminLoading: View {
     var height: CGFloat = 120
     var body: some View {
-        ProgressView()
+        ObSpinner()
             .frame(maxWidth: .infinity, minHeight: height)
     }
 }

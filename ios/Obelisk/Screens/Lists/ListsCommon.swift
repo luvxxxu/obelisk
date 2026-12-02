@@ -47,6 +47,8 @@ struct ListsHeader<Title: View, Actions: View, Extra: View>: View {
         .padding(.top, ObSpace.sm)
         .padding(.bottom, ObSpace.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // web Page .header (noon-ui PageHeader): head-in, a fade from 0 over --dur-slow --ease-out
+        .obEntrance(ObMotion.slow)
     }
 }
 
@@ -153,12 +155,14 @@ struct ListsGroup<Label: View, Aside: View>: View {
             if collapsible {
                 Button {
                     let folded = collapsed
-                    withAnimation(ObMotion.standard) { router.selection.setCollapsed(foldKey, !folded) }
+                    // Rows show or hide at once; only the chevron turns (Noon Page group: --dur, --ease).
+                    router.selection.setCollapsed(foldKey, !folded)
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 11, weight: .semibold))
                             .rotationEffect(.degrees(collapsed ? 0 : 90))
+                            .animation(ObMotion.standard, value: collapsed)
                             .foregroundStyle(Ob.text3)
                         titleLine
                     }
@@ -267,7 +271,7 @@ struct ListsModePicker: View {
             get: { mode },
             set: { m in
                 Haptics.select()
-                withAnimation(ObMotion.mid) { mode = m }
+                mode = m // the web swaps the view at once
             }
         )) {
             ForEach(ListsViewMode.allCases) { m in

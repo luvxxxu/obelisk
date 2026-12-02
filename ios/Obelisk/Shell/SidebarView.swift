@@ -9,6 +9,7 @@ struct SidebarView: View {
     @State private var addingProject = false
     @State private var projectName = ""
     @FocusState private var projectFieldFocused: Bool
+    @State private var accountOpen = false
 
     var body: some View {
         let counts = store.sidebarCounts
@@ -33,6 +34,13 @@ struct SidebarView: View {
         }
         .frame(maxHeight: .infinity)
         .background(Ob.bg.ignoresSafeArea())
+        .overlayPreferenceValue(AccountAnchorKey.self) { accountPopover($0) }
+        // Closing the sidebar leaves the new-project field like the web's blur does (it saves the name):
+        // otherwise the keyboard stays up and typing goes into a field off screen.
+        .onChange(of: router.sidebarOpen) { _, open in
+            if !open, projectFieldFocused { projectFieldFocused = false }
+            if !open { accountOpen = false }
+        }
     }
 
     // MARK: top: search capsule + new task
@@ -40,7 +48,8 @@ struct SidebarView: View {
     private var top: some View {
         HStack(spacing: ObSpace.sm) {
             Button {
-                router.sidebarOpen = false
+                // The drawer slides shut (web --dur-mid --ease-out) as the sheet comes up.
+                withAnimation(ObMotion.enter) { router.sidebarOpen = false }
                 router.present(.init(id: "search", detents: [.large]) { SearchSheet() })
             } label: {
                 HStack(spacing: ObSpace.sm) {
@@ -60,7 +69,8 @@ struct SidebarView: View {
             .accessibilityLabel("검색")
 
             Button {
-                router.sidebarOpen = false
+                // The drawer slides shut (web --dur-mid --ease-out) as the sheet comes up.
+                withAnimation(ObMotion.enter) { router.sidebarOpen = false }
                 router.present(.init(id: "new-task", detents: [.medium, .large]) { NewTaskSheet(prefill: router.newTaskPrefill) })
             } label: {
                 Image(systemName: "square.and.pencil")
@@ -237,7 +247,7 @@ struct SidebarView: View {
                 .padding(.bottom, ObSpace.xs)
             ForEach(c.events.prefix(SidebarCounts.eventCap), id: \.task.id) { e in
                 Button {
-                    router.sidebarOpen = false
+                    withAnimation(ObMotion.enter) { router.sidebarOpen = false }
                     router.openTask(e.task.id)
                 } label: {
                     HStack(spacing: ObSpace.md) {
@@ -274,40 +284,12 @@ struct SidebarView: View {
 
     @AppStorage("obelisk-theme", store: AppGroup.defaults) private var theme: ThemePref = .system
 
+    /// The account row (web Sidebar footer): opens the account popover above it.
     private var account: some View {
         VStack(spacing: 0) {
             Hairline()
-            Menu {
-                Button {
-                    router.openSettings()
-                } label: {
-                    Label("설정", systemImage: "gearshape")
-                }
-                Button {
-                    router.openSettings(.ai)
-                } label: {
-                    Label("AI 연결", systemImage: "powerplug")
-                }
-                if store.user?.isAdmin == true {
-                    Button {
-                        router.openSettings(.admin)
-                    } label: {
-                        Label("서버 관리", systemImage: "shield")
-                    }
-                }
-                Divider()
-                Picker("테마", selection: $theme) {
-                    ForEach(ThemePref.allCases) { t in
-                        Label(t.label, systemImage: t.symbol).tag(t)
-                    }
-                }
-                .pickerStyle(.palette)
-                Divider()
-                Button(role: .destructive) {
-                    Task { await store.logout() }
-                } label: {
-                    Label("로그아웃", systemImage: "rectangle.portrait.and.arrow.right")
-                }
+            Button {
+                accountOpen.toggle()
             } label: {
                 HStack(spacing: ObSpace.md) {
                     Avatar(name: store.user?.name ?? "?", size: 32)
@@ -325,11 +307,185 @@ struct SidebarView: View {
                     Image(systemName: "ellipsis")
                         .foregroundStyle(Ob.text3)
                 }
-                .padding(.horizontal, ObSpace.lg)
-                .frame(height: 60)
+                .padding(.horizontal, ObSpace.sm)
+                .frame(height: 48)
+                // Filled while its popover is open (web aria-expanded).
+                .background(accountOpen ? Ob.surface2 : .clear, in: RoundedRectangle(cornerRadius: ObRadius.md, style: .continuous))
+                .animation(ObMotion.fast, value: accountOpen)
                 .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .padding(ObSpace.sm)
+            .anchorPreference(key: AccountAnchorKey.self, value: .bounds) { $0 }
             .accessibilityLabel("계정 메뉴")
+            .accessibilityAddTraits(accountOpen ? .isSelected : [])
         }
+    }
+
+    /// The account popover (web Popover width 260 under the account button, flipped above it): 설정 · AI 연결
+    /// · 서버 관리, the theme, 로그아웃. Pops in (opacity 0 → 1, 4pt down, --dur --ease-out) and goes at once.
+    @ViewBuilder
+    private func accountPopover(_ anchor: Anchor<CGRect>?) -> some View {
+        if accountOpen, let anchor {
+            GeometryReader { proxy in
+                let row = proxy[anchor]
+                ZStack(alignment: .bottomLeading) {
+                    // A tap anywhere else closes it.
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { accountOpen = false }
+                        .accessibilityHidden(true)
+                    AccountMenu(
+                        theme: theme,
+                        admin: store.user?.isAdmin == true,
+                        pick: { pick in
+                            switch pick {
+                            case .settings:
+                                accountOpen = false
+                                router.openSettings()
+                            case .ai:
+                                accountOpen = false
+                                router.openSettings(.ai)
+                            case .admin:
+                                accountOpen = false
+                                router.openSettings(.admin)
+                            case let .theme(t):
+                                ThemeSwitch.apply(t)
+                            case .logout:
+                                accountOpen = false
+                                Task { await store.logout() }
+                            }
+                        }
+                    )
+                    .frame(width: min(260, proxy.size.width - 16))
+                    .padding(.leading, max(8, row.minX + ObSpace.sm))
+                    .padding(.bottom, proxy.size.height - row.minY + 6)
+                    .obEntrance(y: -4, ObMotion.pop)
+                }
+            }
+        }
+    }
+}
+
+private struct AccountAnchorKey: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
+    }
+}
+
+/// The account popover's items (web Sidebar account Popover).
+private struct AccountMenu: View {
+    enum Pick { case settings, ai, admin, theme(ThemePref), logout }
+
+    var theme: ThemePref
+    var admin: Bool
+    var pick: (Pick) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            item("설정", "gearshape") { pick(.settings) }
+            item("AI 연결", "link") { pick(.ai) }
+            if admin { item("서버 관리", "shield") { pick(.admin) } }
+            separator
+            ThemeSegments(theme: theme) { pick(.theme($0)) }
+                .padding(.horizontal, 4)
+                .padding(.vertical, 2)
+            separator
+            item("로그아웃", "rectangle.portrait.and.arrow.right") { pick(.logout) }
+        }
+        .padding(6)
+        .background(Ob.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        // --shadow-md: a hairline ring and a soft drop shadow (it floats).
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Ob.borderStrong, lineWidth: 1))
+        .shadow(color: Color(lightRGBA: (0, 0, 0, 0.14), darkRGBA: (0, 0, 0, 0.9)), radius: 12, y: 8)
+    }
+
+    private var separator: some View {
+        Rectangle()
+            .fill(Ob.border)
+            .frame(height: 1)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 10)
+    }
+
+    private func item(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16))
+                    .foregroundStyle(Ob.text2)
+                    .frame(width: 22)
+                Text(title)
+                    .font(ObFont.body)
+                    .foregroundStyle(Ob.text)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .frame(minHeight: ObSize.control)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(AccountItemStyle())
+    }
+}
+
+/// Menu item press: the row fills with --surface-2 (web :hover / :active), --dur-fast.
+private struct AccountItemStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? Ob.surface2 : .clear, in: RoundedRectangle(cornerRadius: ObRadius.md, style: .continuous))
+            .animation(ObMotion.fast, value: configuration.isPressed)
+    }
+}
+
+/// 라이트 · 다크 · 시스템 (web SegmentedControl full with an icon per theme): icon + label in each segment; the
+/// picked one is a raised white (dark: 14% white) capsule with a hairline ring. Colours change over --dur-fast;
+/// nothing slides. The account popover lists them light first, 설정 › 일반 system first, as on the web.
+struct ThemeSegments: View {
+    var theme: ThemePref
+    var options: [ThemePref] = [.light, .dark, .system]
+    var height: CGFloat = 34
+    var choose: (ThemePref) -> Void
+
+    private static let segmentBg = Color(lightRGBA: (255, 255, 255, 1), darkRGBA: (255, 255, 255, 0.14))
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options) { t in
+                let on = t == theme
+                Button {
+                    Haptics.select()
+                    choose(t)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: t == .system ? "display" : t.symbol)
+                            .font(.system(size: 13, weight: .medium))
+                        Text(t.label)
+                            .font(.system(size: 13, weight: .medium))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(on ? Ob.text : Ob.text2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background {
+                        if on {
+                            Capsule()
+                                .fill(Self.segmentBg)
+                                .overlay(Capsule().strokeBorder(Ob.border, lineWidth: 1))
+                                .shadow(color: Color(lightRGBA: (0, 0, 0, 0.06), darkRGBA: (0, 0, 0, 0.4)), radius: 1, y: 1)
+                        }
+                    }
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(t.label)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .frame(height: height)
+        .background(Ob.surface2, in: Capsule())
+        .animation(ObMotion.fast, value: theme)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("테마")
     }
 }

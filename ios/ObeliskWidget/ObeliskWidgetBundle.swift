@@ -37,7 +37,10 @@ struct ObeliskProvider: TimelineProvider {
         // and just after midnight (a new day); the app also reloads the widget whenever its data changes.
         let now = Date()
         var dates = (0 ..< 8).map { now.addingTimeInterval(Double($0) * 15 * 60) }
-        if let midnight = Calendar.current.nextDate(after: now, matching: DateComponents(hour: 0, minute: 1), matchingPolicy: .nextTime) {
+        // The new day starts at midnight in the user's zone (the one the lists are dated in).
+        var cal = Calendar.current
+        if let tz = s.flatMap({ TimeZone(identifier: $0.timezone) }) { cal.timeZone = tz }
+        if let midnight = cal.nextDate(after: now, matching: DateComponents(hour: 0, minute: 1), matchingPolicy: .nextTime) {
             dates.append(midnight)
         }
         let entries = dates.sorted().map { ObeliskEntry(date: $0, snapshot: s) }

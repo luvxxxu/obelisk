@@ -37,7 +37,7 @@ struct TaskDetailDelaySimulator: View {
             FlowRow(spacing: 6, lineSpacing: 6) {
                 ForEach([1, 3, 7], id: \.self) { n in
                     simButton("+\(daysLabel(n))", pressed: days == n) {
-                        withAnimation(ObMotion.standard) { days = days == n ? nil : n }
+                        days = days == n ? nil : n
                     }
                 }
                 simButton(custom ? "+\(daysLabel(days ?? 0))" : "날짜…", symbol: "calendar", pressed: custom) {
@@ -53,7 +53,8 @@ struct TaskDetailDelaySimulator: View {
                     ImpactView(report: preview.report)
                     actions(preview, days: days)
                 }
-                .transition(.opacity.combined(with: .offset(y: -4)))
+                // web .simResult grow: drops 4pt into place as it opens (--dur, --ease-out); closing is instant.
+                .obEntrance(y: -4)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -65,7 +66,7 @@ struct TaskDetailDelaySimulator: View {
                 title: "날짜 선택", date: addDays(anchor, 1), time: nil, today: store.today,
                 allowsTime: false, clearable: false, minDate: addDays(anchor, 1)
             ) { d, _ in
-                if let d { withAnimation(ObMotion.standard) { days = diffDays(d, anchor) } }
+                if let d { days = diffDays(d, anchor) }
             }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
@@ -127,7 +128,7 @@ struct TaskDetailDelaySimulator: View {
     @ViewBuilder
     private func actionButtons(_ preview: DateChangePreview, size: ControlSize, fullWidth: Bool) -> some View {
         let cascade = preview.cascade.count
-        let close = Button("닫기") { withAnimation(ObMotion.standard) { self.days = nil } }
+        let close = Button("닫기") { self.days = nil }
             .buttonStyle(.ob(.ghost, size: size, fullWidth: fullWidth))
         let only = Button("이 작업만 미루기") { Task { await apply(preview.only, cascade: false) } }
             .buttonStyle(.ob(cascade > 1 ? .outline : .primary, size: size, fullWidth: fullWidth))
@@ -148,6 +149,6 @@ struct TaskDetailDelaySimulator: View {
     private func apply(_ changes: [DateChange], cascade: Bool) async {
         guard await store.reschedule(changes, rootId: task.id) else { return }
         if cascade { store.history.notify("\(changes.count)개 작업 일정을 함께 옮겼어요", store.history.latest) }
-        withAnimation(ObMotion.standard) { days = nil }
+        days = nil
     }
 }

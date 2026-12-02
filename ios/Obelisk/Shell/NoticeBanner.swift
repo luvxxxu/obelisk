@@ -21,7 +21,7 @@ struct NoticeBanner: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                 Button {
-                    withAnimation(ObMotion.standard) { dismissed = notice.at }
+                    dismissed = notice.at // gone at once, as on the web
                     Haptics.tap()
                 } label: {
                     Image(systemName: "xmark")
@@ -41,7 +41,6 @@ struct NoticeBanner: View {
             .overlay(alignment: .bottom) { Hairline() }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("공지")
-            .transition(.opacity)
         }
     }
 }

@@ -7,30 +7,26 @@ import SwiftUI
 struct HomeScreen: View {
     @Environment(AppStore.self) private var store
     @Environment(Router.self) private var router
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var cache = HomeDataCache()
     /// Non-nil while editing: the arrangement being edited.
     @State private var draft: HomeLayout?
     @State private var saving = false
-    @State private var appeared = false
     /// The user's wall clock, ticked on the minute (overdue-by-time, greeting, board order).
     @State private var now = clockNow()
 
-    private var saved: HomeLayout { homeNormalize(store.user?.homeLayout, HomeWidgets.all) }
+    private var saved: HomeLayout { homeNormalize(store.user?.homeLayout, HomeWidgets.layoutDefs) }
 
     var body: some View {
         let now = self.now
         let data = cache.data(store, now)
+        // Edit mode swaps in at once (web); the edit bar and, on the way back, the widgets fade in.
         Group {
             if let draft {
                 editor(draft, data: data, now: now)
-                    .transition(.opacity)
             } else {
                 dashboard(data: data, now: now)
-                    .transition(.opacity)
             }
         }
-        .animation(ObMotion.mid, value: draft == nil)
         .task(id: store.timezone) {
             self.now = clockNow(store.timezone)
             while !Task.isCancelled {
@@ -111,24 +107,21 @@ struct HomeScreen: View {
                                 }
                             }
                         }
+                        // web dash-fade on each stack item: a plain fade (--dur-slow, --ease-out), all at
+                        // once (no cascade); a widget added back fades in the same way.
+                        .obEntrance(ObMotion.slow)
                         .id(row[0])
                     }
                 }
                 .padding(.horizontal, ObSpace.page)
                 .padding(.top, ObSpace.xs)
                 .padding(.bottom, ObSpace.xxxl)
-                .opacity(appeared || reduceMotion ? 1 : 0)
-                .offset(y: appeared || reduceMotion ? 0 : 8)
             }
         }
         .scrollDismissesKeyboard(.interactively)
         .refreshable {
             await store.refresh()
             await OverviewFeed.shared.load(store)
-        }
-        .onAppear {
-            guard !appeared else { return }
-            withAnimation(ObMotion.enter) { appeared = true }
         }
     }
 
@@ -285,6 +278,8 @@ struct HomeScreen: View {
         }
         .padding(ObSpace.md)
         .background(Ob.tint, in: RoundedRectangle(cornerRadius: ObRadius.lg))
+        // web .editBar dash-fade (--dur, --ease-out).
+        .obEntrance()
     }
 
     private func editRow(_ def: HomeWidgetDef, index: Int, count: Int) -> some View {
@@ -332,25 +327,27 @@ struct HomeScreen: View {
 
     private func startEdit() {
         Haptics.select()
-        withAnimation(ObMotion.mid) { draft = saved }
+        draft = saved
     }
 
     private func cancelEdit() {
-        withAnimation(ObMotion.mid) { draft = nil }
+        draft = nil
     }
 
     private func finishEdit() {
         let next = draft
-        withAnimation(ObMotion.mid) { draft = nil }
+        draft = nil
         if let next, !homeSameLayout(next, saved) {
             Task { await persist(next, done: "홈 배치를 저장했어요") }
         }
     }
 
+    /// `next` is the phone's widgets in their new order; widgets only the web draws keep their slots.
     private func setOrder(_ next: [String]) {
         guard var d = draft else { return }
-        d.mobile.order = next
-        withAnimation(ObMotion.mid) { draft = d }
+        var shown = next.makeIterator()
+        d.mobile.order = d.mobile.order.map { HomeWidgets.byId[$0] != nil ? (shown.next() ?? $0) : $0 }
+        withAnimation(ObMotion.enter) { draft = d }
     }
 
     private func move(_ id: String, by: Int) {
@@ -369,7 +366,7 @@ struct HomeScreen: View {
         guard var d = draft else { return }
         d.mobile.order.removeAll { $0 == id }
         if !d.mobile.hidden.contains(id) { d.mobile.hidden.append(id) }
-        withAnimation(ObMotion.mid) { draft = d }
+        withAnimation(ObMotion.enter) { draft = d }
         UIAccessibility.post(notification: .announcement, argument: "\(HomeWidgets.byId[id]?.name ?? "위젯")을 숨겼어요")
     }
 
@@ -377,13 +374,13 @@ struct HomeScreen: View {
         guard var d = draft else { return }
         d.mobile.order.append(id)
         d.mobile.hidden.removeAll { $0 == id }
-        withAnimation(ObMotion.mid) { draft = d }
+        withAnimation(ObMotion.enter) { draft = d }
     }
 
     private func resetMode() {
         guard var d = draft else { return }
         d.mobile = HomeWidgets.defaultLayout.mobile
-        withAnimation(ObMotion.mid) { draft = d }
+        withAnimation(ObMotion.enter) { draft = d }
     }
 
     /// The strip's ✕ (web hideEverywhere): hide the widget on every layout and save right away.

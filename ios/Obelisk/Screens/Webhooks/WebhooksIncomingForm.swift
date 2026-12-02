@@ -30,7 +30,6 @@ struct WebhooksIncomingForm: View {
         NavigationStack {
             if let created {
                 WebhooksRevealContent(model: model, item: created) { dismiss() }
-                    .transition(.opacity)
             } else {
                 form
             }
@@ -157,9 +156,7 @@ struct WebhooksIncomingForm: View {
         if let url {
             Haptics.success()
             detent = .large
-            withAnimation(ObMotion.standard) {
-                created = WebhooksRevealItem(kind: .url(hook, url), fresh: true)
-            }
+            created = WebhooksRevealItem(kind: .url(hook, url), fresh: true)
         } else {
             store.toasts.show("저장했어요")
             dismiss()
@@ -255,7 +252,7 @@ struct WebhooksRevealContent: View {
             } label: {
                 HStack(spacing: 6) {
                     if busy {
-                        ProgressView().controlSize(.small)
+                        ObSpinner(size: 14)
                     } else {
                         Image(systemName: "play")
                     }
@@ -273,10 +270,8 @@ struct WebhooksRevealContent: View {
                 .font(ObFont.sub.weight(.medium))
                 .foregroundStyle(ok ? Ob.okText : Ob.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
-                .transition(.opacity)
             }
             Spacer(minLength: 0)
         }
-        .animation(ObMotion.standard, value: result?.id)
     }
 }

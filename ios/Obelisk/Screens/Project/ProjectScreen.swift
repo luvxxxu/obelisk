@@ -459,6 +459,7 @@ private struct ProjectProgressBar: View {
             }
         }
         .frame(height: 3)
+        // web Progress: width over --dur-slow --ease-out
         .animation(ObMotion.slow, value: value)
         .accessibilityHidden(true)
     }

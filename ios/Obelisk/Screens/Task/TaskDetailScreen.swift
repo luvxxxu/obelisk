@@ -178,12 +178,17 @@ struct TaskDetailContent: View {
                         .accessibilityLabel("작업 제목")
                         .focused($focus, equals: .title)
                         .submitLabel(.done)
-                        .onChange(of: title) { _, v in
+                        .onChange(of: title) { old, v in
                             guard v.contains("\n") else { return }
-                            // Return commits the title (no line breaks in titles, like the web).
-                            var s = v
-                            while s.hasSuffix("\n") { s.removeLast() }
-                            title = s.replacingOccurrences(of: "\n", with: " ")
+                            // Return commits the title (no line breaks in titles, like the web). Pressed
+                            // mid-title it adds nothing; pasted lines join with spaces.
+                            if v.count == old.count + 1, v.replacingOccurrences(of: "\n", with: "") == old {
+                                title = old
+                            } else {
+                                var s = v
+                                while s.hasSuffix("\n") { s.removeLast() }
+                                title = s.replacingOccurrences(of: "\n", with: " ")
+                            }
                             focus = nil
                         }
                 }

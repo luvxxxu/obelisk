@@ -364,7 +364,7 @@ struct JevSettingsView: View {
                         Task { await save() }
                     } label: {
                         HStack(spacing: 6) {
-                            if busy { ProgressView().controlSize(.small).tint(Ob.onPrimary) }
+                            if busy { ObSpinner(size: 14).foregroundStyle(Ob.onPrimary) }
                             Text(saveLabel)
                         }
                     }
@@ -387,7 +387,6 @@ struct JevSettingsView: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .animation(ObMotion.standard, value: service)
     }
 
     private func modelChip(_ id: String) -> some View {

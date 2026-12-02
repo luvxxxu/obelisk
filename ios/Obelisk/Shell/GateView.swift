@@ -35,7 +35,7 @@ struct GateView: View {
                 header
 
                 if !loaded {
-                    ProgressView()
+                    ObSpinner()
                         .frame(maxWidth: .infinity, minHeight: 120)
                 } else {
                     VStack(alignment: .leading, spacing: ObSpace.lg) {
@@ -46,14 +46,11 @@ struct GateView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .obCallout(.danger)
-                            .transition(.opacity)
                         }
                         if unverified, changing {
                             changeForm
-                                .transition(.opacity)
                         } else {
                             buttons
-                                .transition(.opacity)
                         }
                         if let note {
                             Text(note)
@@ -61,7 +58,6 @@ struct GateView: View {
                                 .foregroundStyle(Ob.text3)
                                 .frame(maxWidth: .infinity)
                                 .multilineTextAlignment(.center)
-                                .transition(.opacity)
                         }
                     }
                 }
@@ -78,13 +74,12 @@ struct GateView: View {
             .padding(.top, 72)
             .padding(.bottom, ObSpace.xxxl)
             .frame(maxWidth: 480)
+            // The web's auth card `enter` (fade, rise 4pt); what changes inside it changes without motion.
+            .obEntrance(y: 4, ObMotion.enter)
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
         .obPage()
-        .animation(ObMotion.standard, value: changing)
-        .animation(ObMotion.standard, value: error)
-        .animation(ObMotion.standard, value: note)
         .task { await loadMe() }
         // Confirmed in Safari, or approved meanwhile: coming back is enough.
         .task(id: phase) {

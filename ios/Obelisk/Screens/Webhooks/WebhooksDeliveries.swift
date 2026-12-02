@@ -196,13 +196,13 @@ struct WebhooksDeliveryDetail: View {
                     Button {
                         Task {
                             if let next = await model.redeliver(hookId, e) {
-                                withAnimation(ObMotion.standard) { current = next.id }
+                                withAnimation(ObMotion.pop) { current = next.id }
                             }
                         }
                     } label: {
                         HStack(spacing: 6) {
                             if model.redelivering == e.id {
-                                ProgressView().controlSize(.small)
+                                ObSpinner(size: 14)
                             } else {
                                 Image(systemName: "arrow.clockwise")
                             }
@@ -217,7 +217,8 @@ struct WebhooksDeliveryDetail: View {
             .padding(.top, ObSpace.md)
             .padding(.bottom, 96)
             .id(e.id)
-            .transition(.opacity)
+            // web .logDetail wh-in: the new delivery fades in (--dur, --ease-out); the old one is gone at once.
+            .transition(.asymmetric(insertion: .opacity, removal: .identity))
         }
         .refreshable { await model.loadLog(hookId) }
     }

@@ -285,6 +285,63 @@ enum ObMotion {
     static let slow = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.36)
     /// entrances (--ease-out)
     static let enter = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.26)
+    /// menus, popovers and small entrances (--dur 0.18s, --ease-out): Popover pop, SelectionBar barIn,
+    /// QuickAdd in, home slot-in / fade-in
+    static let pop = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.18)
+    /// tooltips, the date picker's pop (--dur-fast 0.12s, --ease-out)
+    static let popFast = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.12)
+    /// a slow state change (--dur-slow 0.36s, --ease): a completed title greying out
+    static let slowState = Animation.timingCurve(0.2, 0, 0, 1, duration: 0.36)
+    /// the completion strike drawing across the words (--dur-slow 0.36s, --ease-in-out)
+    static let draw = Animation.timingCurve(0.65, 0, 0.35, 1, duration: 0.36)
+
+    /// web TASK_ROW_COMPLETE_MS: a completing row stays in place this long before it moves to the done list.
+    static let completeMs = 600
+
+    /// Seconds, for delays (`.delay(ObMotion.Dur.standard)`).
+    enum Dur {
+        static let fast = 0.12
+        static let standard = 0.18
+        static let mid = 0.26
+        static let slow = 0.36
+    }
+}
+
+/// A CSS `animation:` on mount: the view starts from `opacity`/`offset`/`scale` and settles to rest once,
+/// when it first appears (web keyframes such as `route-in`, `pop`, `rise`, `toastIn`). With Reduce Motion
+/// it only fades.
+struct ObEntrance: ViewModifier {
+    var opacity: Double = 0
+    var x: CGFloat = 0
+    var y: CGFloat = 0
+    var scale: CGFloat = 1
+    var anchor: UnitPoint = .center
+    var animation: Animation = ObMotion.pop
+    var delay: Double = 0
+
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : opacity)
+            .offset(x: shown || reduce ? 0 : x, y: shown || reduce ? 0 : y)
+            .scaleEffect(shown || reduce ? 1 : scale, anchor: anchor)
+            .onAppear {
+                guard !shown else { return }
+                withAnimation(animation.delay(delay)) { shown = true }
+            }
+    }
+}
+
+extension View {
+    /// See `ObEntrance`. Defaults to a plain fade (web `fade-in`, --dur --ease-out).
+    func obEntrance(
+        opacity: Double = 0, x: CGFloat = 0, y: CGFloat = 0, scale: CGFloat = 1, anchor: UnitPoint = .center,
+        _ animation: Animation = ObMotion.pop, delay: Double = 0
+    ) -> some View {
+        modifier(ObEntrance(opacity: opacity, x: x, y: y, scale: scale, anchor: anchor, animation: animation, delay: delay))
+    }
 }
 
 // MARK: - Theme preference (라이트 · 다크 · 시스템)

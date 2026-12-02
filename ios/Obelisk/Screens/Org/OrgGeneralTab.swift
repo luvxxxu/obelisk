@@ -208,7 +208,7 @@ struct OrgDeleteSheet: View {
                 } label: {
                     ZStack {
                         Text("영구 삭제").opacity(busy ? 0 : 1)
-                        if busy { ProgressView().tint(.white) }
+                        if busy { ObSpinner().foregroundStyle(.white) }
                     }
                 }
                 .buttonStyle(.ob(.danger, size: .large, fullWidth: true))

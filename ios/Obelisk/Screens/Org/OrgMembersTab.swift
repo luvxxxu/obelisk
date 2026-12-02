@@ -288,12 +288,11 @@ struct OrgInvitesSection: View {
                         ForEach(invites) { inv in row(inv) }
                     }
                 } else {
-                    ProgressView()
+                    ObSpinner()
                         .frame(maxWidth: .infinity)
                         .orgRow(vertical: ObSpace.lg)
                 }
             }
-            .animation(ObMotion.standard, value: invites)
         }
         .task(id: "\(store.workspace?.id ?? "")|\(reload)") { await load() }
         .onReceive(NotificationCenter.default.publisher(for: .orgInvitesChanged)) { _ in

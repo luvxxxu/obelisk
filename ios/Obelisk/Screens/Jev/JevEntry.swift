@@ -103,7 +103,7 @@ struct JevStrip: View {
             JevStripCard(todayCount: todayCount)
         } else if onDismiss != nil || !inviteDismissed {
             JevStripNotice(kind: .invite, onDismiss: onDismiss) {
-                withAnimation(ObMotion.standard) { inviteDismissed = true }
+                inviteDismissed = true
             }
         }
     }

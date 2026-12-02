@@ -266,6 +266,8 @@ struct ListsTimeline: View {
                     .frame(width: CGFloat(diffDays(orig.e, orig.s) + 1) * Self.dayW - 6, height: barH)
                     .offset(x: m.x(orig.s) + 3, y: top)
                     .allowsHitTesting(false)
+                    // web .ghost has no motion: it is there or not
+                    .transition(.identity)
             }
 
             ListsTimelineBar(
@@ -284,7 +286,9 @@ struct ListsTimeline: View {
             .padding(.vertical, Self.barInset)
             .contentShape(Rectangle())
             .offset(x: m.x(live.s) + 3 - Self.reach, y: top - Self.barInset)
-            .animation(isDragged ? ObMotion.fast : ObMotion.standard, value: live)
+            // web .bar: left/width over --dur --ease when dates change; .barDragging has `transition: none`,
+            // so the held bar follows the finger day by day without easing.
+            .animation(isDragged ? nil : ObMotion.standard, value: live)
             .zIndex(isDragged ? 2 : 1)
             .gesture(barGesture(t, orig: orig, m: m, resizable: resizable), including: canDrag ? .all : .subviews)
             .simultaneousGesture(TapGesture().onEnded { if drag == nil { router.openTask(t.id) } })
@@ -307,8 +311,12 @@ struct ListsTimeline: View {
                     .frame(height: 18)
                     .background(Ob.bg, in: RoundedRectangle(cornerRadius: ObRadius.xs))
                     .offset(x: m.x(live.e) + Self.dayW + 2, y: top + (barH - 18) / 2)
-                    .transition(.opacity)
                     .allowsHitTesting(false)
+                    // web .shiftTag tagIn: a fade from 0 over --dur --ease-out; it goes at once. The web draws
+                    // "+n일" and "n일 충돌" as two tags, so switching between them fades in again.
+                    .obEntrance()
+                    .transition(.identity)
+                    .id(im.kind == .shifted)
             }
         }
     }
@@ -841,13 +849,17 @@ private struct ListsTimelineBar: View {
             .frame(width: max(width, 8), height: height)
             .opacity(done ? 0.45 : 1)
             .shadow(color: .black.opacity(lifted ? 0.18 : 0), radius: lifted ? 10 : 0, y: lifted ? 4 : 0)
-            .animation(ObMotion.fast, value: lifted)
+            // .barDragging sets `transition: none`: picking a bar up shows the lift at once; putting it down
+            // fades the shadow and outline back over --dur-fast.
+            .animation(lifted ? nil : ObMotion.fast, value: lifted)
     }
 
     private var grip: some View {
         Capsule()
             .fill(ink.opacity(lifted ? 0.8 : 0.5))
             .frame(width: 2, height: 12)
+            // web .handleR::after keeps its own opacity transition (--dur-fast) both ways
+            .animation(ObMotion.fast, value: lifted)
     }
 
     private var fill: Color {
@@ -977,10 +989,11 @@ private struct ListsTimelineHost: ViewModifier {
                 if let readout {
                     ListsTimelineHUD(readout: readout)
                         .padding(.top, ObSpace.sm)
-                        .transition(.opacity)
+                        // web .dragTip has no motion: it shows with the drag and goes with it
+                        .transition(.identity)
                 }
             }
-            .animation(ObMotion.fast, value: readout == nil)
+            .animation(nil, value: readout == nil)
     }
 }
 

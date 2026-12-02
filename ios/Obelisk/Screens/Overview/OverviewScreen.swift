@@ -233,7 +233,7 @@ struct OverviewScreen: View {
             }
             if loading {
                 HStack(spacing: 6) {
-                    ProgressView().controlSize(.small)
+                    ObSpinner(size: 14)
                     Text("다른 공간 불러오는 중")
                         .font(ObFont.footnote)
                         .foregroundStyle(Ob.text3)

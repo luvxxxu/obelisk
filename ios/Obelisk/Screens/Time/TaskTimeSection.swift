@@ -6,6 +6,18 @@ struct TaskOddsLine: View {
     var task: TaskItem
     @Environment(AppStore.self) private var store
     @Environment(Router.self) private var router
+    /// The plan the shown odds were asked for (`oddsKey`).
+    @State private var askedFor: String?
+
+    /// What this task's odds rest on (web oddsKey): when one of these changes, the cached odds are stale.
+    private var oddsKey: String {
+        let parts: [String] = [
+            task.status.rawValue, task.startDate ?? "-", task.dueDate ?? "-", task.dueTime ?? "-",
+            task.estimateMinutes.map(String.init) ?? "-", String(task.actual), task.fixed ? "1" : "0",
+            String(task.priority), task.assigneeIds.joined(separator: ","), String(store.blockers(of: task.id).count),
+        ]
+        return parts.joined(separator: "|")
+    }
 
     var body: some View {
         let o = store.odds?.odds(task.id)
@@ -44,7 +56,19 @@ struct TaskOddsLine: View {
                     }
                 }
                 .padding(.horizontal, ObSpace.xs)
-                .task(id: task.dueDate ?? "-") { await store.loadOdds() }
+                // Reload when the task's plan changed since the odds were asked for, or when they were
+                // dropped (a new estimate): the store's cache alone would keep the old date's odds.
+                .task(id: "\(oddsKey)|\(store.odds == nil)") {
+                    let key = oddsKey
+                    let changed = askedFor != nil && askedFor != key
+                    askedFor = key
+                    if changed {
+                        // Debounced like the web, so the write that changed it lands first.
+                        try? await Task.sleep(for: .milliseconds(700))
+                        guard !Task.isCancelled else { return }
+                    }
+                    await store.loadOdds(force: changed)
+                }
             }
         }
     }
@@ -218,6 +242,8 @@ struct TaskTimeSection: View {
                     Capsule().fill(over ? Ob.warn : Ob.text2)
                         .frame(width: geo.size.width * min(1, ratio))
                 }
+                // web .meterFill: width glides (--dur-mid, --ease) as time is added.
+                .animation(ObMotion.mid, value: ratio)
             }
             .frame(width: 64, height: 3)
             Text(over ? "\(formatDurationKo(actual - estimate)) 넘음" : "예상의 \(percentKo(ratio))")

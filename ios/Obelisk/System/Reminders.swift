@@ -57,15 +57,16 @@ enum Reminders {
 
     /// Called by AppStore 0.8 s after its data changes.
     static func sync(_ store: AppStore) {
-        guard store.status == .ready, let user = store.user else { return }
-        let live = Array(store.tasks.values)
+        guard store.status == .ready, let user = store.user, let workspace = store.workspace else { return }
+        // In an organization, only what is assigned to you (as in the overview), not everyone's tasks.
+        let live = store.tasks.values.filter { isMine($0, workspace.kind, user.id) }
         let projects = Dictionary(store.projects.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         let tz = user.timezone
         syncTask?.cancel()
         syncTask = Task {
             let overview = await OverviewCache.fresh()
             guard !Task.isCancelled else { return }
-            await schedule(live: live, overview: overview, projectNames: projects, timezone: tz)
+            await schedule(live: live, workspaceId: workspace.id, overview: overview, projectNames: projects, timezone: tz)
         }
     }
 
@@ -73,7 +74,8 @@ enum Reminders {
     static func sync(snapshot: Snapshot) async {
         let overview = await OverviewCache.fresh(force: true)
         let projects = Dictionary(snapshot.projects.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
-        await schedule(live: snapshot.tasks, overview: overview, projectNames: projects, timezone: snapshot.timezone)
+        let live = snapshot.tasks.filter { isMine($0, snapshot.workspace.kind, snapshot.userId) }
+        await schedule(live: live, workspaceId: snapshot.workspace.id, overview: overview, projectNames: projects, timezone: snapshot.timezone)
     }
 
     static func clearAll() {
@@ -118,7 +120,8 @@ enum Reminders {
         var taskId: String?
     }
 
-    private static func schedule(live: [TaskItem], overview: Overview?, projectNames: [String: String], timezone tz: String) async {
+    /// `live`: your own tasks in the open workspace `workspaceId`, as the app has them now.
+    private static func schedule(live: [TaskItem], workspaceId ws: String, overview: Overview?, projectNames: [String: String], timezone tz: String) async {
         let prefs = ReminderPrefs.current
         let center = UNUserNotificationCenter.current()
         let existing = await center.pendingIdentifiers().filter { $0.hasPrefix(prefix) }
@@ -130,12 +133,10 @@ enum Reminders {
             for t in overview.tasks { byId[t.task.id] = t.task }
             for p in overview.projects where names[p.id] == nil { names[p.id] = p.name }
         }
-        let liveIds = Set(live.map(\.id))
+        // The open workspace comes from `live` alone: tasks deleted or handed to someone else here are
+        // gone from it, so their overview copies go too.
+        byId = byId.filter { $0.value.workspaceId != ws }
         for t in live { byId[t.id] = t }
-        // Tasks of the open workspace that were deleted locally are gone from `live`; drop their overview copy.
-        if let ws = live.first?.workspaceId {
-            byId = byId.filter { $0.value.workspaceId != ws || liveIds.contains($0.key) }
-        }
         let tasks = byId.values.filter(\.isActive)
 
         var out: [Pending] = []
@@ -185,7 +186,12 @@ enum Reminders {
         out.sort { $0.fire < $1.fire }
         out = Array(out.prefix(cap))
 
-        center.removePendingNotificationRequests(withIdentifiers: existing)
+        // A "10분 뒤 다시 알림" stays while its task is still open (it isn't rebuilt from the tasks).
+        let snoozed = "\(prefix)snooze."
+        let openIds = Set(tasks.map(\.id))
+        center.removePendingNotificationRequests(withIdentifiers: existing.filter { id in
+            !id.hasPrefix(snoozed) || !openIds.contains(String(id.dropFirst(snoozed.count).prefix { $0 != "." }))
+        })
         guard !out.isEmpty, prefs.anything, await authorize() else { return }
         for p in out {
             let content = UNMutableNotificationContent()
@@ -199,7 +205,9 @@ enum Reminders {
             } else {
                 content.threadIdentifier = "digest"
             }
-            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: p.fire)
+            var comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: p.fire)
+            // Pinned to a zone, so it still fires at that moment if the phone's time zone changes (travel).
+            comps.timeZone = .current
             let req = UNNotificationRequest(identifier: p.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false))
             await center.addRequest(req)
         }

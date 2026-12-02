@@ -134,6 +134,22 @@ struct SearchSheet: View {
             SearchCommand(id: "new", label: "새 작업 만들기", symbol: "plus", group: "명령") { [router] in
                 router.present(.init(id: "new-task", detents: [.medium, .large]) { NewTaskSheet(prefill: router.newTaskPrefill) })
             },
+            // The rest of the web palette's 명령 that the app has: what ⌘Z / ⌘⇧Z would do now, 약속하기 전에, 시간표.
+            SearchCommand(id: "undo", label: "실행 취소", hint: store.history.undoLabel ?? "되돌릴 작업 없음", symbol: "arrow.uturn.backward", group: "명령", muted: !store.history.canUndo) { [router, store] in
+                router.dismissSheet()
+                Task { await store.history.undo() }
+            },
+            SearchCommand(id: "redo", label: "다시 실행", hint: store.history.redoLabel ?? "다시 실행할 작업 없음", symbol: "arrow.uturn.forward", group: "명령", muted: !store.history.canRedo) { [router, store] in
+                router.dismissSheet()
+                Task { await store.history.redo() }
+            },
+            SearchCommand(id: "commit", label: "약속하기 전에 · 가능한 날짜 계산", hint: "언제까지 된다고 말할 수 있을까", symbol: "calendar.badge.checkmark", group: "명령") { [router] in
+                router.present(.init(id: "commit-new", detents: [.large]) { CommitSheet() })
+            },
+            SearchCommand(id: "plan", label: "오늘 시간표 열기", hint: "할 일을 빈 시간에 배치", symbol: "clock", group: "명령") { [router] in
+                AppGroup.defaults.set(TodayMode.schedule.rawValue, forKey: "today.mode")
+                Self.open(router, .today)
+            },
         ]
         if store.user?.jev.connected ?? false {
             base += [
@@ -160,6 +176,7 @@ struct SearchSheet: View {
             go("trash", "휴지통", .trash, hint: "지운 작업 되살리기"),
             settings("ai", "AI 연결 (MCP · Skill)", .ai),
             settings("jev", "Jev 설정", .jev, hint: "판단 모델 연결"),
+            settings("planning", "일정 계획 설정", .planning, hint: "근무 시간 · 집중 비율"),
             settings("settings", "설정", nil),
         ]
         if store.isOrg {
@@ -176,8 +193,8 @@ struct SearchSheet: View {
                 symbol: w.kind == .personal ? "person" : "building.2",
                 group: "공간"
             ) { [router, store] in
-                router.dismissSheet()
-                router.open(.home)
+                // Also from a pushed screen (⌘K over a task): nothing of the old space stays on top.
+                Self.open(router, .home)
                 Task { await store.switchWorkspace(w.id) }
             }
         }

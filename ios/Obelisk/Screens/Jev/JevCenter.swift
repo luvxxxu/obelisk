@@ -95,6 +95,9 @@ final class JevCenter {
                 self.revision &+= 1
             } catch {
                 if let e = error as? APIError, e.isUnauthorized {
+                    // Signed out mid-request: left .loading under this key, signing back in to the same plan
+                    // would never ask again (`follow` skips a key it already has).
+                    if let self, self.key == key { self.resetPriorities() }
                     store.report(error)
                     return
                 }
@@ -247,19 +250,16 @@ final class JevCenter {
             await store.refresh()
         }
 
-        let after = store.tasks
-        var undoIds = order
-        for (id, d) in before where written[id] == nil {
-            if let a = after[id], a.startDate != d.start || a.dueDate != d.due { undoIds.append(id) }
-        }
-        let undo = undoIds.compactMap { id -> DateChange? in
-            guard let d = before[id], after[id] != nil || written[id] != nil else { return nil }
+        // Only the rows the server wrote whose dates changed (web `changed`): a date the refresh brought in from
+        // someone else is not part of this postpone, and undoing must not put it back.
+        let undo = order.compactMap { id -> DateChange? in
+            guard let d = before[id], let w = written[id], w.startDate != d.start || w.dueDate != d.due else { return nil }
             return DateChange(taskId: id, startDate: d.start, dueDate: d.due)
         }
 
         // Redo puts back the dates the postpone wrote.
         let redo = undo.compactMap { u -> DateChange? in
-            guard let t = written[u.taskId] ?? after[u.taskId] else { return nil }
+            guard let t = written[u.taskId] else { return nil }
             return DateChange(taskId: t.id, startDate: t.startDate, dueDate: t.dueDate)
         }
 

@@ -182,7 +182,7 @@ final class Router {
             selection.reset()
         }
         self.page = page
-        withAnimation(ObMotion.mid) { sidebarOpen = false }
+        withAnimation(ObMotion.enter) { sidebarOpen = false }
     }
 
     func push(_ d: Destination) {
@@ -200,7 +200,7 @@ final class Router {
 
     /// 설정 home, or one page directly.
     func openSettings(_ page: SettingsPage? = nil) {
-        withAnimation(ObMotion.mid) { sidebarOpen = false }
+        withAnimation(ObMotion.enter) { sidebarOpen = false }
         path.append(page.map(Destination.settings) ?? Destination.settingsHome)
     }
 
@@ -213,7 +213,7 @@ final class Router {
     }
 
     func toggleSidebar() {
-        withAnimation(ObMotion.mid) { sidebarOpen.toggle() }
+        withAnimation(ObMotion.enter) { sidebarOpen.toggle() }
     }
 
     /// Signed out: the next account starts on 홈, not on what the last one had open.
@@ -231,7 +231,7 @@ final class Router {
     /// 서버 관리 on a given tab (pushes it unless it is already the top screen; AdminView follows `adminFocus`).
     func openAdmin(_ focus: AdminFocus) {
         adminFocus = focus
-        withAnimation(ObMotion.mid) { sidebarOpen = false }
+        withAnimation(ObMotion.enter) { sidebarOpen = false }
         if !adminOnTop { path.append(Destination.settings(.admin)) }
         adminOnTop = true
     }

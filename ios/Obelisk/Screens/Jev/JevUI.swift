@@ -194,7 +194,7 @@ struct JevLoadingRows: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: ObSpace.sm) {
-                ProgressView().controlSize(.small)
+                ObSpinner(size: 14)
                 Text(label)
                     .font(ObFont.sub)
                     .foregroundStyle(Ob.text2)
@@ -302,7 +302,7 @@ struct JevGroup<Rows: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 guard collapsible else { return }
-                withAnimation(ObMotion.standard) { open.toggle() }
+                open.toggle() // opens and closes at once, as on the web
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: ObSpace.sm) {
                     Text(title)
@@ -319,10 +319,9 @@ struct JevGroup<Rows: View>: View {
                     }
                     Spacer(minLength: 0)
                     if collapsible {
-                        Image(systemName: "chevron.down")
+                        Image(systemName: open ? "chevron.up" : "chevron.down")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Ob.text3)
-                            .rotationEffect(.degrees(open ? 180 : 0))
                     }
                 }
                 .frame(minHeight: collapsible ? ObSize.row : 32)
@@ -338,7 +337,6 @@ struct JevGroup<Rows: View>: View {
                     Hairline()
                     rows()
                 }
-                .transition(.opacity)
             }
         }
     }
@@ -389,7 +387,7 @@ struct JevFooter<Label: View>: View {
             Button(action: action) {
                 HStack(spacing: 6) {
                     if busy {
-                        ProgressView().controlSize(.small).tint(Ob.onPrimary)
+                        ObSpinner(size: 14).foregroundStyle(Ob.onPrimary)
                     }
                     label()
                 }

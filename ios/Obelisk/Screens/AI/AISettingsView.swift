@@ -329,7 +329,7 @@ struct AISettingsView: View {
                     } label: {
                         HStack(spacing: 5) {
                             if creating {
-                                ProgressView().controlSize(.small)
+                                ObSpinner(size: 14)
                             } else {
                                 Image(systemName: "plus").font(.system(size: 13, weight: .semibold))
                             }

@@ -17,6 +17,15 @@ struct TrashScreen: View {
     /// Waiting on 영구 삭제 in the confirm dialog.
     @State private var purging: [TrashItem] = []
     @State private var confirmEmpty = false
+    /// Rows whose dust has taken over (hidden until they fold away).
+    @State private var dissolving: Set<String> = []
+    /// Where each row on screen is, for the dust (written on scroll: not observed, so no re-render).
+    @State private var frames = RowFrames()
+
+    @MainActor
+    final class RowFrames {
+        var rects: [String: CGRect] = [:]
+    }
 
     struct Day: Identifiable {
         var id: ISODate { date }
@@ -136,6 +145,9 @@ struct TrashScreen: View {
     private func row(_ item: TrashItem) -> some View {
         let selecting = router.selection.isActive
         return TrashRow(item: item)
+            .opacity(dissolving.contains(item.id) ? 0 : 1)
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frames.rects[item.id] = $0 }
+            .onDisappear { frames.rects[item.id] = nil }
             // In 선택 모드 a tap picks the row (the list does it); the tap menu waits.
             .gesture(TapGesture().onEnded {
                 if item.canRestore { acting = item } else { store.toasts.error("되살릴 권한이 없는 작업이에요") }
@@ -231,23 +243,44 @@ struct TrashScreen: View {
 
     /// Back into the lists (undo from the toast moves them back here).
     private func restore(_ ids: [String]) async {
+        let picked = router.selection.ids
         guard let r = await store.restoreTasks(ids) else { return }
         let gone = Set(r.tasks.map(\.id) + r.missing)
-        withAnimation(ObMotion.standard) { items?.removeAll { gone.contains($0.id) } }
-        router.selection.end()
+        // They leave at once (web drop()); the toast says where they went.
+        items?.removeAll { gone.contains($0.id) }
+        // Selection mode ends once every pick went; one row from its menu leaves the others picked (web unpick).
+        if !picked.isEmpty, picked.isSubset(of: Set(ids)) { router.selection.end() }
+    }
+
+    /// The rows of `ids` that are on screen turn to dust, top to bottom, a beat apart; returns when it is
+    /// time to fold them. Rows off screen just fold.
+    private func dissolve(_ ids: [String]) async {
+        let shown = ids.compactMap { id in frames.rects[id].map { (id, $0) } }.sorted { $0.1.minY < $1.1.minY }
+        var quiet = Transaction()
+        quiet.disablesAnimations = true
+        await Dissolve.run(shown.map(\.1)) { i in
+            withTransaction(quiet) { _ = dissolving.insert(shown[i].0) }
+        }
     }
 
     private func purge(_ ids: [String]) async {
+        let picked = router.selection.ids
         guard await store.purgeTrash(ids) != nil else { return }
         let gone = Set(ids)
-        withAnimation(ObMotion.standard) { items?.removeAll { gone.contains($0.id) } }
-        router.selection.end()
+        // Deleted on the server: the rows break into dust and their space closes (web dissolve()).
+        await dissolve(ids)
+        withAnimation(ObMotion.mid) { items?.removeAll { gone.contains($0.id) } }
+        dissolving.subtract(gone)
+        if !picked.isEmpty, picked.isSubset(of: Set(ids)) { router.selection.end() }
         store.toasts.show(ids.count == 1 ? "영구 삭제했어요" : "작업 \(ids.count)개를 영구 삭제했어요")
     }
 
     private func empty() async {
         guard let n = await store.emptyTrash() else { return }
-        withAnimation(ObMotion.standard) { items?.removeAll(where: \.canRestore) }
+        let gone = (items ?? []).filter(\.canRestore).map(\.id)
+        await dissolve(gone)
+        withAnimation(ObMotion.mid) { items?.removeAll(where: \.canRestore) }
+        dissolving.subtract(gone)
         store.toasts.show(n > 0 ? "휴지통을 비웠어요 · 작업 \(n)개" : "휴지통을 비웠어요")
     }
 }

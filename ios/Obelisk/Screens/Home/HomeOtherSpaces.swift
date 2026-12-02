@@ -37,7 +37,7 @@ struct HomeOtherSpaces: View {
                     if let error = feed.errorText(for: store) {
                         Text("다른 공간을 불러오지 못했어요 · \(error)")
                     } else {
-                        ProgressView().controlSize(.small)
+                        ObSpinner(size: 14)
                         Text("다른 공간 불러오는 중")
                     }
                 }

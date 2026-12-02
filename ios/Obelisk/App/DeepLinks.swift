@@ -43,9 +43,9 @@ enum DeepLinks {
                 }
             }
         case "page":
-            if let slug = parts.first, let page = Page(slug: slug) { router.open(page) }
+            if let slug = parts.first, let page = Page(slug: slug) { openPage(page, router) }
         case "projects":
-            if let id = parts.first { router.open(.project(id)) }
+            if let id = parts.first { openPage(.project(id), router) }
         case "new":
             router.present(.init(id: "new-task", detents: [.medium, .large]) {
                 NewTaskSheet(prefill: NewTask(title: query["title"] ?? "", notes: query["notes"] ?? ""))
@@ -77,5 +77,13 @@ enum DeepLinks {
         default:
             break
         }
+    }
+
+    /// A page from outside (widget, notification, link): nothing pushed or presented stays on top of it,
+    /// also when it is the page already showing (`Router.open` keeps the path then).
+    private static func openPage(_ page: Page, _ router: Router) {
+        router.dismissSheet()
+        router.path = NavigationPath()
+        router.open(page)
     }
 }

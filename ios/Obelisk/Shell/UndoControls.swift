@@ -43,7 +43,8 @@ struct UndoControls: ViewModifier {
     /// Like iOS's shake to undo: ask first (a shake is easy to do by accident), say nothing when there is
     /// nothing to undo, and leave a shake while typing to UIKit's own alert for the text.
     private func shaken() {
-        guard shake == nil, router.sheet == nil, router.fullScreen == nil else { return }
+        // Nothing presented over the shell (a screen's own sheet, a dialog): the alert couldn't show over it.
+        guard shake == nil, router.sheet == nil, router.fullScreen == nil, !UIApplication.obPresenting else { return }
         guard !(UIResponder.obFirstResponder is UITextInput) else { return }
         let h = store.history
         guard !h.busy, h.canUndo || h.canRedo else { return }

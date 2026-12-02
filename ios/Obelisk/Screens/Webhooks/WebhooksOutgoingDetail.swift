@@ -51,7 +51,7 @@ struct WebhooksOutgoingDetail: View {
                         }
                         Spacer(minLength: 0)
                         if model.testing == h.id {
-                            ProgressView().controlSize(.small).accessibilityLabel("테스트 보내는 중")
+                            ObSpinner(size: 14, label: "테스트 보내는 중")
                         }
                     }
                     Text(maskWebhookUrl(h.url))

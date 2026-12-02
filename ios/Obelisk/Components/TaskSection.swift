@@ -82,13 +82,14 @@ struct TaskSection<Aside: View>: View {
         HStack(spacing: ObSpace.sm) {
             if collapsible {
                 Button {
-                    let folded = collapsed
-                    withAnimation(ObMotion.standard) { router.selection.setCollapsed(title, !folded) }
+                    // web TaskGroup: the rows come and go at once; only the chevron turns (--dur --ease).
+                    router.selection.setCollapsed(title, !collapsed)
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 11, weight: .semibold))
                             .rotationEffect(.degrees(collapsed ? 0 : 90))
+                            .animation(ObMotion.standard, value: collapsed)
                             .foregroundStyle(Ob.text3)
                         label(title)
                     }

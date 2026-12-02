@@ -41,7 +41,7 @@ struct PlanningSettingsView: View {
                     Task { await save() }
                 } label: {
                     HStack(spacing: 6) {
-                        if saving { ProgressView().controlSize(.small).tint(Ob.onPrimary) }
+                        if saving { ObSpinner(size: 14).foregroundStyle(Ob.onPrimary) }
                         Text("저장")
                     }
                 }
@@ -135,7 +135,8 @@ struct PlanningSettingsView: View {
     private var breaksSection: some View {
         OrgSection("쉬는 시간", lead: "점심처럼 매일 비우는 시간이에요. 이 시간에는 계획을 넣지 않아요.") {
             Button {
-                let start = max(hours.start, "12:00")
+                // After the last break, so a second 추가 doesn't stack another 12:00–13:00 on the first.
+                let start = max(hours.start, hours.breaks.map(\.end).max() ?? "12:00")
                 let end = fromMinutes(min(toMinutes(hours.end), toMinutes(start) + 60))
                 if start < end { hours.breaks.append(TimeSpanHM(start: start, end: end)) }
             } label: {
@@ -152,10 +153,10 @@ struct PlanningSettingsView: View {
                 OrgCard {
                     ForEach(hours.breaks.indices, id: \.self) { i in
                         HStack(spacing: ObSpace.sm) {
-                            DatePicker("시작", selection: Self.dateBinding($hours.breaks[i].start), displayedComponents: .hourAndMinute)
+                            DatePicker("시작", selection: Self.dateBinding(breakBinding(i).start), displayedComponents: .hourAndMinute)
                                 .labelsHidden()
                             Text("–").foregroundStyle(Ob.text3)
-                            DatePicker("끝", selection: Self.dateBinding($hours.breaks[i].end), displayedComponents: .hourAndMinute)
+                            DatePicker("끝", selection: Self.dateBinding(breakBinding(i).end), displayedComponents: .hourAndMinute)
                                 .labelsHidden()
                             Spacer(minLength: 0)
                             Button {
@@ -175,6 +176,14 @@ struct PlanningSettingsView: View {
                 }
             }
         }
+    }
+
+    /// A removed row can still be read once while SwiftUI tears it down: never index past the end.
+    private func breakBinding(_ i: Int) -> Binding<TimeSpanHM> {
+        Binding(
+            get: { i < hours.breaks.count ? hours.breaks[i] : TimeSpanHM(start: "12:00", end: "13:00") },
+            set: { if i < hours.breaks.count { hours.breaks[i] = $0 } }
+        )
     }
 
     private var focusRow: some View {

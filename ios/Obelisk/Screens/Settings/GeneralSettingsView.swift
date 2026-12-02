@@ -174,18 +174,8 @@ struct GeneralSettingsView: View {
                             .foregroundStyle(Ob.text3)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Picker("테마", selection: Binding(
-                        get: { theme },
-                        set: { t in
-                            Haptics.select()
-                            withAnimation(ObMotion.mid) { theme = t }
-                        }
-                    )) {
-                        ForEach(Self.themes) { t in
-                            Text(t.label).tag(t)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    // web 설정 › 화면: the same segmented control as the account menu, and the same crossfade.
+                    ThemeSegments(theme: theme, options: Self.themes, height: 36) { ThemeSwitch.apply($0) }
                 }
                 .orgRow()
             }

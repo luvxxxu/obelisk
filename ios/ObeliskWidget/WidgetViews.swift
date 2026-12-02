@@ -14,12 +14,15 @@ struct WidgetModel {
     var workspace: String
     var projects: [String: Project]
 
-    init(_ s: Snapshot) {
-        today = s.currentToday
-        overdue = s.overdueTasks
-        todays = s.todayTasks
-        doneToday = s.doneTodayCount
-        report = s.forecastReport
+    /// `date` is the entry's: WidgetKit draws the later entries of a timeline ahead of their time.
+    init(_ s: Snapshot, at date: Date) {
+        let now = clockNow(s.timezone, now: date)
+        let day = now.date
+        today = day
+        overdue = sortTasks(selectView(s.tasks, .overdue, day, now))
+        todays = sortTasks(selectView(s.tasks, .today, day).filter { !isOverdue($0, day, now) })
+        doneToday = s.tasks.filter { $0.status == .done && completedOn($0, s.timezone) == day }.count
+        report = forecast(planItems(s.tasks), s.dependencies, day)
         workspace = s.workspace.name
         projects = Dictionary(s.projects.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     }
@@ -46,7 +49,7 @@ struct TodayWidgetView: View {
 
     var body: some View {
         if let s = entry.snapshot {
-            let m = WidgetModel(s)
+            let m = WidgetModel(s, at: entry.date)
             switch family {
             case .accessoryCircular: circular(m)
             case .accessoryRectangular: rectangular(m)
@@ -98,7 +101,7 @@ struct TodayWidgetView: View {
     }
 
     private func list(_ m: WidgetModel, limit: Int) -> some View {
-        let now = clockNow(entry.snapshot?.timezone)
+        let now = clockNow(entry.snapshot?.timezone, now: entry.date)
         let rows = Array(m.list.prefix(limit))
         return VStack(alignment: .leading, spacing: 0) {
             header(m)
@@ -223,7 +226,7 @@ struct RiskWidgetView: View {
 
     var body: some View {
         if let s = entry.snapshot {
-            let m = WidgetModel(s)
+            let m = WidgetModel(s, at: entry.date)
             let sum = m.report.summary
             let tone: Tone = sum.conflictCount > 0 ? .danger : (sum.delayedCount > 0 ? .warn : .ok)
             switch family {

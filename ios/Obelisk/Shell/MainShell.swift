@@ -16,6 +16,8 @@ struct MainShell: View {
             let base: CGFloat = router.sidebarOpen ? width : 0
             let x = min(max(base + drag, 0), width)
             let progress = width > 0 ? x / width : 0
+            // The dim follows the finger mid-swipe; otherwise it is simply on or off (web .scrim).
+            let scrim: Double = drag != 0 ? progress : (router.sidebarOpen ? 1 : 0)
 
             ZStack(alignment: .leading) {
                 SidebarView()
@@ -27,24 +29,28 @@ struct MainShell: View {
 
                 content
                     .frame(width: geo.size.width)
+                    // The page only: the dim on top stays reachable as VoiceOver's "메뉴 닫기".
+                    .accessibilityHidden(router.sidebarOpen)
                     .overlay {
-                        // Dim + tap/drag-to-close while the sidebar is showing.
-                        if progress > 0 {
-                            Rectangle()
-                                .fill(scheme == .dark ? Color.white.opacity(0.06 * progress) : Color.black.opacity(0.12 * progress))
-                                .ignoresSafeArea()
-                                .contentShape(Rectangle())
-                                .onTapGesture { close() }
-                                .gesture(closeDrag(width: width))
-                                .accessibilityLabel("메뉴 닫기")
-                                .accessibilityAddTraits(.isButton)
-                        }
+                        // Dim + tap/drag-to-close while the sidebar is showing. Like the web's drawer scrim it
+                        // fades in (--dur, --ease) as the sidebar opens and is gone the moment it closes.
+                        Rectangle()
+                            .fill(scheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.12))
+                            .opacity(scrim)
+                            .animation(router.sidebarOpen ? ObMotion.standard : nil, value: router.sidebarOpen)
+                            .ignoresSafeArea()
+                            .contentShape(Rectangle())
+                            .onTapGesture { close() }
+                            .gesture(closeDrag(width: width))
+                            .allowsHitTesting(router.sidebarOpen)
+                            .accessibilityHidden(!router.sidebarOpen)
+                            .accessibilityLabel("메뉴 닫기")
+                            .accessibilityAddTraits(.isButton)
                     }
                     .overlay(alignment: .leading) {
                         if progress > 0 { Hairline(vertical: true).ignoresSafeArea() }
                     }
                     .offset(x: x)
-                    .accessibilityHidden(router.sidebarOpen)
             }
             // Swipe from the left edge to open, at a page's root (deeper, the edge swipe goes back). Off in
             // 선택 모드: the list's circles sit at that edge and its two-finger pan must not wait for it.
@@ -130,10 +136,11 @@ struct MainShell: View {
             }
     }
 
-    /// Finish a swipe: animate from where the finger left it to fully open or closed.
+    /// Finish a swipe: animate from where the finger left it to fully open or closed
+    /// (the web drawer's slide: --dur-mid, --ease-out).
     private func settle(open: Bool) {
         let wasOpen = router.sidebarOpen
-        withAnimation(ObMotion.mid) {
+        withAnimation(ObMotion.enter) {
             router.sidebarOpen = open
             drag = 0
         }
@@ -141,7 +148,7 @@ struct MainShell: View {
     }
 
     private func close() {
-        withAnimation(ObMotion.mid) { router.sidebarOpen = false }
+        withAnimation(ObMotion.enter) { router.sidebarOpen = false }
     }
 }
 
@@ -234,6 +241,8 @@ struct PageView: View {
         let selecting = router.selection.isActive
         screen
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // web route-in: each page fades and rises 4pt as it opens (PageView is re-identified per page).
+            .obEntrance(y: 4, ObMotion.enter)
             .obPage()
             // Dragging a list down puts the keyboard away (composer, inline edits).
             .scrollDismissesKeyboard(.interactively)
@@ -247,6 +256,8 @@ struct PageView: View {
                     ZStack(alignment: .bottom) {
                         if page.showsComposer, canCompose {
                             Composer(page: page)
+                                // Part of the page on the web, so it enters with it.
+                                .obEntrance(y: 4, ObMotion.enter)
                                 .opacity(selecting ? 0 : 1)
                                 .allowsHitTesting(!selecting)
                                 .accessibilityHidden(selecting)
@@ -256,9 +267,9 @@ struct PageView: View {
                             SelectionBar()
                         }
                     }
-                    .animation(ObMotion.standard, value: selecting)
+                    // No fade between the composer and the selection bar: the bar plays its own barIn,
+                    // and things leave at once (web BulkBar / QuickAdd).
                 }
-                .animation(ObMotion.mid, value: store.running?.entry.id)
             }
     }
 
@@ -331,9 +342,13 @@ struct ToastOverlay: View {
                 .padding(.horizontal, ObSpace.lg)
                 .frame(minHeight: 44)
                 .obGlass(in: Capsule())
+                // web Toast toastIn: from 12px lower and transparent, over --dur-mid --ease-out (each new
+                // toast plays it: `.id` below gives it a fresh identity)
+                .obEntrance(y: 12, ObMotion.enter)
                 .padding(.horizontal, ObSpace.lg)
                 .padding(.bottom, raised ? 84 + (store.running != nil ? 52 : 0) : ObSpace.lg)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                // The web removes a toast at once (timeout, ✕ or an action): no exit motion.
+                .transition(.identity)
                 .gesture(DragGesture(minimumDistance: 10).onEnded { v in
                     if v.translation.height > 10 { toasts.dismiss() }
                 })
@@ -342,7 +357,10 @@ struct ToastOverlay: View {
                 .accessibilityAddTraits(.updatesFrequently)
             }
         }
-        .animation(ObMotion.mid, value: toasts.current?.id)
+        // Nothing around a toast animates it in or out, and the stack jumps up over the selection bar at once
+        // (web body[data-dock] .toaster has no transition).
+        .animation(nil, value: toasts.current?.id)
+        .animation(nil, value: raised)
     }
 }
 

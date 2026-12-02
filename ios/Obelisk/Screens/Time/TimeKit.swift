@@ -72,11 +72,13 @@ struct MinutesEditorSheet: View {
                 }
                 HStack(spacing: 0) {
                     Picker("시간", selection: $hours) {
-                        ForEach(0 ..< 24, id: \.self) { Text("\($0)시간").tag($0) }
+                        // Past 23 only for a value that already is (a long task's 실제 시간, a typed 24h).
+                        ForEach(0 ..< max(24, initial / 60 + 1, hours + 1), id: \.self) { Text("\($0)시간").tag($0) }
                     }
                     .pickerStyle(.wheel)
                     Picker("분", selection: $minutes) {
-                        ForEach(Array(stride(from: 0, to: 60, by: 5)), id: \.self) { Text("\($0)분").tag($0) }
+                        // 5-minute steps, plus the exact minute of the value (a timer's 47분 stays 47분).
+                        ForEach(Self.minuteSteps([initial % 60, minutes]), id: \.self) { Text("\($0)분").tag($0) }
                     }
                     .pickerStyle(.wheel)
                 }
@@ -88,8 +90,8 @@ struct MinutesEditorSheet: View {
                     .onSubmit(apply)
                     .onChange(of: text) { _, v in
                         if let m = parseDuration(v) ?? Int(v.trimmingCharacters(in: .whitespaces)).flatMap({ $0 > 0 && $0 <= 1440 ? $0 : nil }) {
-                            hours = min(23, m / 60)
-                            minutes = (m % 60) / 5 * 5
+                            hours = m / 60
+                            minutes = m % 60
                         }
                     }
                 Spacer(minLength: 0)
@@ -111,9 +113,13 @@ struct MinutesEditorSheet: View {
             }
         }
         .onAppear {
-            hours = min(23, initial / 60)
-            minutes = (initial % 60) / 5 * 5
+            hours = initial / 60
+            minutes = initial % 60
         }
+    }
+
+    private static func minuteSteps(_ extra: [Int]) -> [Int] {
+        Array(Set(stride(from: 0, to: 60, by: 5)).union(extra)).sorted()
     }
 
     private func apply() {
@@ -177,7 +183,8 @@ struct RunningTimerPill: View {
             .frame(height: 44)
             .obGlass(in: Capsule(), interactive: true)
             .padding(.horizontal, ObSpace.md)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            // web pillIn: drops 4pt into place as a clock starts; stopping removes it at once.
+            .obEntrance(y: -4, ObMotion.enter)
         }
     }
 

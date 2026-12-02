@@ -54,27 +54,25 @@ struct RootView: View {
     @AppStorage("obelisk-theme", store: AppGroup.defaults) private var theme: ThemePref = .system
 
     var body: some View {
+        // No crossfade between these (the web swaps them at once): each brings its own entrance
+        // (the page's route-in, the auth card's enter, the splash logo's splash-in).
         ZStack {
             Ob.bg.ignoresSafeArea()
             switch store.status {
             case .ready:
                 MainShell()
-                    .transition(.opacity)
             case .unauthenticated:
                 LoginView()
-                    .transition(.opacity)
             case .gated:
                 // Signed in, not let in yet: confirm the address or wait for approval.
                 GateView(gate: store.gate ?? .pendingApproval)
                     .id(store.gate)
-                    .transition(.opacity)
             case .error:
                 SplashView(error: store.error) { Task { await store.load() } }
             case .idle, .loading:
                 SplashView()
             }
         }
-        .animation(ObMotion.mid, value: store.status)
         // Signed out (or the session ended): the next account opens on 홈. A link opened after this
         // (an invite while signed out) still sets its sheet for after the login.
         .onChange(of: store.status) { old, new in
@@ -135,8 +133,8 @@ struct SplashView: View {
 
     var body: some View {
         VStack(spacing: ObSpace.lg) {
-            LogoMark(size: error == nil ? 36 : 28)
             if let error {
+                LogoMark(size: 28)
                 Text(error)
                     .font(ObFont.body)
                     .foregroundStyle(Ob.text2)
@@ -144,6 +142,11 @@ struct SplashView: View {
                 if let retry {
                     Button("다시 시도", action: retry).buttonStyle(.obOutline)
                 }
+            } else {
+                // web splash-in: the mark waits a beat (the web's own 0.15s), then fades in (--dur-slow, --ease-out),
+                // so a fast load never flashes it.
+                LogoMark(size: 36)
+                    .obEntrance(ObMotion.slow, delay: 0.15)
             }
         }
         .padding(ObSpace.xxl)

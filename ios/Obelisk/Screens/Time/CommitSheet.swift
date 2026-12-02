@@ -239,7 +239,8 @@ struct CommitSheet: View {
                 natural(report)
                 strip(report)
             }
-            .opacity(loading ? 0.55 : 1)
+            // web .options[data-loading]: dims while it recalculates (--dur, --ease).
+            .opacity(loading ? 0.6 : 1)
             .animation(ObMotion.standard, value: loading)
         } else if loading {
             LoadingView(label: "계산하는 중")
@@ -274,7 +275,8 @@ struct CommitSheet: View {
                         Text("밀리는 일 \(o.harmed.count)개")
                             .font(ObFont.footnote.weight(.semibold))
                             .foregroundStyle(Ob.warnText)
-                        ForEach(o.harmed.prefix(6), id: \.taskId) { h in
+                        // One task can be harmed twice (late and conflict), so the task id alone isn't unique.
+                        ForEach(o.harmed.prefix(6), id: \.self) { h in
                             harmRow(h)
                         }
                     }
@@ -370,6 +372,8 @@ struct CommitSheet: View {
                     RoundedRectangle(cornerRadius: 4)
                         .fill(selected ? Ob.primary : good ? Ob.ok.opacity(0.75) : Ob.text4)
                         .frame(height: max(3, 72 * d.probability))
+                        // web .barFill: height glides (--dur-mid, --ease) when the chances change.
+                        .animation(ObMotion.mid, value: d.probability)
                 }
                 .frame(width: 30, height: 72)
                 Circle()
@@ -385,6 +389,7 @@ struct CommitSheet: View {
             .padding(.vertical, 4)
             .padding(.horizontal, 2)
             .background(selected ? Ob.surface2 : .clear, in: RoundedRectangle(cornerRadius: ObRadius.sm))
+            .animation(ObMotion.fast, value: selected)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(formatShortKo(d.date)) \(percentKo(d.probability))\(d.harmed > 0 ? ", 밀리는 일 \(d.harmed)개" : "")")
@@ -401,7 +406,8 @@ struct CommitSheet: View {
 
     // MARK: footer
 
-    private var chosen: ISODate? { picked ?? result?.report.safe?.date }
+    /// As on the web: with no safe date in reach, the earliest one is offered.
+    private var chosen: ISODate? { picked ?? result?.report.safe?.date ?? result?.report.earliest?.date }
 
     @ViewBuilder
     private var footer: some View {
@@ -410,7 +416,7 @@ struct CommitSheet: View {
                 Task { await commit(date) }
             } label: {
                 HStack(spacing: 6) {
-                    if busy { ProgressView().controlSize(.small).tint(Ob.onPrimary) }
+                    if busy { ObSpinner(size: 14).foregroundStyle(Ob.onPrimary) }
                     Text(task == nil ? "\(formatShortKo(date))로 추가" : "마감을 \(formatShortKo(date))로")
                 }
             }
@@ -432,7 +438,8 @@ struct CommitSheet: View {
             dismiss()
             try? await Task.sleep(for: .milliseconds(400))
             guard let cur = store.task(id) else { return }
-            store.requestDateChange(id, AppStore.spanEndingOn(cur, date))
+            // The promise is the due date: the start stays, unless it would come after it (web CommitDialog).
+            store.requestDateChange(id, TimedSpan(startDate: cur.startDate.map { min($0, date) }, dueDate: date))
             return
         }
         var input = prefill ?? NewTask(title: "")

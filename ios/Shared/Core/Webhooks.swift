@@ -205,6 +205,37 @@ struct WebhookTaskRef: Codable, Hashable, Sendable {
     var url: String
 }
 
+extension WebhookTaskRef {
+    private enum CodingKeys: String, CodingKey {
+        case id, ref, number, title, status, priority, startDate, startTime, dueDate, dueTime, fixed, project, assignees, url
+    }
+    /// A delivery stored before tasks could have several people (kept for a month) has `assignee`.
+    private enum LegacyKeys: String, CodingKey { case assignee }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        ref = try c.decode(String.self, forKey: .ref)
+        number = try c.decode(Int.self, forKey: .number)
+        title = try c.decode(String.self, forKey: .title)
+        status = try c.decode(TaskStatus.self, forKey: .status)
+        priority = try c.decode(Priority.self, forKey: .priority)
+        startDate = try c.decodeIfPresent(String.self, forKey: .startDate)
+        startTime = try c.decodeIfPresent(String.self, forKey: .startTime)
+        dueDate = try c.decodeIfPresent(String.self, forKey: .dueDate)
+        dueTime = try c.decodeIfPresent(String.self, forKey: .dueTime)
+        fixed = try c.decode(Bool.self, forKey: .fixed)
+        project = try c.decodeIfPresent(WebhookNamedRef.self, forKey: .project)
+        if let list = try c.decodeIfPresent([WebhookNamedRef].self, forKey: .assignees) {
+            assignees = list
+        } else {
+            let legacy = try decoder.container(keyedBy: LegacyKeys.self).decodeIfPresent(WebhookNamedRef.self, forKey: .assignee)
+            assignees = legacy.map { [$0] } ?? []
+        }
+        url = try c.decode(String.self, forKey: .url)
+    }
+}
+
 struct WebhookWorkspaceRef: Codable, Hashable, Sendable {
     var id: String
     var name: String

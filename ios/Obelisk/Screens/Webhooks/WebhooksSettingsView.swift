@@ -340,7 +340,7 @@ struct WebhooksOutgoingRow: View {
             .opacity(hook.enabled ? 1 : 0.55)
             Spacer(minLength: 0)
             if testing {
-                ProgressView()
+                ObSpinner()
                     .controlSize(.small)
                     .accessibilityLabel("테스트 보내는 중")
             } else {

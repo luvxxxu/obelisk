@@ -1,13 +1,20 @@
 import SwiftUI
 
-/// Round task checkbox (web TaskRow Checkbox). Priority tints the ring (높음 red · 보통 amber · 낮음 blue),
-/// "doing" shows a half-filled disc, done is filled with the primary colour.
+/// Round task checkbox (web noon-ui Checkbox). Priority tints the ring (높음 red · 보통 amber · 낮음 blue),
+/// "doing" shows a half-filled disc, done is filled with the primary colour. Colours change over --dur-fast;
+/// with `animate` (a row completing) the tick draws in once (--dur-mid --ease-out, 0.04s in). Nothing bounces.
 struct TaskCheckbox: View {
     var status: TaskStatus
     var priority: Priority
     var disabled = false
     var size: CGFloat = 22
+    /// Play the completion once: the tick draws in. Set while a row is completing.
+    var animate = false
     var onToggle: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    /// How much of the tick is drawn (it is only ever below 1 while it draws in).
+    @State private var drawn: CGFloat = 1
 
     var body: some View {
         let done = status == .done
@@ -18,30 +25,45 @@ struct TaskCheckbox: View {
             ZStack {
                 Circle()
                     .fill(done ? Ob.primary : (priority == 3 ? Ob.dangerSoft : Color.clear))
-                Circle()
-                    .strokeBorder(done ? Ob.primary : ring, lineWidth: 1.5)
+                if disabled, !done {
+                    // Read-only: a dashed ring (web .check:disabled).
+                    Circle()
+                        .strokeBorder(ring, style: StrokeStyle(lineWidth: 1.5, dash: [2.5, 2.5]))
+                } else {
+                    Circle()
+                        .strokeBorder(done ? Ob.primary : ring, lineWidth: 1.5)
+                }
                 if status == .doing, !done {
                     Circle()
                         .trim(from: 0, to: 0.5)
-                        .rotation(.degrees(90))
+                        .rotation(.degrees(-90))
                         .fill(ring)
-                        .padding(3.5)
+                        .padding(2.5 + 1.5)
                 }
-                if done {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: size * 0.48, weight: .bold))
-                        .foregroundStyle(Ob.onPrimary)
-                        .transition(.opacity)
-                }
+                // The web's SVG tick (viewBox 24, stroke 3) at size − 6.
+                TickShape()
+                    .trim(from: 0, to: drawn)
+                    .stroke(Ob.onPrimary, style: StrokeStyle(lineWidth: 3 * (size - 6) / 24, lineCap: .round, lineJoin: .round))
+                    .frame(width: size - 6, height: size - 6)
+                    .opacity(done ? 1 : 0)
             }
             .frame(width: size, height: size)
             .padding(11)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CheckPressStyle())
         .disabled(disabled)
-        .opacity(disabled ? 0.5 : 1)
-        .animation(ObMotion.standard, value: done)
+        .opacity(disabled ? 0.45 : 1)
+        .animation(ObMotion.fast, value: done)
+        .onChange(of: done) { _, now in
+            guard now, animate, !reduce else { return }
+            var quiet = Transaction()
+            quiet.disablesAnimations = true
+            withTransaction(quiet) { drawn = 0 }
+            DispatchQueue.main.async {
+                withAnimation(ObMotion.enter.delay(0.04)) { drawn = 1 }
+            }
+        }
         .accessibilityLabel(disabled ? "보기 전용" : done ? "완료 취소" : "완료")
     }
 
@@ -50,7 +72,51 @@ struct TaskCheckbox: View {
         case 3: Ob.danger
         case 2: Ob.warn
         case 1: Ob.info
-        default: status == .doing ? Ob.info : Ob.text4
+        default: status == .doing ? Ob.info : Ob.borderStrong
+        }
+    }
+}
+
+/// web Checkbox path "m5 12.5 4.5 4.5L19 7.5" in a 24 × 24 box.
+private struct TickShape: Shape {
+    func path(in r: CGRect) -> Path {
+        let k = min(r.width, r.height) / 24
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + 5 * k, y: r.minY + 12.5 * k))
+        p.addLine(to: CGPoint(x: r.minX + 9.5 * k, y: r.minY + 17 * k))
+        p.addLine(to: CGPoint(x: r.minX + 19 * k, y: r.minY + 7.5 * k))
+        return p
+    }
+}
+
+/// web .check:active: scale(0.94) over --dur-fast.
+private struct CheckPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(ObMotion.fast, value: configuration.isPressed)
+    }
+}
+
+/// A task title with the web's strike: a 1pt line in the text's own colour at 58% of each line box, drawn
+/// across the words left to right, line after line, as `progress` goes 0 → 1 (web .titleText background-size).
+struct StrikeRenderer: TextRenderer, Animatable {
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
+        for line in layout { ctx.draw(line) }
+        guard progress > 0 else { return }
+        let lines = layout.map { $0.typographicBounds.rect }
+        var left = lines.reduce(0) { $0 + $1.width } * min(1, progress)
+        for r in lines where left > 0 {
+            let w = min(r.width, left)
+            left -= w
+            ctx.fill(Path(CGRect(x: r.minX, y: r.minY + (r.height - 1) * 0.58, width: w, height: 1)), with: .foreground)
         }
     }
 }
@@ -77,6 +143,7 @@ struct TaskRow: View {
         let editable = store.canEdit(task)
         let active = task.isActive
         let done = task.status == .done || completing
+        let struck = done || task.status == .canceled
         let selecting = editMode?.wrappedValue.isEditing == true
 
         HStack(alignment: .top, spacing: 0) {
@@ -87,6 +154,7 @@ struct TaskRow: View {
                     status: done ? .done : task.status,
                     priority: task.priority,
                     disabled: !editable,
+                    animate: completing,
                     onToggle: complete
                 )
                 .padding(.leading, -11 + ObSpace.xs)
@@ -96,11 +164,18 @@ struct TaskRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
+                    // web TaskRow completing: the strike draws in (--dur-slow --ease-in-out), then the
+                    // title greys (--dur-slow --ease, a --dur later). Otherwise the strike is just there and
+                    // the colour changes over --dur.
                     Text(task.title)
                         .font(ObFont.body)
-                        .foregroundStyle(done || task.status == .canceled ? Ob.text3 : Ob.text)
-                        .strikethrough(done || task.status == .canceled, color: Ob.text4)
                         .lineLimit(2)
+                        .animation(completing ? ObMotion.draw : nil) {
+                            $0.textRenderer(StrikeRenderer(progress: struck ? 1 : 0))
+                        }
+                        .animation(completing ? ObMotion.slowState.delay(ObMotion.Dur.standard) : ObMotion.standard) {
+                            $0.foregroundStyle(struck ? Ob.text3 : Ob.text)
+                        }
                     if !task.notes.isEmpty {
                         Image(systemName: "text.alignleft")
                             .font(.system(size: 11))
@@ -109,6 +184,10 @@ struct TaskRow: View {
                     }
                 }
                 meta(active: active)
+                    // Done and canceled rows' meta rests at 70% (web .done .meta), fading there while completing.
+                    .animation(completing ? ObMotion.slowState.delay(ObMotion.Dur.standard) : nil) {
+                        $0.opacity(struck ? 0.7 : 1)
+                    }
             }
             .padding(.vertical, 11)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -248,9 +327,13 @@ struct TaskRow: View {
             Task { await store.toggleDone(task.id) }
             return
         }
-        withAnimation(ObMotion.standard) { completing = true }
+        // A second tap while the tick plays would toggle it straight back (two toggles, two toasts).
+        guard !completing else { return }
+        // web TaskRow complete(): the row plays its completion in place for TASK_ROW_COMPLETE_MS, then
+        // the task is marked done (and leaves a list of open work without a further animation).
+        completing = true
         Task {
-            try? await Task.sleep(for: .milliseconds(380))
+            try? await Task.sleep(for: .milliseconds(ObMotion.completeMs))
             await store.toggleDone(task.id)
             completing = false
         }
