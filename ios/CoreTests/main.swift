@@ -12,6 +12,7 @@ runJevTests()
 runWebhooksTests()
 runFormatTests()
 runTaskTextTests()
+runFitTests()
 runParityTests()
 
 let total = TestRun.passed + TestRun.failedTests

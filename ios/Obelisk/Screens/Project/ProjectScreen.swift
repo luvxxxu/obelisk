@@ -3,8 +3,8 @@ import UIKit
 
 /// 프로젝트 (web app/(app)/projects/[id]/page.tsx): name (renamable with manage access), progress and
 /// meta line, the slice of the live forecast that reaches this project, its tasks as a list or a
-/// timeline (remembered, web usePref 'project-mode'), and the ••• menu: 공유 (organizations),
-/// 이름 바꾸기 · 색상 · 다른 공간으로 옮기기 · 보관 · 삭제 (manage access).
+/// timeline (remembered, web usePref 'project-mode'), and the ••• menu: 날짜에 맞추기 (FitSheet),
+/// 공유 (organizations), 이름 바꾸기 · 색상 · 다른 공간으로 옮기기 · 보관 · 삭제 (manage access).
 struct ProjectScreen: View {
     var projectId: String
 
@@ -154,7 +154,7 @@ private struct ProjectContent: View {
         ListsHeader {
             titleView
         } actions: {
-            if store.isOrg || manage { menu(data) }
+            if store.isOrg || manage || !data.active.isEmpty { menu(data) }
         } extra: {
             VStack(alignment: .leading, spacing: ObSpace.md) {
                 stats(data, risk)
@@ -281,6 +281,14 @@ private struct ProjectContent: View {
 
     private func menu(_ data: ProjectData) -> some View {
         Menu {
+            if !data.active.isEmpty {
+                Button {
+                    router.present(.init(id: "fit-\(project.id)", detents: [.large]) { FitSheet(projectId: project.id) })
+                } label: {
+                    Label("날짜에 맞추기", systemImage: "scope")
+                }
+                if store.isOrg || manage { Divider() }
+            }
             if store.isOrg {
                 Button {
                     router.present(.init(id: "share", detents: [.large]) { ShareProjectSheet(projectId: project.id) })

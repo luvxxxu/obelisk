@@ -78,6 +78,9 @@ enum Ob {
     static let primaryHover = Color(light: 0x333333, dark: 0xD4D4D4)
     static let onPrimary = Color(light: 0xFFFFFF, dark: 0x000000)
     static let accentSoft = Color(lightRGBA: (0, 0, 0, 0.05), darkRGBA: (255, 255, 255, 0.08))
+    /// the chosen segment of a segmented control (--segment-bg) and its 1px lift
+    static let segmentBg = Color(lightRGBA: (255, 255, 255, 1), darkRGBA: (255, 255, 255, 0.14))
+    static let segmentShadow = Color(lightRGBA: (0, 0, 0, 0.06), darkRGBA: (0, 0, 0, 0.4))
 
     // semantic
     static let info = Color(light: 0x2563EB, dark: 0x60A5FA)

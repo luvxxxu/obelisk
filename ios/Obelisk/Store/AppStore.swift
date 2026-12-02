@@ -386,6 +386,7 @@ final class AppStore {
     struct TaskResponse: Codable { var task: TaskItem }
     struct TasksResponse: Codable { var tasks: [TaskItem] }
 
+    /// Put tasks the server sent back into the store (also used by AppStore+Fit.swift).
     func upsert(_ list: [TaskItem]) {
         localWrites += 1
         for t in list { tasks[t.id] = t }
