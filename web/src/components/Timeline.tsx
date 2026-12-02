@@ -1,7 +1,7 @@
 'use client';
 
 import type { Task } from '@obelisk/core';
-import { Timeline as TimelineView, TimelineScale, type TimelineMove, type TimelinePreview, type TimelineRow } from 'noon-ui';
+import { Timeline as TimelineView, TimelineScale, type TimelineMarker, type TimelineMove, type TimelinePreview, type TimelineRow } from 'noon-ui';
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { useClock } from '@/lib/clock';
 import { previewFor, previewGroup, requestDateChange, requestGroupChange } from '@/lib/reschedule';
@@ -56,7 +56,19 @@ function selectFromTimeline(id: string, { toggle }: { toggle: boolean }) {
 
 const closePanel = () => selectTask(null);
 
-export function Timeline({ tasks, emptyHint }: { tasks: Task[]; emptyHint?: string }) {
+export function Timeline({
+  tasks,
+  emptyHint,
+  dimmed,
+  marker = null,
+}: {
+  tasks: Task[];
+  emptyHint?: string;
+  /** Rows to fade (backward planning: what the dial would move past the target). */
+  dimmed?: ReadonlySet<string>;
+  /** A day to mark with a line (the target date). */
+  marker?: TimelineMarker | null;
+}) {
   const app = useApp();
   const { today, deps, projects } = app;
   const picked = usePicked();
@@ -86,8 +98,9 @@ export function Timeline({ tasks, emptyHint }: { tasks: Task[]; emptyHint?: stri
       canceled: t.status === 'canceled',
       fixed: t.fixed,
       color: t.projectId ? (colors.get(t.projectId) ?? null) : null,
+      dimmed: dimmed?.has(t.id) ?? false,
     }));
-  }, [tasks, projects]);
+  }, [tasks, projects, dimmed]);
 
   // ⌘A here: there are no list rows, so the bars on the timeline are what "all" means.
   useSelectAll(() => tasks.filter((t) => t.startDate || t.dueDate).map((t) => t.id));
@@ -120,6 +133,7 @@ export function Timeline({ tasks, emptyHint }: { tasks: Task[]; emptyHint?: stri
       onClearPicks={clearPicks}
       onBoxStart={closePanel}
       emptyHint={emptyHint}
+      marker={marker}
       actionBar={[...picked].some((id) => app.tasks[id]) ? <BulkBar variant="inline" /> : undefined}
     />
   );

@@ -8,6 +8,7 @@ import { ImpactView } from '@/components/ImpactView';
 import { MoveProjectDialog } from '@/components/MoveProjectDialog';
 import { Button, ConfirmModal, Icon, isEnter, MenuItem, MenuLabel, MenuSeparator, Popover, Progress, Segment, SegmentedControl, tip, useDisclosure } from 'noon-ui';
 import { QuickAdd } from '@/components/QuickAdd';
+import { ScopeDial, type ScopePreview } from '@/components/ScopeDial';
 import { ShareDialog } from '@/components/ShareDialog';
 import { Timeline } from '@/components/Timeline';
 import { EmptyState, Page, TaskGroup, ViewHeader } from '@/components/View';
@@ -34,6 +35,9 @@ export default function ProjectPage() {
   const menuRef = useRef<HTMLButtonElement>(null);
   const menu = useDisclosure();
   const del = useDisclosure();
+  // 날짜에 맞추기: the dial panel sits above the timeline; what it would move fades there.
+  const [fitOpen, setFitOpen] = useState(false);
+  const [scope, setScope] = useState<ScopePreview | null>(null);
 
   useEffect(() => setName(project?.name ?? ''), [project?.name]);
 
@@ -75,6 +79,9 @@ export default function ProjectPage() {
     };
     return { touched, slip, report };
   }, [fc, id]);
+
+  const target = fitOpen ? (scope?.target ?? null) : null;
+  const marker = useMemo(() => (target ? { date: target, label: '목표' } : null), [target]);
 
   if (!project) {
     return (
@@ -141,6 +148,22 @@ export default function ProjectPage() {
                 공유
               </Button>
             )}
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={fitOpen && mode === 'timeline'}
+              onClick={() => {
+                if (fitOpen && mode === 'timeline') setFitOpen(false);
+                else {
+                  setMode('timeline');
+                  setFitOpen(true);
+                }
+              }}
+              {...tip('목표일까지 끝내려면 무엇을 빼거나 미뤄야 하는지', { side: 'bottom' })}
+            >
+              <Icon name="target" size={15} />
+              날짜에 맞추기
+            </Button>
             <SegmentedControl size="sm" role="group" aria-label="보기 방식">
               <Segment aria-pressed={mode === 'list'} onClick={() => setMode('list')}>
                 <Icon name="list" size={14} /> 리스트
@@ -250,7 +273,16 @@ export default function ProjectPage() {
       </ViewHeader>
 
       {mode === 'timeline' ? (
-        <Timeline tasks={[...data.active, ...data.done.slice(0, 20)]} />
+        <>
+          {fitOpen && (
+            <ScopeDial key={project.id} project={project} active={data.active} readOnly={readOnly} onPreview={setScope} onClose={() => setFitOpen(false)} />
+          )}
+          <Timeline
+            tasks={[...data.active, ...data.done.slice(0, 20)]}
+            dimmed={fitOpen ? scope?.dimmed : undefined}
+            marker={marker}
+          />
+        </>
       ) : (
         <>
           {!readOnly && <QuickAdd projectId={project.id} placeholder={`${project.name}에 할 일 추가`} />}

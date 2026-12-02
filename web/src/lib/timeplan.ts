@@ -218,8 +218,11 @@ export async function saveWorkHours(hours: WorkHours) {
 const odds = cell<{ key: string; data: OddsResponse } | null>(null);
 let oddsInflight: { key: string; p: Promise<void> } | null = null;
 
-/** What the odds depend on: the open space's active work, its links, and recorded time. */
-function oddsKey(): string {
+/**
+ * What the odds depend on: the open space's active work, its links, and recorded time. Anything that
+ * forecasts from the schedule (the odds here, backward planning in fit.ts) recomputes when it changes.
+ */
+export function scheduleKey(): string {
   const s = getState();
   const parts: string[] = [s.workspace?.id ?? '', s.today, String(timeVersion.get())];
   for (const t of Object.values(s.tasks)) {
@@ -250,7 +253,7 @@ export function useOdds(enabled = true): { data: OddsResponse | null; byTask: Ma
   const app = useApp();
   const cur = odds.use();
   useTimeVersion();
-  const key = useMemo(() => (app.status === 'ready' ? oddsKey() : ''), [app]);
+  const key = useMemo(() => (app.status === 'ready' ? scheduleKey() : ''), [app]);
   const timer = useRef<number | null>(null);
   useEffect(() => {
     if (!enabled || !key || cur?.key === key) return;
