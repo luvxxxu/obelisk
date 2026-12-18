@@ -16,13 +16,19 @@ export interface PopoverProps {
   align?: 'start' | 'end';
   width?: number;
   className?: string;
+  /** The panel's id, for the opener's `aria-controls`. */
+  id?: string;
+  /** The panel's accessible name (it is a `dialog`). */
+  'aria-label'?: string;
+  /** Focused as soon as the panel is placed and shown (a search field inside it). */
+  initialFocus?: RefObject<HTMLElement | null>;
 }
 
 /**
  * Anchored floating panel in a portal. Opens below its anchor, flips above when there is no room,
  * stays 8px inside the viewport, and closes on an outside press or Escape.
  */
-export function Popover({ anchor, open, onClose, children, align = 'start', width, className }: PopoverProps) {
+export function Popover({ anchor, open, onClose, children, align = 'start', width, className, id, 'aria-label': ariaLabel, initialFocus }: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
@@ -57,6 +63,12 @@ export function Popover({ anchor, open, onClose, children, align = 'start', widt
     };
   }, [open, anchor, align]);
 
+  // Hidden until it is placed, and a hidden element can't take focus: wait for the first placement.
+  const placed = pos !== null;
+  useEffect(() => {
+    if (open && placed) initialFocus?.current?.focus({ preventScroll: true });
+  }, [open, placed, initialFocus]);
+
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
@@ -87,6 +99,8 @@ export function Popover({ anchor, open, onClose, children, align = 'start', widt
       className={cx(s.popover, className)}
       style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, width, visibility: pos ? 'visible' : 'hidden' }}
       role="dialog"
+      id={id}
+      aria-label={ariaLabel}
     >
       {children}
     </div>,

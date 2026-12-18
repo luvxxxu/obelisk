@@ -120,7 +120,7 @@ const taskEntries = (): ContextMenuEntry[] => [
 
 /** Opens at (x, y) at first; right-click the area to open it again at the pointer. */
 function Demo(args: ContextMenuProps) {
-  const [at, setAt] = useState<{ x: number; y: number } | null>({ x: args.x, y: args.y });
+  const [at, setAt] = useState<{ x: number; y: number } | null>({ x: args.x ?? 0, y: args.y ?? 0 });
   const [n, setN] = useState(0);
   const open = (e: MouseEvent) => {
     // A right-click inside the menu (it bubbles here through the portal) is already handled.
@@ -168,7 +168,7 @@ const meta = {
       story: { inline: false, height: '520px' },
       description: {
         component:
-          '우클릭한 자리에 여는 메뉴입니다. 하위 메뉴 한 단계와, 하위 메뉴를 패널(달력 같은)로 바꾸는 `panel`을 지원합니다. ↑↓ Home End로 움직이고 →로 하위 메뉴를 열고 ←로 닫으며, Enter나 Space로 실행, Esc나 Tab으로 닫습니다. 글자 키는 그 단축키(`key`)나 그 글자로 시작하는 항목으로 갑니다. 열려 있는 동안 키를 먼저 받아 목록의 단축키가 뒤에서 동작하지 않게 하고, 바깥을 눌러 닫을 때는 `markDismissPress`로 표시해 그 아래 목록이 선택을 풀지 않게 합니다. 버튼에 붙은 메뉴에는 `Popover`를 쓰세요.',
+          '우클릭한 자리에 여는 메뉴입니다. 하위 메뉴 한 단계와, 하위 메뉴를 패널(달력 같은)로 바꾸는 `panel`을 지원합니다. ↑↓ Home End로 움직이고 →로 하위 메뉴를 열고 ←로 닫으며, Enter나 Space로 실행, Esc나 Tab으로 닫습니다. 글자 키는 그 단축키(`key`)나 그 글자로 시작하는 항목으로 갑니다. 열려 있는 동안 키를 먼저 받아 목록의 단축키가 뒤에서 동작하지 않게 하고, 바깥을 눌러 닫을 때는 `markDismissPress`로 표시해 그 아래 목록이 선택을 풀지 않게 합니다. 버튼(⋯ 더 보기, 정렬)에서 여는 메뉴는 같은 항목을 그대로 받는 `DropdownMenu`를 쓰세요.',
       },
     },
   },

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { MenuHint, MenuItem, MenuLabel, MenuSeparator } from '../../components/Menu/Menu';
 import { PopoverSurface } from '../../components/Popover/Popover';
@@ -35,8 +35,23 @@ export type ContextMenuEntry = ContextMenuItem | 'sep' | { title: string };
 
 export interface ContextMenuProps {
   /** Where it opens (the pointer, in viewport pixels): right of and below it, flipped where it would not fit. */
-  x: number;
-  y: number;
+  x?: number;
+  y?: number;
+  /**
+   * Open under this element instead of at a point (the button it belongs to), flipped above where it
+   * would not fit. Presses on it do not close the menu, and focus goes back to it when the menu closes.
+   * DropdownMenu passes it.
+   */
+  anchor?: RefObject<HTMLElement | null>;
+  /** With `anchor`: line up with its left (`start`, default) or right (`end`) edge. */
+  align?: 'start' | 'end';
+  /**
+   * What has focus when it opens: the menu itself (default, nothing highlighted), or its first or
+   * last item, for menus opened from the keyboard.
+   */
+  initialFocus?: 'menu' | 'first' | 'last';
+  /** Id of the root menu, for the opener's `aria-controls`. */
+  id?: string;
   /** The menu's accessible name (`“디자인 시안” 메뉴`). */
   label: string;
   entries: ContextMenuEntry[];
@@ -69,14 +84,14 @@ function pressedChar(e: KeyboardEvent): string | null {
 type Pos = { left: number; top: number };
 
 /**
- * A menu opened at a point (right-click). Keys: ↑↓ Home End move, → opens a submenu and ← closes it,
+ * A menu opened at a point (right-click), or under an `anchor` (see DropdownMenu). Keys: ↑↓ Home End move, → opens a submenu and ← closes it,
  * Enter or Space runs, Esc or Tab closes, a letter jumps to the item with that shortcut. It takes
  * keys in the capture phase and stops them, so the list's own shortcuts never act behind it. Closes
  * on a press outside (marked with markDismissPress, so the list under it does not also act), a scroll,
  * a resize or leaving the window; focus goes back where it was. The root carries `data-context-menu`
  * so other key handlers can tell a menu has the keys.
  */
-export function ContextMenu({ x, y, label, entries, width = 248, onClose }: ContextMenuProps) {
+export function ContextMenu({ x = 0, y = 0, anchor, align = 'start', initialFocus = 'menu', id, label, entries, width = 248, onClose }: ContextMenuProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const subRef = useRef<HTMLDivElement>(null);
   const [rootPos, setRootPos] = useState<Pos | null>(null);
@@ -88,10 +103,13 @@ export function ContextMenu({ x, y, label, entries, width = 248, onClose }: Cont
   /** Where the keys move: 0 = the menu, 1 = its open submenu. */
   const [level, setLevel] = useState<0 | 1>(0);
   /** The highlighted item of each level (-1 = none). */
-  const [active, setActive] = useState<[number, number]>([-1, -1]);
+  const [active, setActive] = useState<[number, number]>(() => [
+    initialFocus === 'menu' ? -1 : step(itemsOf(entries), -1, initialFocus === 'first' ? 1 : -1),
+    -1,
+  ]);
   const hoverTimer = useRef(0);
   /** The last highlight came from the keys (scroll it into view) rather than the pointer (leave the list still). */
-  const byKeys = useRef(false);
+  const byKeys = useRef(initialFocus !== 'menu');
   const closed = useRef(false);
   // The row that was right-clicked (or focused) gets focus back when the menu closes.
   const [returnTo] = useState(() => (typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)));
@@ -105,7 +123,9 @@ export function ContextMenu({ x, y, label, entries, width = 248, onClose }: Cont
     if (closed.current) return;
     closed.current = true;
     window.clearTimeout(hoverTimer.current);
-    if (restore && returnTo && returnTo !== document.body && returnTo.isConnected) returnTo.focus({ preventScroll: true });
+    // A menu on a button gives focus back to the button, even where pressing it did not focus it (Safari).
+    const back = anchor?.current ?? returnTo;
+    if (restore && back && back !== document.body && back.isConnected) back.focus({ preventScroll: true });
     onClose();
   };
   const panelItem = swap ? subItems.find((i) => i.id === swap && i.panel) : undefined;
@@ -230,7 +250,9 @@ export function ContextMenu({ x, y, label, entries, width = 248, onClose }: Cont
   });
 
   useEffect(() => {
-    const inside = (t: EventTarget | null) => t instanceof Node && (!!rootRef.current?.contains(t) || !!subRef.current?.contains(t));
+    // A press on the anchor is its own: the button that opened the menu closes it itself.
+    const inside = (t: EventTarget | null) =>
+      t instanceof Node && (!!rootRef.current?.contains(t) || !!subRef.current?.contains(t) || !!anchor?.current?.contains(t));
     const onKeyDown = (e: KeyboardEvent) => latest.current.onKey(e);
     const onDown = (e: PointerEvent) => {
       if (inside(e.target)) return;
@@ -257,17 +279,26 @@ export function ContextMenu({ x, y, label, entries, width = 248, onClose }: Cont
     };
   }, []);
 
-  // Right and below the pointer; the other side where it would not fit.
+  // Right and below the pointer; the other side where it would not fit. With an anchor: under it,
+  // 6px away like a Popover, above it where there is no room below.
   useLayoutEffect(() => {
     const el = rootRef.current;
     if (!el) return;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
+    const a = anchor?.current?.getBoundingClientRect();
+    if (a) {
+      const left = Math.max(8, Math.min(align === 'end' ? a.right - w : a.left, window.innerWidth - w - 8));
+      let top = a.bottom + 6;
+      if (top + h > window.innerHeight - 8 && a.top - h - 6 >= 8) top = a.top - h - 6;
+      setRootPos({ left, top: Math.max(8, Math.min(top, window.innerHeight - h - 8)) });
+      return;
+    }
     const left = x + w > window.innerWidth - 8 ? Math.max(8, x - w) : x;
     let top = y;
     if (top + h > window.innerHeight - 8) top = y - h >= 8 ? y - h : Math.max(8, window.innerHeight - h - 8);
     setRootPos({ left, top });
-  }, [x, y]);
+  }, [x, y, anchor, align]);
 
   // Beside the item that opened it, its first row level with that item; re-placed when a panel swaps in.
   useLayoutEffect(() => {
@@ -349,6 +380,7 @@ export function ContextMenu({ x, y, label, entries, width = 248, onClose }: Cont
     <>
       <PopoverSurface
         ref={rootRef}
+        id={id}
         className={m.menu}
         role="menu"
         aria-label={label}
