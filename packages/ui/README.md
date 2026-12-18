@@ -36,8 +36,8 @@ export function App() {
 | 묶음 | 내용 |
 | --- | --- |
 | 토큰 (`src/styles/tokens.css`) | 순수 `#fff`/`#000` 바탕, 글자 10단계, 컨트롤 높이, 모서리, 그림자, 움직임, 의미 색 4종, 프로젝트 색 10종. 모두 `light-dark()` 쌍 |
-| 기본 컴포넌트 (`src/components`) | Button · IconButton · TextLink · Input · Select · Textarea · AutoTextarea · Field · Label · HelpText · Checkbox · Switch · SegmentedControl · Popover · Menu · Modal · ConfirmModal · Card · Badge · Chip · Dot · Avatar · AvatarStack · Progress · Skeleton · Spinner · Separator · Kbd · Table · Alert · Heading · Truncate · Stat · tip/TooltipLayer · Icon · Logo |
-| 작업 화면 (`src/domain`) | TaskRow · TaskRowMetaItem · Timeline · DatePickerPanel · TimePickerPanel · QuickAdd · Page · PageHeader · TaskGroup · EmptyState · Toast · SelectionBar · ContextMenu · ImpactView · OddsBadge · PriorityPill · Confidence · JevMark · WorkspaceMark · PhotoEditor · CodeBlock · CopyField |
+| 기본 컴포넌트 (`src/components`) | Button · IconButton · TextLink · Input · Select · Combobox · Textarea · AutoTextarea · Field · Label · HelpText · SettingRow · Checkbox · RadioGroup · Radio · Switch · SegmentedControl · Tabs · TabList · Tab · TabPanel · Popover · Menu · Modal · ConfirmModal · Card · Badge · Chip · Dot · Avatar · AvatarStack · Progress · Skeleton · Spinner · Separator · Kbd · Table · Alert · Heading · Truncate · Stat · tip/TooltipLayer · Icon · Logo |
+| 작업 화면 (`src/domain`) | TaskRow · TaskRowMetaItem · Timeline · DatePickerPanel · TimePickerPanel · QuickAdd · Page · PageHeader · TaskGroup · EmptyState · Toast · SelectionBar · ContextMenu · DropdownMenu · ImpactView · OddsBadge · PriorityPill · Confidence · JevMark · WorkspaceMark · PhotoEditor · CodeBlock · CopyField |
 | 도우미 (`src/lib`) | `dissolve`(먼지로 사라지기), `cx`, `Slot`(asChild), `isEnter`(한글 입력 중 Enter 무시), `useDisclosure`, `markDismissPress`, 날짜 함수 |
 
 전체 목록과 상태별 모습은 Storybook에서 봅니다.

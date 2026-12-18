@@ -31,7 +31,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '팝오버와 우클릭 메뉴 안의 36px 행. 아이콘은 흐리게, 단축키나 부가 정보는 끝의 `MenuHint`에 둡니다. 묶음은 `MenuLabel`과 `MenuSeparator`로 나누고, 지우는 동작은 `tone="danger"`로 맨 아래에 둡니다. `active`는 화살표 키로 가리킨 행, `selected`는 지금 고른 값입니다. 화면에 늘 보이는 목록이나 내비게이션에는 쓰지 않습니다.',
+          '팝오버와 우클릭 메뉴 안의 36px 행. 아이콘은 흐리게, 단축키나 부가 정보는 끝의 `MenuHint`에 둡니다. 묶음은 `MenuLabel`과 `MenuSeparator`로 나누고, 지우는 동작은 `tone="danger"`로 맨 아래에 둡니다. `active`는 화살표 키로 가리킨 행, `selected`는 지금 고른 값입니다. 버튼에서 여는 메뉴는 `DropdownMenu`, 우클릭 메뉴는 `ContextMenu`가 이 행들을 그리고 키와 포커스까지 맡으니, 직접 짜기 전에 그 둘을 먼저 봅니다. 화면에 늘 보이는 목록이나 내비게이션에는 쓰지 않습니다.',
       },
     },
   },

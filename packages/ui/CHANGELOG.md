@@ -2,6 +2,17 @@
 
 이 패키지의 변경 기록입니다. 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다. 컴포넌트의 props나 모습이 바뀌면 여기에 적고 `package.json`의 `version`을 올립니다.
 
+## 0.5.0 — 2026-12-11
+
+- Tabs · TabList · Tab · TabPanel: 패널을 바꿔 보이는 탭. 모습은 SegmentedControl과 같고, 역할과 id(`aria-controls`, `aria-labelledby`)를 저절로 잇고, ← → Home End로 옮기며 Tab 키는 고른 탭에서 바로 패널로 감. `activation="manual"`이면 Enter나 Space로 골라야 바뀜. 숨긴 패널은 안을 그리지 않고, `keepMounted`면 숨기기만 함
+- DropdownMenu: 버튼에 붙은 메뉴. ContextMenu를 버튼 아래에 여는 것이라 항목·키·하위 메뉴가 같음. 버튼에 `aria-haspopup`·`aria-expanded`·`aria-controls`를 붙이고, 키보드로 열면 첫 항목(↑는 마지막)에 포커스, 닫히면 포커스가 버튼으로 돌아감
+- ContextMenu: 점 대신 요소 아래에 여는 `anchor`·`align`, 처음 포커스를 정하는 `initialFocus`, `id`. `x`·`y`는 이제 선택 (기존 쓰임은 그대로)
+- Segmented: "탭으로" 스토리를 빼고 Tabs를 쓰라고 안내
+- SettingRow: 설정 목록의 한 줄. 제목과 설명이 왼쪽, 컨트롤 하나가 오른쪽(좁으면 아래로). 컨트롤에 제목으로 이름을, 설명으로 설명을 붙이고, 글자가 곧 동작인 버튼은 `controlName="own"`으로 제 이름을 지킴. 줄 사이는 테두리선
+- RadioGroup · Radio: 브라우저 기본 라디오에 18px 둥근 표시. 선택지마다 한 줄 설명, 줄 전체가 눌림, `inline`, `name`·`required`로 폼에서도 동작
+- Combobox: 검색해서 고르는 칸. 검색 칸이 위에 있는 목록을 열고 ↑↓ Enter로 고름. 초성 검색(`ㅈㅍ` → 제품 런칭), `keywords`, 하나 또는 `multiple`, 없으면 만드는 `onCreate`, 상자 대신 쓰는 자식 버튼, 폼용 `name`
+- Popover: 패널의 `id`와 `aria-label`, 자리를 잡고 보이는 즉시 포커스를 줄 `initialFocus`
+
 ## 0.4.0 — 2026-11-28
 
 - 이름을 정함: 디자인 시스템은 **Noon**, 패키지는 `obelisk-ui` → `noon-ui`. import와 CSS 경로(`noon-ui/styles.css` 등)를 바꿔야 함

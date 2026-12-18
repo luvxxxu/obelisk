@@ -61,7 +61,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '두세 개에서 다섯 개 사이의 선택지를 한 줄 알약 안에 늘어놓습니다. 보기 바꾸기(목록·타임라인·달력), 기간(일·주·월)처럼 늘 보여야 하고 바로 바뀌는 선택에 씁니다. 역할은 쓰임에 맞게 줍니다: 토글이면 `role="group"`과 `aria-pressed`, 탭이면 `role="tablist"`와 `aria-selected`. 선택지가 많거나 길면 Select를, 켜고 끄기 하나는 Switch를 씁니다.',
+          '두세 개에서 다섯 개 사이의 선택지를 한 줄 알약 안에 늘어놓습니다. 보기 바꾸기(목록·타임라인·달력), 기간(일·주·월)처럼 늘 보여야 하고 바로 바뀌는 선택에 씁니다. 토글이면 `role="group"`과 `aria-pressed`를 줍니다. 아래에 패널을 바꿔 보이는 탭이면 같은 모습의 `Tabs`를 씁니다(키와 id가 이어져 있어요). 선택지가 많거나 길면 Select를, 켜고 끄기 하나는 Switch를 씁니다.',
       },
     },
   },
@@ -115,42 +115,6 @@ export const Full: Story = {
       />
     </div>
   ),
-};
-
-function Tabs() {
-  const [tab, setTab] = useState('todo');
-  const tabs = [
-    { value: 'todo', label: '할 일 12' },
-    { value: 'done', label: '완료 18' },
-    { value: 'trash', label: '휴지통 3' },
-  ];
-  return (
-    <div style={{ display: 'grid', gap: 12, width: 360 }}>
-      <SegmentedControl role="tablist" aria-label="작업 상태">
-        {tabs.map((t) => (
-          <Segment
-            key={t.value}
-            role="tab"
-            id={`tab-${t.value}`}
-            aria-selected={tab === t.value}
-            aria-controls={`panel-${t.value}`}
-            active={tab === t.value}
-            onClick={() => setTab(t.value)}
-          >
-            {t.label}
-          </Segment>
-        ))}
-      </SegmentedControl>
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-2)' }}>
-        {tabs.find((t) => t.value === tab)?.label} 목록이 여기에 보여요.
-      </div>
-    </div>
-  );
-}
-
-export const AsTabs: Story = {
-  name: '탭으로',
-  render: () => <Tabs />,
 };
 
 export const LongLabels: Story = {

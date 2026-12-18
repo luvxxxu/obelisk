@@ -1,0 +1,9 @@
+/* The row is a SegmentedControl and the tabs are Segments; this only styles the panel. */
+
+.panel {
+  border-radius: var(--radius);
+}
+
+.panel:focus-visible {
+  outline-offset: 4px;
+}
