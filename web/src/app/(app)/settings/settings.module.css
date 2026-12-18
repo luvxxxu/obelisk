@@ -1,6 +1,6 @@
 /* Settings pages (/settings, /settings/ai, /settings/jev, /settings/org, /settings/webhooks, /settings/migrate).
    ChatGPT-style settings: a quiet row of text tabs, then sections (15px/600 heading + muted lead)
-   made of hairline-separated rows: label + muted help on the left, the control on the right.
+   made of noon-ui SettingRows: label + muted help on the left, the control on the right, hairlines between.
    No cards, no icon tiles. Fields, buttons and tables come from noon-ui. */
 
 /* ───────── nav */
@@ -126,79 +126,27 @@
   min-width: 0;
 }
 
-/* ───────── rows */
-
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  min-height: 60px;
-  padding: 14px 0;
-  border-top: 1px solid var(--border);
-}
+/* ───────── rows (noon-ui SettingRow) */
 
 /* A row whose control sits under the text (long inputs, multi-part controls). */
-.row[data-stack='true'] {
+.stacked.stacked {
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
 }
 
-.rowText {
-  flex: 1 1 240px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.row[data-stack='true'] .rowText {
+.stacked.stacked > * {
   flex: none;
 }
 
-.rowTitle {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: var(--fs-base);
-  font-weight: 500;
-  line-height: 1.45;
-  color: var(--text);
+/* A text field or picker on the right of a row keeps one width. */
+.field.field {
+  width: 300px;
+  max-width: 100%;
 }
 
-.rowDesc {
-  font-size: var(--fs-sm);
-  line-height: 1.55;
-  color: var(--text-2);
-}
-
-.rowDesc kbd {
+/* Keys named in a row's description sit on the text line. */
+.keys kbd {
   vertical-align: 1px;
-}
-
-.rowControl {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  min-width: 0;
-  flex: 0 1 auto;
-}
-
-.row[data-field='true'] .rowControl {
-  flex: 0 1 300px;
-}
-
-.row[data-field='true'] .rowControl > * {
-  width: 100%;
-}
-
-.row[data-stack='true'] .rowControl {
-  flex: none;
-  justify-content: flex-start;
 }
 
 /* Read-only value on the right of a row (e.g. the login email). */
@@ -271,10 +219,6 @@
 
   .stack {
     gap: 36px;
-  }
-
-  .row[data-field='true'] .rowControl {
-    flex-basis: 100%;
   }
 
   .value {

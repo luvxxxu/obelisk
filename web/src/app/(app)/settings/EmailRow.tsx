@@ -2,10 +2,9 @@
 
 import type { User } from '@obelisk/core';
 import { useEffect, useState } from 'react';
-import { Alert, AlertDescription, Badge, Button, Field, Input, Label, Modal } from 'noon-ui';
+import { Alert, AlertDescription, Badge, Button, Field, Input, Label, Modal, SettingRow } from 'noon-ui';
 import { api } from '@/lib/api';
 import { toast } from '@/lib/toast';
-import { SettingsRow } from './SettingsNav';
 import s from './settings.module.css';
 
 /**
@@ -38,8 +37,8 @@ export function EmailRow({ user }: { user: User | null }) {
   const verified = !!user?.emailVerified;
   return (
     <>
-      <SettingsRow
-        label="이메일"
+      <SettingRow
+        title="이메일"
         description={
           mail === false
             ? '로그인에 쓰는 주소예요. 이 서버는 메일을 보낼 수 없어서 확인하거나 바꿀 수 없어요.'
@@ -47,22 +46,23 @@ export function EmailRow({ user }: { user: User | null }) {
               ? '로그인에 쓰는 주소예요. 바꾸면 새 주소로 보낸 링크를 열어야 바뀌어요.'
               : '로그인에 쓰는 주소예요. 확인해 두면 다른 서버에서 옮겨 온 조직의 자리에 링크 없이 들어갈 수 있어요.'
         }
-      >
-        <div className={s.emailControl}>
-          <span className={s.value}>{user?.email ?? ''}</span>
-          <Badge tone={verified ? 'ok' : 'secondary'}>{verified ? '확인됨' : '확인 전'}</Badge>
-          {mail && !verified && (
-            <Button variant="outline" size="sm" onClick={() => void verify()} disabled={sending}>
-              {sending ? '보내는 중…' : '확인 메일 보내기'}
-            </Button>
-          )}
-          {mail && (
-            <Button variant="outline" size="sm" onClick={() => setChanging(true)}>
-              바꾸기
-            </Button>
-          )}
-        </div>
-      </SettingsRow>
+        control={
+          <div role="group" className={s.emailControl}>
+            <span className={s.value}>{user?.email ?? ''}</span>
+            <Badge tone={verified ? 'ok' : 'secondary'}>{verified ? '확인됨' : '확인 전'}</Badge>
+            {mail && !verified && (
+              <Button variant="outline" size="sm" onClick={() => void verify()} disabled={sending}>
+                {sending ? '보내는 중…' : '확인 메일 보내기'}
+              </Button>
+            )}
+            {mail && (
+              <Button variant="outline" size="sm" onClick={() => setChanging(true)}>
+                바꾸기
+              </Button>
+            )}
+          </div>
+        }
+      />
       <ChangeEmailDialog open={changing} onClose={() => setChanging(false)} current={user?.email ?? ''} />
     </>
   );

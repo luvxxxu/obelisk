@@ -1,18 +1,8 @@
 'use client';
 
 import { PRIORITY_LABEL_KO, type Priority, type Task } from '@obelisk/core';
-import {
-  Icon,
-  MenuHint,
-  MenuItem,
-  MenuLabel,
-  MenuSeparator,
-  Popover,
-  SelectionBar,
-  SelectionBarButton,
-  SelectionBarDock,
-} from 'noon-ui';
-import { useRef, useState } from 'react';
+import { DropdownMenu, Icon, SelectionBar, SelectionBarButton, SelectionBarDock, type ContextMenuEntry } from 'noon-ui';
+import { useState } from 'react';
 import { clearPicks, usePicked } from '@/lib/selection';
 import { canWriteProject, useApp } from '@/lib/store';
 import { completeTasks, moveToProject, moveToToday, postponeTasks, setPriority as setPriorityOf, trashTasks } from '@/lib/task-actions';
@@ -42,8 +32,6 @@ export function BulkBar({ variant }: { variant: 'inline' | 'floating' }) {
   const app = useApp();
   const picked = usePicked();
   const [menu, setMenu] = useState<'project' | 'priority' | null>(null);
-  const projectBtn = useRef<HTMLButtonElement>(null);
-  const priorityBtn = useRef<HTMLButtonElement>(null);
 
   const list = [...picked].map((id) => app.tasks[id]).filter((t): t is Task => !!t);
   if (!list.length) return null;
@@ -63,15 +51,45 @@ export function BulkBar({ variant }: { variant: 'inline' | 'floating' }) {
   };
 
   const moveTo = async (projectId: string | null) => {
-    setMenu(null);
     // They usually leave the list on screen, so the selection goes with them (kept when nothing moved).
     if (await moveToProject(ids, projectId)) clearPicks();
   };
 
   const setPriority = async (priority: Priority) => {
-    setMenu(null);
     await setPriorityOf(ids, priority);
   };
+
+  const projectEntries = (): ContextMenuEntry[] => [
+    { title: '프로젝트로 옮기기' },
+    {
+      id: 'inbox',
+      label: '인박스 (프로젝트 없음)',
+      icon: <Icon name="inbox" size={16} />,
+      checked: sameProject === null,
+      run: () => void moveTo(null),
+    },
+    ...(projects.length ? (['sep'] as const) : []),
+    ...projects.map((p) => ({
+      id: `project-${p.id}`,
+      label: p.name,
+      icon: <span className={s.swatch} style={{ background: `var(--c-${p.color})` }} aria-hidden="true" />,
+      checked: sameProject === p.id,
+      run: () => void moveTo(p.id),
+    })),
+  ];
+
+  const priorityEntries = (): ContextMenuEntry[] => [
+    { title: '우선순위' },
+    ...PRIORITIES.map((p, i) => ({
+      id: `priority-${p}`,
+      label: PRIORITY_LABEL_KO[p],
+      hint: String(i + 1),
+      key: String(i + 1),
+      icon: <span className={s.priorityDot} data-priority={p} aria-hidden="true" />,
+      checked: samePriority === p,
+      run: () => void setPriority(p),
+    })),
+  ];
 
   const some = (k: number) => (k < n ? `열린 작업 ${k}개만` : null);
 
@@ -101,58 +119,23 @@ export function BulkBar({ variant }: { variant: 'inline' | 'floating' }) {
         note={dated.length ? (dated.length < n ? `날짜가 있는 ${dated.length}개만` : null) : '날짜가 있는 작업이 없어요'}
         onClick={() => postponeTasks(ids)}
       />
-      <SelectionBarButton
-        ref={projectBtn}
-        icon="folder"
-        label="프로젝트"
-        name="프로젝트로 옮기기"
-        // Only list rows can be dragged onto the sidebar; the timeline's bars move dates instead.
-        note={variant === 'floating' ? '사이드바의 프로젝트에 끌어다 놓아도 돼요' : null}
-        open={menu === 'project'}
-        onClick={() => setMenu((m) => (m === 'project' ? null : 'project'))}
-      />
-      <SelectionBarButton
-        ref={priorityBtn}
-        icon="flag"
-        label="우선순위"
-        name="우선순위 바꾸기"
-        kbd="1~4"
-        open={menu === 'priority'}
-        onClick={() => setMenu((m) => (m === 'priority' ? null : 'priority'))}
-      />
+      {/* The menu opens and closes itself; `open` only gives the button its caret and pressed look. */}
+      <DropdownMenu label="프로젝트로 옮기기" width={240} entries={projectEntries} onOpenChange={(o) => setMenu(o ? 'project' : null)}>
+        <SelectionBarButton
+          icon="folder"
+          label="프로젝트"
+          name="프로젝트로 옮기기"
+          // Only list rows can be dragged onto the sidebar; the timeline's bars move dates instead.
+          note={variant === 'floating' ? '사이드바의 프로젝트에 끌어다 놓아도 돼요' : null}
+          open={menu === 'project'}
+          onClick={() => {}}
+        />
+      </DropdownMenu>
+      <DropdownMenu label="우선순위 바꾸기" width={200} entries={priorityEntries} onOpenChange={(o) => setMenu(o ? 'priority' : null)}>
+        <SelectionBarButton icon="flag" label="우선순위" name="우선순위 바꾸기" kbd="1~4" open={menu === 'priority'} onClick={() => {}} />
+      </DropdownMenu>
       <SelectionBarButton icon="trash" label="삭제" name="휴지통으로 옮기기" kbd={isApple() ? '⌫' : 'Del'} danger onClick={() => trashTasks(ids)} />
 
-      <Popover anchor={projectBtn} open={menu === 'project'} onClose={() => setMenu(null)} width={240}>
-        <div role="menu" aria-label="프로젝트로 옮기기">
-          <MenuLabel>프로젝트로 옮기기</MenuLabel>
-          <MenuItem role="menuitem" selected={sameProject === null} onClick={() => void moveTo(null)}>
-            <Icon name="inbox" size={16} />
-            <span className={s.menuText}>인박스 (프로젝트 없음)</span>
-            {sameProject === null && <Icon name="check" size={15} />}
-          </MenuItem>
-          {projects.length > 0 && <MenuSeparator />}
-          {projects.map((p) => (
-            <MenuItem key={p.id} role="menuitem" selected={sameProject === p.id} onClick={() => void moveTo(p.id)}>
-              <span className={s.swatch} style={{ background: `var(--c-${p.color})` }} aria-hidden="true" />
-              <span className={s.menuText}>{p.name}</span>
-              {sameProject === p.id && <Icon name="check" size={15} />}
-            </MenuItem>
-          ))}
-        </div>
-      </Popover>
-
-      <Popover anchor={priorityBtn} open={menu === 'priority'} onClose={() => setMenu(null)} width={200}>
-        <div role="menu" aria-label="우선순위 바꾸기">
-          <MenuLabel>우선순위</MenuLabel>
-          {PRIORITIES.map((p, i) => (
-            <MenuItem key={p} role="menuitem" selected={samePriority === p} onClick={() => void setPriority(p)}>
-              <span className={s.priorityDot} data-priority={p} aria-hidden="true" />
-              <span className={s.menuText}>{PRIORITY_LABEL_KO[p]}</span>
-              {samePriority === p ? <Icon name="check" size={15} /> : <MenuHint>{i + 1}</MenuHint>}
-            </MenuItem>
-          ))}
-        </div>
-      </Popover>
     </SelectionBar>
   );
 }

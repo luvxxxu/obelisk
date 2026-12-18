@@ -57,12 +57,12 @@ export default function TodayPage() {
         description={`${longDateKo(today)} · ${greeting}, ${user?.name}님`}
         actions={
           <div className={s.todayActions}>
-            <SegmentedControl size="sm" role="tablist" aria-label="보기">
-              <Segment role="tab" aria-selected={mode === 'list'} onClick={() => setMode('list')}>
+            <SegmentedControl size="sm" role="group" aria-label="보기">
+              <Segment aria-pressed={mode === 'list'} onClick={() => setMode('list')}>
                 <Icon name="list" size={14} />
                 목록
               </Segment>
-              <Segment role="tab" aria-selected={mode === 'plan'} onClick={() => setMode('plan')}>
+              <Segment aria-pressed={mode === 'plan'} onClick={() => setMode('plan')}>
                 <Icon name="clock" size={14} />
                 시간표
               </Segment>

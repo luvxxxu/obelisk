@@ -2,12 +2,12 @@
 
 import { cloudflareJevUrl, JEV_PRESETS, jevEndpoint, jevPresetOf, type JevPresetId, type JevStatus } from '@obelisk/core';
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Alert, AlertDescription, AlertTitle, Badge, Button, ConfirmModal, Field, HelpText, Icon, Input, Label, Segment, SegmentedControl, Spinner, Switch, useDisclosure } from 'noon-ui';
+import { Alert, AlertDescription, AlertTitle, Badge, Button, ConfirmModal, Field, HelpText, Icon, Input, Label, Segment, SegmentedControl, SettingRow, Spinner, Switch, useDisclosure } from 'noon-ui';
 import { Page, ViewHeader } from '@/components/View';
 import { saveJevSettings, useJev } from '@/lib/jev';
 import { toast } from '@/lib/toast';
 import { setUi } from '@/lib/ui-state';
-import { SettingsNav, SettingsRow, SettingsSection } from '../SettingsNav';
+import { SettingsNav, SettingsSection } from '../SettingsNav';
 import s from '../settings.module.css';
 import j from './jev.module.css';
 
@@ -222,8 +222,8 @@ export default function JevSettingsPage() {
             </Alert>
           )}
           {(jev.connected || jev.keyUnreadable) && (
-            <SettingsRow
-              label="연결된 서비스"
+            <SettingRow
+              title="연결된 서비스"
               description={
                 <>
                   {connectedLabel}
@@ -234,126 +234,133 @@ export default function JevSettingsPage() {
                   {jev.keyUnreadable ? ' · 열 수 없는 키' : ''}
                 </>
               }
-            >
-              <Button variant="dangerGhost" size="sm" type="button" onClick={disconnect.toggle}>
-                연결 해제
-              </Button>
-            </SettingsRow>
+              controlName="own"
+              control={
+                <Button variant="dangerGhost" size="sm" type="button" onClick={disconnect.toggle}>
+                  연결 해제
+                </Button>
+              }
+            />
           )}
-          <SettingsRow stack label={jev.connected ? '서비스·모델 바꾸기' : '서비스'} description={<ServiceHelp id={service} />}>
-            <div className={j.form}>
-              <SegmentedControl className={j.seg} role="radiogroup" aria-label="서비스">
-                {SERVICES.map((x) => (
-                  <Segment
-                    key={x.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={service === x.id}
-                    aria-pressed={service === x.id}
-                    onClick={() => pick(x.id)}>
-                    {x.label}
-                  </Segment>
-                ))}
-              </SegmentedControl>
+          <SettingRow
+            className={s.stacked}
+            title={jev.connected ? '서비스·모델 바꾸기' : '서비스'}
+            description={<ServiceHelp id={service} />}
+            control={
+              <div className={j.form} role="group">
+                <SegmentedControl className={j.seg} role="radiogroup" aria-label="서비스">
+                  {SERVICES.map((x) => (
+                    <Segment
+                      key={x.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={service === x.id}
+                      active={service === x.id}
+                      onClick={() => pick(x.id)}>
+                      {x.label}
+                    </Segment>
+                  ))}
+                </SegmentedControl>
 
-              {service === 'cloudflare' && (
-                <Field asChild><label>
-                  <Label asChild><span>계정 ID</span></Label>
+                {service === 'cloudflare' && (
+                  <Field asChild><label>
+                    <Label asChild><span>계정 ID</span></Label>
+                    <Input
+                      className={j.mono}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="32자리 영문·숫자"
+                      value={accountId}
+                      onChange={(e) => setAccountId(e.target.value)}
+                      onKeyDown={enter}
+                      aria-invalid={account !== '' && !accountOk}
+                    />
+                    {account !== '' && !accountOk && <HelpText asChild tone="danger"><span>계정 ID는 32자리 영문·숫자예요.</span></HelpText>}
+                  </label></Field>
+                )}
+
+                {service === 'custom' && (
+                  <Field asChild><label>
+                    <Label asChild><span>Base URL</span></Label>
+                    <Input
+                      className={j.mono}
+                      type="url"
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="https://example.com/v1"
+                      value={customUrl}
+                      onChange={(e) => setCustomUrl(e.target.value)}
+                      onKeyDown={enter}
+                    />
+                  </label></Field>
+                )}
+
+                <Field>
+                  <Label htmlFor="jev-model">
+                    모델
+                  </Label>
                   <Input
+                    id="jev-model"
                     className={j.mono}
                     autoComplete="off"
                     spellCheck={false}
-                    placeholder="32자리 영문·숫자"
-                    value={accountId}
-                    onChange={(e) => setAccountId(e.target.value)}
-                    onKeyDown={enter}
-                    aria-invalid={account !== '' && !accountOk}
-                  />
-                  {account !== '' && !accountOk && <HelpText asChild tone="danger"><span>계정 ID는 32자리 영문·숫자예요.</span></HelpText>}
-                </label></Field>
-              )}
-
-              {service === 'custom' && (
-                <Field asChild><label>
-                  <Label asChild><span>Base URL</span></Label>
-                  <Input
-                    className={j.mono}
-                    type="url"
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder="https://example.com/v1"
-                    value={customUrl}
-                    onChange={(e) => setCustomUrl(e.target.value)}
+                    placeholder={service === 'typesafe' ? 'jev-latest (기본)' : '서비스에서 쓰는 모델 이름'}
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
                     onKeyDown={enter}
                   />
-                </label></Field>
-              )}
+                  {suggestions.length > 1 && (
+                    <SegmentedControl size="sm" className={j.seg} role="group" aria-label="추천 모델">
+                      {suggestions.map((id) => (
+                        <Segment key={id} type="button" className={j.mono} aria-pressed={m === id} onClick={() => setModel(id)}>
+                          {id}
+                        </Segment>
+                      ))}
+                    </SegmentedControl>
+                  )}
+                  {MODEL_NOTE[m] && <HelpText asChild><span>{MODEL_NOTE[m]}</span></HelpText>}
+                </Field>
 
-              <Field>
-                <Label htmlFor="jev-model">
-                  모델
-                </Label>
-                <Input
-                  id="jev-model"
-                  className={j.mono}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder={service === 'typesafe' ? 'jev-latest (기본)' : '서비스에서 쓰는 모델 이름'}
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  onKeyDown={enter}
-                />
-                {suggestions.length > 1 && (
-                  <SegmentedControl size="sm" className={j.seg} role="group" aria-label="추천 모델">
-                    {suggestions.map((id) => (
-                      <Segment key={id} type="button" className={j.mono} aria-pressed={m === id} onClick={() => setModel(id)}>
-                        {id}
-                      </Segment>
-                    ))}
-                  </SegmentedControl>
+                <Field>
+                  <Label htmlFor="jev-key">
+                    {KEY_LABEL[service].label}
+                    {jev.connected && sameHost && <span className={j.optional}> · 같은 서비스면 비워 둬도 돼요</span>}
+                  </Label>
+                  <div className={j.inputRow}>
+                    <Input
+                      id="jev-key"
+                      type={show ? 'text' : 'password'}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder={KEY_LABEL[service].placeholder}
+                      value={key}
+                      onChange={(e) => setKey(e.target.value)}
+                      onKeyDown={enter}
+                    />
+                    <Button variant="ghost" icon type="button" onClick={() => setShow((v) => !v)} aria-label={show ? '키 숨기기' : '키 보기'}>
+                      <Icon name="eye" size={15} />
+                    </Button>
+                    <Button variant="primary" type="button" disabled={!canSave} onClick={() => void save()}>
+                      {busy && <Spinner />}
+                      {!k && jev.connected ? '저장' : jev.connected ? '바꾸기' : jev.keyUnreadable ? '다시 연결' : '연결'}
+                    </Button>
+                  </div>
+                  {needsKey ? (
+                    <HelpText asChild><span>다른 서비스로 바꾸려면 그 서비스의 키도 입력하세요. 저장된 키는 다른 주소로 보내지 않아요.</span></HelpText>
+                  ) : (
+                    <HelpText asChild><span>저장하기 전에 키가 실제로 동작하는지 한 번 확인해요.</span></HelpText>
+                  )}
+                </Field>
+
+                {endpoint && (
+                  <p className={j.endpoint}>
+                    <span>요청 주소</span>
+                    <code>{endpoint}</code>
+                  </p>
                 )}
-                {MODEL_NOTE[m] && <HelpText asChild><span>{MODEL_NOTE[m]}</span></HelpText>}
-              </Field>
-
-              <Field>
-                <Label htmlFor="jev-key">
-                  {KEY_LABEL[service].label}
-                  {jev.connected && sameHost && <span className={j.optional}> · 같은 서비스면 비워 둬도 돼요</span>}
-                </Label>
-                <div className={j.inputRow}>
-                  <Input
-                    id="jev-key"
-                    type={show ? 'text' : 'password'}
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder={KEY_LABEL[service].placeholder}
-                    value={key}
-                    onChange={(e) => setKey(e.target.value)}
-                    onKeyDown={enter}
-                  />
-                  <Button variant="ghost" icon type="button" onClick={() => setShow((v) => !v)} aria-label={show ? '키 숨기기' : '키 보기'}>
-                    <Icon name="eye" size={15} />
-                  </Button>
-                  <Button variant="primary" type="button" disabled={!canSave} onClick={() => void save()}>
-                    {busy && <Spinner />}
-                    {!k && jev.connected ? '저장' : jev.connected ? '바꾸기' : jev.keyUnreadable ? '다시 연결' : '연결'}
-                  </Button>
-                </div>
-                {needsKey ? (
-                  <HelpText asChild><span>다른 서비스로 바꾸려면 그 서비스의 키도 입력하세요. 저장된 키는 다른 주소로 보내지 않아요.</span></HelpText>
-                ) : (
-                  <HelpText asChild><span>저장하기 전에 키가 실제로 동작하는지 한 번 확인해요.</span></HelpText>
-                )}
-              </Field>
-
-              {endpoint && (
-                <p className={j.endpoint}>
-                  <span>요청 주소</span>
-                  <code>{endpoint}</code>
-                </p>
-              )}
-            </div>
-          </SettingsRow>
+              </div>
+            }
+          />
           <p className={s.note}>
             <Icon name="shield" size={15} />
             <span>
@@ -365,22 +372,22 @@ export default function JevSettingsPage() {
 
         {/* ───────── behaviour */}
         <SettingsSection title="판단 적용" lead="기본은 제안만 보여주고 내가 골라 적용해요.">
-          <SettingsRow
-            label="확신이 높으면 바로 적용"
+          <SettingRow
+            title="확신이 높으면 바로 적용"
             description="켜면 Jev가 80% 이상 확신하는 판단은 바로 반영해요(새 작업의 프로젝트·우선순위·고정 여부, 그리고 우선순위가 비어 있는 작업만). 미루기와 선후 관계 연결은 언제나 확인을 받아요."
-          >
-            <Switch
-              checked={jev.autoApply}
-              label="확신이 높으면 바로 적용"
-              onChange={(v) => {
-                if (!jev.connected) {
-                  toast.error('먼저 Jev를 연결하세요');
-                  return;
-                }
-                void saveJevSettings({ autoApply: v }).then((r) => r && toast.show(v ? '확신이 높은 판단은 바로 적용해요' : '이제 모든 판단을 제안으로만 보여줘요'));
-              }}
-            />
-          </SettingsRow>
+            control={
+              <Switch
+                checked={jev.autoApply}
+                onChange={(v) => {
+                  if (!jev.connected) {
+                    toast.error('먼저 Jev를 연결하세요');
+                    return;
+                  }
+                  void saveJevSettings({ autoApply: v }).then((r) => r && toast.show(v ? '확신이 높은 판단은 바로 적용해요' : '이제 모든 판단을 제안으로만 보여줘요'));
+                }}
+              />
+            }
+          />
         </SettingsSection>
 
         {/* ───────── what it does */}

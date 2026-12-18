@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId, type ReactNode } from 'react';
-import {  } from 'noon-ui';
 import { cx } from '@/lib/format';
 import { useApp } from '@/lib/store';
 import s from './settings.module.css';
@@ -63,43 +62,5 @@ export function SettingsSection({
       </div>
       {children}
     </section>
-  );
-}
-
-/**
- * One setting: label + muted help on the left, the control on the right, hairline above.
- * `htmlFor` makes the label a <label>; `field` gives the control a fixed input width; `stack` puts the control underneath.
- */
-export function SettingsRow({
-  label,
-  description,
-  htmlFor,
-  field,
-  stack,
-  children,
-  className,
-}: {
-  label: ReactNode;
-  description?: ReactNode;
-  htmlFor?: string;
-  field?: boolean;
-  stack?: boolean;
-  children?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={cx(s.row, className)} data-field={field || undefined} data-stack={stack || undefined}>
-      <div className={s.rowText}>
-        {htmlFor ? (
-          <label className={s.rowTitle} htmlFor={htmlFor}>
-            {label}
-          </label>
-        ) : (
-          <p className={s.rowTitle}>{label}</p>
-        )}
-        {description && <div className={s.rowDesc}>{description}</div>}
-      </div>
-      {children && <div className={s.rowControl}>{children}</div>}
-    </div>
   );
 }

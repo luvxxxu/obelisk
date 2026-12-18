@@ -1,14 +1,6 @@
 /* Picked-tasks action bar: the bar, its buttons and the floating dock are noon-ui's SelectionBar,
-   SelectionBarButton and SelectionBarDock. This file only styles the rows of its 프로젝트 and 우선순위
-   menus (MenuItem rows in a Popover). */
-
-.menuText {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+   SelectionBarButton and SelectionBarDock, and its 프로젝트 and 우선순위 menus are DropdownMenus.
+   This file only draws the icons of those menus' items. */
 
 .swatch {
   width: 10px;

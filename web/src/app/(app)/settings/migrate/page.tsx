@@ -20,15 +20,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Alert, AlertDescription, AlertTitle, Avatar, Button, Field, HelpText, Icon, Input, isEnter, Label, Modal, Spinner, type IconName } from 'noon-ui';
+import { Alert, AlertDescription, AlertTitle, Avatar, Button, Field, HelpText, Icon, Input, isEnter, Label, Modal, SettingRow, Spinner, type IconName } from 'noon-ui';
 import { CopyField } from '@/components/Copy';
 import { Page, ViewHeader } from '@/components/View';
 import { workspaceLabel, WorkspaceMark } from '@/components/WorkspaceSwitcher';
 import { api, ApiError, download, upload } from '@/lib/api';
-import { cx } from '@/lib/format';
 import { load, refresh, setUser, switchWorkspace, useApp } from '@/lib/store';
 import { toast } from '@/lib/toast';
-import { SettingsNav, SettingsRow, SettingsSection } from '../SettingsNav';
+import { SettingsNav, SettingsSection } from '../SettingsNav';
 import base from '../settings.module.css';
 import s from './migrate.module.css';
 
@@ -202,26 +201,33 @@ function ExportSection({ ws, otherSpaces }: { ws: Workspace; otherSpaces: boolea
         </Alert>
       ) : (
         <>
-          <SettingsRow label="파일로 내려받기" description="공간 전체를 JSON 파일 하나로 받아요. 새 서버의 이 화면에서 올리면 돼요.">
-            <Button variant="outline" size="sm" type="button" onClick={() => setFileOpen(true)}>
-              <Icon name="download" size={14} /> 내려받기
-            </Button>
-          </SettingsRow>
+          <SettingRow
+            title="파일로 내려받기"
+            description="공간 전체를 JSON 파일 하나로 받아요. 새 서버의 이 화면에서 올리면 돼요."
+            controlName="own"
+            control={
+              <Button variant="outline" size="sm" type="button" onClick={() => setFileOpen(true)}>
+                <Icon name="download" size={14} /> 내려받기
+              </Button>
+            }
+          />
 
-          <SettingsRow
-            label="다른 서버로 바로 보내기"
+          <SettingRow
+            title="다른 서버로 바로 보내기"
             description="파일 없이 새 서버가 이 서버에서 직접 가져가요. 링크를 만들어 새 서버의 데이터 이전 화면에 붙여 넣으세요."
-          >
-            <Button variant="outline" size="sm" type="button" disabled={making} onClick={() => void makeLink()}>
-              {making ? <Spinner label="링크 만드는 중" /> : <Icon name="link" size={14} />}
-              {code && !expired ? '새 링크 만들기' : '이전 링크 만들기'}
-            </Button>
-          </SettingsRow>
+            controlName="own"
+            control={
+              <Button variant="outline" size="sm" type="button" disabled={making} onClick={() => void makeLink()}>
+                {making ? <Spinner label="링크 만드는 중" /> : <Icon name="link" size={14} />}
+                {code && !expired ? '새 링크 만들기' : '이전 링크 만들기'}
+              </Button>
+            }
+          />
 
           {code && (
-            <div className={cx(base.row, s.linkBlock)} data-stack="true">
+            <div className={s.linkBlock}>
               {expired ? (
-                <p className={base.rowDesc}>이전 링크가 만료됐어요. 필요하면 새 링크를 만드세요.</p>
+                <p className={s.linkNote}>이전 링크가 만료됐어요. 필요하면 새 링크를 만드세요.</p>
               ) : (
                 <>
                   <CopyField value={code.link} label="이전 링크" done="이전 링크를 복사했어요" />
@@ -557,97 +563,106 @@ function ImportSection({ onStatus }: { onStatus: (msg: string) => void }) {
       title="가져오기"
       lead="다른 Obelisk 서버에서 내보낸 파일이나 이전 링크로 가져와요. 개인 공간은 내 개인 공간에 합쳐지고, 조직은 새 조직으로 만들어져요."
     >
-      <SettingsRow label="파일로 가져오기" description="내보낸 JSON 파일을 올려요. 가져오기 전에 무엇이 들어오는지 먼저 보여 드려요." stack>
-        <button
-          ref={dropRef}
-          type="button"
-          className={s.drop}
-          data-over={over || undefined}
-          aria-disabled={busy || undefined}
-          aria-busy={staging === 'file' || undefined}
-          onClick={() => !busy && input.current?.click()}
-          onDragOver={(e) => {
-            if (![...e.dataTransfer.types].includes('Files')) return;
-            e.preventDefault();
-            e.dataTransfer.dropEffect = busy ? 'none' : 'copy';
-            if (!busy) setOver(true);
-          }}
-          onDragLeave={() => setOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setOver(false);
-            const f = e.dataTransfer.files?.[0];
-            if (f && !busy) void stageFile(f);
-          }}
-        >
-          {staging === 'file' ? (
-            <>
-              <Spinner aria-hidden="true" />
-              <span className={s.dropTitle}>파일을 확인하는 중…</span>
-              <span className={s.dropHint}>큰 파일은 잠시 걸려요</span>
-            </>
-          ) : (
-            <>
-              <Icon name="upload" size={20} className={s.dropIcon} />
-              <span className={s.dropTitle}>{over ? '여기에 놓으세요' : '파일을 끌어다 놓거나 눌러서 고르세요'}</span>
-              <span className={s.dropHint}>.json · .gz · 최대 {MAX_MB}MB</span>
-            </>
-          )}
-        </button>
-        <input
-          ref={input}
-          type="file"
-          accept=".json,.gz,application/json,application/gzip"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = ''; // the same file can be picked again after cancelling
-            if (f) void stageFile(f);
-          }}
-        />
-      </SettingsRow>
-
-      <SettingsRow
-        label="이전 링크로 가져오기"
-        htmlFor="migrate-link"
-        description="원래 서버의 데이터 이전 → 다른 서버로 바로 보내기에서 만든 링크를 붙여 넣어요. 이 서버가 원래 서버에서 직접 받아 와요."
-        stack
-      >
-        <form className={s.linkForm} onSubmit={stageLink} aria-busy={staging === 'link'}>
-          <Input
-            id="migrate-link"
-            value={link}
-            onChange={(e) => {
-              setLink(e.target.value);
-              setLinkHere(false);
+      {/* The drop zone's file picker; it sits outside the rows so the two rows stay next to each other. */}
+      <input
+        ref={input}
+        type="file"
+        accept=".json,.gz,application/json,application/gzip"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = ''; // the same file can be picked again after cancelling
+          if (f) void stageFile(f);
+        }}
+      />
+      <SettingRow
+        title="파일로 가져오기"
+        description="내보낸 JSON 파일을 올려요. 가져오기 전에 무엇이 들어오는지 먼저 보여 드려요."
+        className={base.stacked}
+        controlName="own"
+        control={
+          <button
+            ref={dropRef}
+            type="button"
+            className={s.drop}
+            data-over={over || undefined}
+            aria-disabled={busy || undefined}
+            aria-busy={staging === 'file' || undefined}
+            onClick={() => !busy && input.current?.click()}
+            onDragOver={(e) => {
+              if (![...e.dataTransfer.types].includes('Files')) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = busy ? 'none' : 'copy';
+              if (!busy) setOver(true);
             }}
-            onKeyDown={(e) => {
-              // Hangul IME: Enter that confirms a composition is not a submit.
-              if (e.key === 'Enter' && !isEnter(e)) e.preventDefault();
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOver(false);
+              const f = e.dataTransfer.files?.[0];
+              if (f && !busy) void stageFile(f);
             }}
-            placeholder="https://…/settings/migrate#omg_…"
-            spellCheck={false}
-            autoComplete="off"
-            inputMode="url"
-            aria-describedby={linkHere ? 'migrate-link-here' : undefined}
-          />
-          <Button variant="outline" type="submit" disabled={busy || !link.trim()}>
-            {staging === 'link' ? (
+          >
+            {staging === 'file' ? (
               <>
                 <Spinner aria-hidden="true" />
-                불러오는 중…
+                <span className={s.dropTitle}>파일을 확인하는 중…</span>
+                <span className={s.dropHint}>큰 파일은 잠시 걸려요</span>
               </>
             ) : (
-              '불러오기'
+              <>
+                <Icon name="upload" size={20} className={s.dropIcon} />
+                <span className={s.dropTitle}>{over ? '여기에 놓으세요' : '파일을 끌어다 놓거나 눌러서 고르세요'}</span>
+                <span className={s.dropHint}>.json · .gz · 최대 {MAX_MB}MB</span>
+              </>
             )}
-          </Button>
-        </form>
-        {linkHere && (
-          <p id="migrate-link-here" className={base.rowDesc}>
-            이 서버에서 만든 링크예요. 옮겨 갈 새 서버에 로그인해 설정 → 데이터 이전에 붙여 넣으세요.
-          </p>
-        )}
-      </SettingsRow>
+          </button>
+        }
+      />
+
+      <SettingRow
+        title="이전 링크로 가져오기"
+        description="원래 서버의 데이터 이전 → 다른 서버로 바로 보내기에서 만든 링크를 붙여 넣어요. 이 서버가 원래 서버에서 직접 받아 와요."
+        className={base.stacked}
+        control={
+          <div role="group" className={s.linkGroup}>
+            <form className={s.linkForm} onSubmit={stageLink} aria-busy={staging === 'link'}>
+              <Input
+                aria-label="이전 링크"
+                value={link}
+                onChange={(e) => {
+                  setLink(e.target.value);
+                  setLinkHere(false);
+                }}
+                onKeyDown={(e) => {
+                  // Hangul IME: Enter that confirms a composition is not a submit.
+                  if (e.key === 'Enter' && !isEnter(e)) e.preventDefault();
+                }}
+                placeholder="https://…/settings/migrate#omg_…"
+                spellCheck={false}
+                autoComplete="off"
+                inputMode="url"
+                aria-describedby={linkHere ? 'migrate-link-here' : undefined}
+              />
+              <Button variant="outline" type="submit" disabled={busy || !link.trim()}>
+                {staging === 'link' ? (
+                  <>
+                    <Spinner aria-hidden="true" />
+                    불러오는 중…
+                  </>
+                ) : (
+                  '불러오기'
+                )}
+              </Button>
+            </form>
+            {linkHere && (
+              <p id="migrate-link-here" className={s.linkNote}>
+                이 서버에서 만든 링크예요. 옮겨 갈 새 서버에 로그인해 설정 → 데이터 이전에 붙여 넣으세요.
+              </p>
+            )}
+          </div>
+        }
+      />
 
       {error && (
         <Alert tone="danger" className={s.importError} role="alert">

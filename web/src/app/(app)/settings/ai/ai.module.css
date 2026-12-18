@@ -203,65 +203,23 @@ td.emptyCell {
   min-width: 0;
 }
 
-/* ───────── AI default workspace: radio rows, check on the current one */
+/* ───────── AI default workspace: a noon-ui RadioGroup, one row per space */
 
 .wsList {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--border);
-  padding-top: 6px;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
 }
 
-.wsOption {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  margin: 0 -10px;
-  padding: 8px 10px;
-  border-radius: var(--radius);
-  text-align: left;
-  color: var(--text);
-  transition: background-color var(--dur-fast) var(--ease);
-}
-
-.wsOption:hover {
-  background: var(--surface-2);
-}
-
-.wsOption:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.wsText {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
+/* the space's mark sits before its name, on the label's line */
 .wsName {
-  font-size: var(--fs-base);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.wsOption[data-selected='false'] .wsName {
-  font-weight: 400;
-}
-
-.wsMeta {
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-}
-
-.wsCheck {
-  flex-shrink: 0;
-  color: var(--text);
+/* 22px mark on a 20px line: let it overhang so the radio stays level with the name */
+.wsName > :first-child {
+  margin: -1px 0;
 }
 
 @media (max-width: 640px) {

@@ -3,7 +3,7 @@
 import { ROLE_LABEL_KO, type AdminOrg, type AdminOrgList, type AdminOrgMember } from '@obelisk/core';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { Icon, Avatar, Badge, Modal, Spinner, Alert, AlertDescription, Button, Segment, SegmentedControl } from 'noon-ui';
+import { Icon, Avatar, Badge, Modal, Radio, RadioGroup, Spinner, Alert, AlertDescription, Button, Segment, SegmentedControl } from 'noon-ui';
 import { api } from '@/lib/api';
 import { toast } from '@/lib/toast';
 import { SettingsSection } from '../../settings/SettingsNav';
@@ -220,23 +220,23 @@ function RecoverDialog({ org, onClose, onDone }: { org: AdminOrg | null; onClose
         {!members ? (
           !error && <Spinner />
         ) : (
-          <ul className={s.choices} role="radiogroup" aria-label="새 소유자">
+          <RadioGroup className={s.choices} aria-label="새 소유자" name="owner" value={pick} onValueChange={setPick}>
             {members.map((m) => (
-              <li key={m.id}>
-                <label className={s.choice} data-disabled={m.suspended || undefined}>
-                  <input type="radio" name="owner" value={m.id} checked={pick === m.id} disabled={m.suspended} onChange={() => setPick(m.id)} />
-                  <span className={s.personText}>
-                    <span className={s.personName}>
-                      <span>{m.name}</span>
-                      <Badge tone="secondary">{ROLE_LABEL_KO[m.role]}</Badge>
-                      {m.suspended && <Badge tone="danger">정지됨</Badge>}
-                    </span>
-                    <span className={s.personMeta}>{m.email}</span>
+              <Radio
+                key={m.id}
+                value={m.id}
+                disabled={m.suspended}
+                label={
+                  <span className={s.personName}>
+                    <span>{m.name}</span>
+                    <Badge tone="secondary">{ROLE_LABEL_KO[m.role]}</Badge>
+                    {m.suspended && <Badge tone="danger">정지됨</Badge>}
                   </span>
-                </label>
-              </li>
+                }
+                description={m.email}
+              />
             ))}
-          </ul>
+          </RadioGroup>
         )}
       </div>
     </Modal>

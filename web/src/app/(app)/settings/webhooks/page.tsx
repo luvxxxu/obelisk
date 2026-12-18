@@ -14,7 +14,7 @@ import {
   type WebhooksOverview,
 } from '@obelisk/core';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, AlertDescription, AlertTitle, Button, ConfirmModal, Field, HelpText, Icon, Label, Modal, Skeleton, Spinner, Switch } from 'noon-ui';
+import { Alert, AlertDescription, AlertTitle, Button, ConfirmModal, Field, HelpText, Icon, Label, Modal, SettingRow, Skeleton, Spinner, Switch } from 'noon-ui';
 import { Code, CopyField } from '@/components/Copy';
 import { Page, ViewHeader } from '@/components/View';
 import { workspaceLabel, WorkspaceMark } from '@/components/WorkspaceSwitcher';
@@ -22,7 +22,7 @@ import { api } from '@/lib/api';
 import { relativeTime } from '@/lib/format';
 import { useApp } from '@/lib/store';
 import { toast } from '@/lib/toast';
-import { SettingsNav, SettingsRow, SettingsSection } from '../SettingsNav';
+import { SettingsNav, SettingsSection } from '../SettingsNav';
 import base from '../settings.module.css';
 import { Deliveries } from './Deliveries';
 import { IncomingForm } from './IncomingForm';
@@ -207,11 +207,16 @@ export default function WebhooksSettingsPage() {
               {loading ? (
                 <ListSkeleton />
               ) : !data!.webhooks.length ? (
-                <SettingsRow label="아직 보내는 웹훅이 없어요" description="팀 채널에서 완료, 기한 지남, 고정 일정 충돌 알림을 받아 보세요.">
-                  <Button variant="outline" size="sm" type="button" onClick={() => setEditOut('new')}>
-                    <Icon name="plus" size={14} /> 보내는 웹훅 추가
-                  </Button>
-                </SettingsRow>
+                <SettingRow
+                  title="아직 보내는 웹훅이 없어요"
+                  description="팀 채널에서 완료, 기한 지남, 고정 일정 충돌 알림을 받아 보세요."
+                  controlName="own"
+                  control={
+                    <Button variant="outline" size="sm" type="button" onClick={() => setEditOut('new')}>
+                      <Icon name="plus" size={14} /> 보내는 웹훅 추가
+                    </Button>
+                  }
+                />
               ) : (
                 <ul className={s.list}>
                   {data!.webhooks.map((h) => {
@@ -308,14 +313,16 @@ export default function WebhooksSettingsPage() {
               {loading ? (
                 <ListSkeleton />
               ) : !data!.incoming.length ? (
-                <SettingsRow
-                  label="아직 받는 웹훅이 없어요"
+                <SettingRow
+                  title="아직 받는 웹훅이 없어요"
                   description="GitHub Actions, 아이폰 단축어, Zapier, Slack 슬래시 명령에서 작업을 만들거나 완료해 보세요."
-                >
-                  <Button variant="outline" size="sm" type="button" onClick={() => setEditIn('new')}>
-                    <Icon name="plus" size={14} /> 받는 웹훅 추가
-                  </Button>
-                </SettingsRow>
+                  controlName="own"
+                  control={
+                    <Button variant="outline" size="sm" type="button" onClick={() => setEditIn('new')}>
+                      <Icon name="plus" size={14} /> 받는 웹훅 추가
+                    </Button>
+                  }
+                />
               ) : (
                 <ul className={s.list}>
                   {data!.incoming.map((h) => {

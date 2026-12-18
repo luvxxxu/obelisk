@@ -10,12 +10,13 @@ import {
 } from '@obelisk/core';
 import { useEffect, useState } from 'react';
 import { CopyField } from '@/components/Copy';
-import { Icon, Badge, ConfirmModal, Modal, Skeleton, Switch, Button, Field, Input, Label, Segment, SegmentedControl } from 'noon-ui';
+import { Icon, Badge, ConfirmModal, Modal, Skeleton, Switch, Button, Field, Input, Label, Segment, SegmentedControl, SettingRow } from 'noon-ui';
 import { api } from '@/lib/api';
 import { cx, relativeTime } from '@/lib/format';
 import { refresh } from '@/lib/store';
 import { toast } from '@/lib/toast';
-import { SettingsRow, SettingsSection } from '../../settings/SettingsNav';
+import { SettingsSection } from '../../settings/SettingsNav';
+import base from '../../settings/settings.module.css';
 import { AdminPage, dateOnly, useAdmin } from '../shared';
 import s from '../admin.module.css';
 
@@ -74,24 +75,25 @@ export default function AdminSignupPage() {
           <EmailRules st={st} saving={saving} save={save} />
 
           <SettingsSection title="조직">
-            <SettingsRow
-              label={<span id="org-creation">조직 만들기</span>}
+            <SettingRow
+              title="조직 만들기"
               description="‘운영자만’이면 다른 사람은 새 조직을 만들거나 다른 서버의 조직 파일을 가져올 수 없어요. 이미 있는 조직은 그대로예요."
-            >
-              <SegmentedControl size="sm" role="group" aria-labelledby="org-creation">
-                {(['everyone', 'admins'] as const).map((v) => (
-                  <Segment
-                    key={v}
-                    type="button"
-                    aria-pressed={st.orgCreation === v}
-                    disabled={saving === 'org'}
-                    onClick={() => st.orgCreation !== v && void save({ orgCreation: v }, 'org')}
-                  >
-                    {v === 'everyone' ? '누구나' : '운영자만'}
-                  </Segment>
-                ))}
-              </SegmentedControl>
-            </SettingsRow>
+              control={
+                <SegmentedControl size="sm" role="group">
+                  {(['everyone', 'admins'] as const).map((v) => (
+                    <Segment
+                      key={v}
+                      type="button"
+                      aria-pressed={st.orgCreation === v}
+                      disabled={saving === 'org'}
+                      onClick={() => st.orgCreation !== v && void save({ orgCreation: v }, 'org')}
+                    >
+                      {v === 'everyone' ? '누구나' : '운영자만'}
+                    </Segment>
+                  ))}
+                </SegmentedControl>
+              }
+            />
           </SettingsSection>
 
           <Invites mode={st.signupMode} />
@@ -129,45 +131,45 @@ function EmailRules({
           : 'SMTP_URL이 설정되지 않아 메일을 보낼 수 없어서 켤 수 없어요.'
       }
     >
-      <SettingsRow
-        label="새 계정은 메일 확인 필수"
+      <SettingRow
+        title="새 계정은 메일 확인 필수"
         description="켜면 새로 가입한 계정은 메일로 받은 링크를 열어야 쓸 수 있어요. 지금 있는 계정은 그대로 쓰고, 설정에서 언제든 확인할 수 있어요."
-      >
-        <Switch
-          checked={st.requireEmailVerification}
-          onChange={(v) => {
-            if (!st.mailAvailable && v) return toast.error('메일을 보낼 수 없는 서버예요. SMTP_URL을 먼저 설정하세요.');
-            void save({ requireEmailVerification: v }, 'verify', v ? '새 계정은 메일을 확인해야 써요' : '메일 확인을 껐어요');
-          }}
-          label="새 계정은 메일 확인 필수"
-        />
-      </SettingsRow>
-      <SettingsRow
-        label="가입할 수 있는 도메인"
-        htmlFor="domains"
-        stack
-        description="적으면 초대 링크 없이 가입하는 사람은 이 도메인 주소만 쓸 수 있고, 주소 확인도 함께 해요. 비우면 제한하지 않아요."
-      >
-        <div className={s.domainRow}>
-          <Input
-            id="domains"
-            value={domains}
-            onChange={(e) => setDomains(e.target.value)}
-            placeholder="company.com, example.org"
-            disabled={!st.mailAvailable && !st.allowedEmailDomains.length}
-            spellCheck={false}
-            autoCapitalize="off"
+        control={
+          <Switch
+            checked={st.requireEmailVerification}
+            onChange={(v) => {
+              if (!st.mailAvailable && v) return toast.error('메일을 보낼 수 없는 서버예요. SMTP_URL을 먼저 설정하세요.');
+              void save({ requireEmailVerification: v }, 'verify', v ? '새 계정은 메일을 확인해야 써요' : '메일 확인을 껐어요');
+            }}
           />
-          <Button variant="primary"
-            disabled={!dirty || saving === 'domains'}
-            onClick={() =>
-              void save({ allowedEmailDomains: parsed }, 'domains', parsed.length ? `${parsed.map((d) => `@${d}`).join(', ')}만 가입할 수 있어요` : '도메인 제한을 없앴어요')
-            }
-          >
-            저장
-          </Button>
-        </div>
-      </SettingsRow>
+        }
+      />
+      <SettingRow
+        title="가입할 수 있는 도메인"
+        description="적으면 초대 링크 없이 가입하는 사람은 이 도메인 주소만 쓸 수 있고, 주소 확인도 함께 해요. 비우면 제한하지 않아요."
+        className={base.stacked}
+        control={
+          <div role="group" className={s.domainRow}>
+            <Input
+              aria-label="도메인"
+              value={domains}
+              onChange={(e) => setDomains(e.target.value)}
+              placeholder="company.com, example.org"
+              disabled={!st.mailAvailable && !st.allowedEmailDomains.length}
+              spellCheck={false}
+              autoCapitalize="off"
+            />
+            <Button variant="primary"
+              disabled={!dirty || saving === 'domains'}
+              onClick={() =>
+                void save({ allowedEmailDomains: parsed }, 'domains', parsed.length ? `${parsed.map((d) => `@${d}`).join(', ')}만 가입할 수 있어요` : '도메인 제한을 없앴어요')
+              }
+            >
+              저장
+            </Button>
+          </div>
+        }
+      />
     </SettingsSection>
   );
 }

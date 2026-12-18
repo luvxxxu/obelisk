@@ -12,13 +12,13 @@ import {
   type WorkHours,
 } from '@obelisk/core';
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Icon, IconButton, Input, Select, Switch } from 'noon-ui';
+import { Button, Icon, IconButton, Input, Select, SettingRow, Switch } from 'noon-ui';
 import { Page, ViewHeader } from '@/components/View';
 import { api } from '@/lib/api';
 import { cx } from '@/lib/format';
 import { useApp } from '@/lib/store';
 import { saveWorkHours } from '@/lib/timeplan';
-import { SettingsNav, SettingsRow, SettingsSection } from '../SettingsNav';
+import { SettingsNav, SettingsSection } from '../SettingsNav';
 import s from '../settings.module.css';
 import p from './planning.module.css';
 
@@ -65,74 +65,89 @@ export default function PlanningSettingsPage() {
         </p>
 
         <SettingsSection title="근무 시간" lead={perDay ? `하루 ${formatDurationKo(perDay)} 일해요 (쉬는 시간 빼고).` : undefined}>
-          <SettingsRow label="일하는 요일">
-            <div className={p.days} role="group" aria-label="일하는 요일">
-              {DAYS.map(({ d, label }) => {
-                const on = draft.days.includes(d);
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    className={p.day}
-                    aria-pressed={on}
-                    onClick={() => set({ days: on ? draft.days.filter((x) => x !== d) : [...draft.days, d].sort() })}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </SettingsRow>
-          <SettingsRow label="출근 · 퇴근" description="이 사이에만 시간표를 짜요. 회의가 바깥에 있어도 그대로 보여요.">
-            <div className={p.span}>
-              <TimeInput value={draft.start} onChange={(v) => set({ start: v })} label="출근" />
-              <span className={p.dash}>–</span>
-              <TimeInput value={draft.end} onChange={(v) => set({ end: v })} label="퇴근" />
-            </div>
-          </SettingsRow>
-          <SettingsRow label="쉬는 시간" description="점심처럼 매일 비워 두는 시간이에요." stack>
-            <div className={p.breaks}>
-              {draft.breaks.map((b, i) => (
-                <div key={i} className={p.span}>
-                  <TimeInput value={b.start} onChange={(v) => set({ breaks: draft.breaks.map((x, k) => (k === i ? { ...x, start: v } : x)) })} label="쉬는 시간 시작" />
-                  <span className={p.dash}>–</span>
-                  <TimeInput value={b.end} onChange={(v) => set({ breaks: draft.breaks.map((x, k) => (k === i ? { ...x, end: v } : x)) })} label="쉬는 시간 끝" />
-                  <IconButton type="button" onClick={() => set({ breaks: draft.breaks.filter((_, k) => k !== i) })} aria-label="쉬는 시간 지우기">
-                    <Icon name="x" size={14} />
-                  </IconButton>
-                </div>
-              ))}
-              {draft.breaks.length < 4 && (
-                <Button variant="ghost" size="sm" onClick={() => set({ breaks: [...draft.breaks, { start: '15:00', end: '15:15' }] })}>
-                  <Icon name="plus" size={14} />
-                  쉬는 시간 추가
-                </Button>
-              )}
-            </div>
-          </SettingsRow>
+          <SettingRow
+            title="일하는 요일"
+            control={
+              <div className={p.days} role="group">
+                {DAYS.map(({ d, label }) => {
+                  const on = draft.days.includes(d);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      className={p.day}
+                      aria-pressed={on}
+                      onClick={() => set({ days: on ? draft.days.filter((x) => x !== d) : [...draft.days, d].sort() })}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            }
+          />
+          <SettingRow
+            title="출근 · 퇴근"
+            description="이 사이에만 시간표를 짜요. 회의가 바깥에 있어도 그대로 보여요."
+            control={
+              <div className={p.span} role="group">
+                <TimeInput value={draft.start} onChange={(v) => set({ start: v })} label="출근" />
+                <span className={p.dash}>–</span>
+                <TimeInput value={draft.end} onChange={(v) => set({ end: v })} label="퇴근" />
+              </div>
+            }
+          />
+          <SettingRow
+            title="쉬는 시간"
+            description="점심처럼 매일 비워 두는 시간이에요."
+            className={s.stacked}
+            control={
+              <div className={p.breaks} role="group">
+                {draft.breaks.map((b, i) => (
+                  <div key={i} className={p.span}>
+                    <TimeInput value={b.start} onChange={(v) => set({ breaks: draft.breaks.map((x, k) => (k === i ? { ...x, start: v } : x)) })} label="쉬는 시간 시작" />
+                    <span className={p.dash}>–</span>
+                    <TimeInput value={b.end} onChange={(v) => set({ breaks: draft.breaks.map((x, k) => (k === i ? { ...x, end: v } : x)) })} label="쉬는 시간 끝" />
+                    <IconButton type="button" onClick={() => set({ breaks: draft.breaks.filter((_, k) => k !== i) })} aria-label="쉬는 시간 지우기">
+                      <Icon name="x" size={14} />
+                    </IconButton>
+                  </div>
+                ))}
+                {draft.breaks.length < 4 && (
+                  <Button variant="ghost" size="sm" onClick={() => set({ breaks: [...draft.breaks, { start: '15:00', end: '15:15' }] })}>
+                    <Icon name="plus" size={14} />
+                    쉬는 시간 추가
+                  </Button>
+                )}
+              </div>
+            }
+          />
         </SettingsSection>
 
         <SettingsSection title="얼마나 작업에 쓰나요" lead="메일, 메신저, 갑자기 생긴 일에 쓰는 시간을 빼고 실제로 작업에 쓰는 비율이에요.">
-          <SettingsRow
-            label="기록으로 맞추기"
+          <SettingRow
+            title="기록으로 맞추기"
             description={
               cal?.focusSource === 'history'
                 ? `최근 ${cal.trackedDays}일 기록으로 하루 ${percentKo(cal.focus)}를 쓰고 있어요.`
                 : '기록한 시간이 5일 이상 쌓이면 스스로 맞춰요. 그전까지는 70%로 봐요.'
             }
-          >
-            <Switch checked={draft.focus === null} onChange={(v) => set({ focus: v ? null : Math.round(focus * 20) / 20 })} label="집중 비율 자동" />
-          </SettingsRow>
+            control={<Switch checked={draft.focus === null} onChange={(v) => set({ focus: v ? null : Math.round(focus * 20) / 20 })} />}
+          />
           {draft.focus !== null && (
-            <SettingsRow label="집중 비율" description={perDay ? `하루 ${formatDurationKo(perDay * draft.focus)} 작업해요.` : undefined}>
-              <div className={p.slider}>
-                <input type="range" min={10} max={100} step={5} value={Math.round(draft.focus * 100)} onChange={(e) => set({ focus: Number(e.target.value) / 100 })} aria-label="집중 비율" />
-                <span className={p.sliderValue}>{Math.round(draft.focus * 100)}%</span>
-              </div>
-            </SettingsRow>
+            <SettingRow
+              title="집중 비율"
+              description={perDay ? `하루 ${formatDurationKo(perDay * draft.focus)} 작업해요.` : undefined}
+              control={
+                <div className={p.slider} role="group">
+                  <input type="range" min={10} max={100} step={5} value={Math.round(draft.focus * 100)} onChange={(e) => set({ focus: Number(e.target.value) / 100 })} aria-label="집중 비율" />
+                  <span className={p.sliderValue}>{Math.round(draft.focus * 100)}%</span>
+                </div>
+              }
+            />
           )}
-          <SettingsRow
-            label="예상 시간이 없는 작업"
+          <SettingRow
+            title="예상 시간이 없는 작업"
             description={
               draft.defaultEstimate === null
                 ? cal
@@ -140,20 +155,20 @@ export default function PlanningSettingsPage() {
                   : undefined
                 : '이 길이로 시간표와 확률을 계산해요.'
             }
-          >
-            <Select
-              className={p.select}
-              value={draft.defaultEstimate ?? ''}
-              onChange={(e) => set({ defaultEstimate: e.target.value ? Number(e.target.value) : null })}
-              aria-label="예상 시간이 없는 작업의 길이">
-              <option value="">자동</option>
-              {[15, 30, 45, 60, 90, 120, 180, 240].map((m) => (
-                <option key={m} value={m}>
-                  {formatDurationKo(m)}
-                </option>
-              ))}
-            </Select>
-          </SettingsRow>
+            control={
+              <Select
+                className={p.select}
+                value={draft.defaultEstimate ?? ''}
+                onChange={(e) => set({ defaultEstimate: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">자동</option>
+                {[15, 30, 45, 60, 90, 120, 180, 240].map((m) => (
+                  <option key={m} value={m}>
+                    {formatDurationKo(m)}
+                  </option>
+                ))}
+              </Select>
+            }
+          />
         </SettingsSection>
 
         {cal && (

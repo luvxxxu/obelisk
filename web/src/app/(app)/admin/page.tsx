@@ -3,11 +3,11 @@
 import type { AdminOrgList, CheckState, ServerSettings, ServerStatus, UpdateStatus } from '@obelisk/core';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Icon, type IconName, Skeleton, Spinner, Switch, Alert, AlertDescription, AlertTitle, Button, TextLink } from 'noon-ui';
+import { Icon, type IconName, Skeleton, Spinner, Switch, Alert, AlertDescription, AlertTitle, Button, SettingRow, TextLink } from 'noon-ui';
 import { api } from '@/lib/api';
 import { cx, relativeTime } from '@/lib/format';
 import { toast } from '@/lib/toast';
-import { SettingsRow, SettingsSection } from '../settings/SettingsNav';
+import { SettingsSection } from '../settings/SettingsNav';
 import base from '../settings/settings.module.css';
 import { AdminPage, bytes, dateOnly, dateTime, num, useAdmin } from './shared';
 import s from './admin.module.css';
@@ -217,32 +217,40 @@ function Version({
         ) : undefined
       }
     >
-      <SettingsRow
-        label="이 서버"
+      <SettingRow
+        title="이 서버"
         description={[
           update.state === 'current' && update.latest?.message ? update.latest.message : null,
           version.builtAt ? `${dateTime(version.builtAt)}에 빌드` : null,
         ]
           .filter(Boolean)
           .join(' · ') || undefined}
-      >
-        <span className={cx(s.mono, base.value)}>{version.commit ? version.commit.slice(0, 7) : '알 수 없음'}</span>
-      </SettingsRow>
-      <SettingsRow label="저장소" description={update.checkedAt ? `${relativeTime(update.checkedAt)} 확인` : undefined}>
-        <span className={base.value}>
-          {update.url && update.state !== 'off' ? (
-            <TextLink href={update.url} target="_blank" rel="noreferrer noopener">
-              {summary}
-            </TextLink>
-          ) : (
-            summary
-          )}
-        </span>
-      </SettingsRow>
+        controlName="own"
+        control={<span className={cx(s.mono, base.value)}>{version.commit ? version.commit.slice(0, 7) : '알 수 없음'}</span>}
+      />
+      <SettingRow
+        title="저장소"
+        description={update.checkedAt ? `${relativeTime(update.checkedAt)} 확인` : undefined}
+        controlName="own"
+        control={
+          <span className={base.value}>
+            {update.url && update.state !== 'off' ? (
+              <TextLink href={update.url} target="_blank" rel="noreferrer noopener">
+                {summary}
+              </TextLink>
+            ) : (
+              summary
+            )}
+          </span>
+        }
+      />
       {update.state === 'unknown' && update.latest && (
-        <SettingsRow label="저장소 최신 커밋" description={update.latest.message}>
-          <span className={cx(s.mono, base.value)}>{update.latest.commit.slice(0, 7)}</span>
-        </SettingsRow>
+        <SettingRow
+          title="저장소 최신 커밋"
+          description={update.latest.message}
+          controlName="own"
+          control={<span className={cx(s.mono, base.value)}>{update.latest.commit.slice(0, 7)}</span>}
+        />
       )}
       {update.commits.length > 0 && (
         <ul className={s.commits} aria-label="새 커밋">
@@ -255,9 +263,11 @@ function Version({
           ))}
         </ul>
       )}
-      <SettingsRow label="업데이트 확인" description="몇 시간마다 GitHub에 이 서버의 커밋을 물어봐요. 끄면 서버가 GitHub에 요청하지 않아요.">
-        <Switch checked={enabled} onChange={(v) => void onToggle(v)} label="업데이트 확인" />
-      </SettingsRow>
+      <SettingRow
+        title="업데이트 확인"
+        description="몇 시간마다 GitHub에 이 서버의 커밋을 물어봐요. 끄면 서버가 GitHub에 요청하지 않아요."
+        control={<Switch checked={enabled} onChange={(v) => void onToggle(v)} />}
+      />
     </SettingsSection>
   );
 }
@@ -267,8 +277,8 @@ function Backups({ status }: { status: ServerStatus }) {
   const state: CheckState = b.state === 'ok' ? 'ok' : b.state === 'unavailable' ? 'info' : b.state === 'stale' ? 'warn' : 'error';
   return (
     <SettingsSection title="백업" lead="docker-compose의 backup 서비스가 매일 만드는 데이터베이스 덤프예요. 복구 방법은 README의 ‘백업과 복구’에 있어요.">
-      <SettingsRow
-        label={
+      <SettingRow
+        title={
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             <Icon name={STATE_ICON[state]} size={15} className={s.stateIcon} data-state={state} />
             마지막 백업
@@ -283,15 +293,20 @@ function Backups({ status }: { status: ServerStatus }) {
                 ? '하루가 넘도록 새 백업이 없어요. backup 서비스 로그를 확인하세요.'
                 : undefined
         }
-      >
-        <span className={base.value}>{b.latest ? `${dateTime(b.latest.at)} · ${bytes(b.latest.bytes)}` : '없음'}</span>
-      </SettingsRow>
+        controlName="own"
+        control={<span className={base.value}>{b.latest ? `${dateTime(b.latest.at)} · ${bytes(b.latest.bytes)}` : '없음'}</span>}
+      />
       {b.state !== 'unavailable' && (
-        <SettingsRow label="보관 중" description={b.keepDays ? `${b.keepDays}일이 지난 백업은 지워요 (BACKUP_KEEP_DAYS).` : undefined}>
-          <span className={base.value}>
-            {b.count}개 · {bytes(b.totalBytes)}
-          </span>
-        </SettingsRow>
+        <SettingRow
+          title="보관 중"
+          description={b.keepDays ? `${b.keepDays}일이 지난 백업은 지워요 (BACKUP_KEEP_DAYS).` : undefined}
+          controlName="own"
+          control={
+            <span className={base.value}>
+              {b.count}개 · {bytes(b.totalBytes)}
+            </span>
+          }
+        />
       )}
     </SettingsSection>
   );
@@ -315,25 +330,26 @@ function Checks({ status }: { status: ServerStatus }) {
       {status.checks
         .filter((c) => c.id !== 'backup')
         .map((c) => (
-        <SettingsRow
+        <SettingRow
           key={c.id}
-          label={
+          title={
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               <Icon name={STATE_ICON[c.state]} size={15} className={s.stateIcon} data-state={c.state} />
               {c.label}
             </span>
           }
           description={c.hint}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            <span className={base.value}>{c.value}</span>
-            {c.id === 'smtp' && status.mail.available && (
-              <Button variant="outline" size="sm" onClick={() => void test()} disabled={sending}>
-                {sending ? '보내는 중…' : '테스트 메일'}
-              </Button>
-            )}
-          </span>
-        </SettingsRow>
+          control={
+            <span role="group" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              <span className={base.value}>{c.value}</span>
+              {c.id === 'smtp' && status.mail.available && (
+                <Button variant="outline" size="sm" onClick={() => void test()} disabled={sending}>
+                  {sending ? '보내는 중…' : '테스트 메일'}
+                </Button>
+              )}
+            </span>
+          }
+        />
       ))}
     </SettingsSection>
   );

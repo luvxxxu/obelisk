@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { Avatar, Button, Icon, Input, Segment, SegmentedControl, Select, type IconName } from 'noon-ui';
+import { Avatar, Button, Combobox, Icon, Input, Segment, SegmentedControl, SettingRow, type IconName } from 'noon-ui';
 import { PhotoField } from '@/components/PhotoField';
 import { Page, ViewHeader } from '@/components/View';
 import { api, upload } from '@/lib/api';
@@ -13,7 +13,7 @@ import { setUi } from '@/lib/ui-state';
 import type { User } from '@obelisk/core';
 import { DeleteAccountDialog } from './DeleteAccount';
 import { EmailRow } from './EmailRow';
-import { SettingsNav, SettingsRow, SettingsSection } from './SettingsNav';
+import { SettingsNav, SettingsSection } from './SettingsNav';
 import s from './settings.module.css';
 
 type Theme = 'system' | 'light' | 'dark';
@@ -33,12 +33,17 @@ export default function SettingsPage() {
   const [searchKey, setSearchKey] = useState('⌘K');
   const [deleting, setDeleting] = useState(false);
   const zones = useMemo(() => {
+    let list: string[];
     try {
-      return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf('timeZone');
+      list = (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf('timeZone');
     } catch {
-      return ['Asia/Seoul', 'UTC'];
+      list = ['Asia/Seoul', 'UTC'];
     }
-  }, []);
+    // A saved zone the browser doesn't list (an alias) still shows as picked.
+    if (user?.timezone && !list.includes(user.timezone)) list = [user.timezone, ...list];
+    // "los angeles" finds America/Los_Angeles.
+    return list.map((z) => ({ value: z, label: z, keywords: z.replace(/[_/]/g, ' ') }));
+  }, [user?.timezone]);
 
   useEffect(() => {
     try {
@@ -103,35 +108,39 @@ export default function SettingsPage() {
       <div className={s.stack}>
         {/* ───────── profile */}
         <SettingsSection title="프로필" lead="사진, 이름, 시간대를 바꿀 수 있어요.">
-          <SettingsRow label="사진" description="이름 옆, 담당자, 활동 기록에 보여요. 고른 사진을 원 안에 맞춰 잘라 저장해요.">
-            <PhotoField
-              preview={<Avatar name={name || user?.name} src={user?.avatarUrl} size="xl" />}
-              hasPhoto={!!user?.avatarUrl}
-              editable
-              editorTitle="프로필 사진"
-              editorDescription="원 안에 보이는 부분만 저장돼요."
-              onSave={savePhoto}
-              onRemove={removePhoto}
-            />
-          </SettingsRow>
-          <SettingsRow label="이름" htmlFor="name" field>
-            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
-          </SettingsRow>
+          <SettingRow
+            title="사진"
+            description="이름 옆, 담당자, 활동 기록에 보여요. 고른 사진을 원 안에 맞춰 잘라 저장해요."
+            control={
+              <div role="group">
+                <PhotoField
+                  preview={<Avatar name={name || user?.name} src={user?.avatarUrl} size="xl" />}
+                  hasPhoto={!!user?.avatarUrl}
+                  editable
+                  editorTitle="프로필 사진"
+                  editorDescription="원 안에 보이는 부분만 저장돼요."
+                  onSave={savePhoto}
+                  onRemove={removePhoto}
+                />
+              </div>
+            }
+          />
+          <SettingRow title="이름" control={<Input className={s.field} value={name} onChange={(e) => setName(e.target.value)} />} />
           <EmailRow user={user} />
-          <SettingsRow
-            label="시간대"
-            htmlFor="tz"
-            field
+          <SettingRow
+            title="시간대"
             description="‘오늘’과 기한 지남 판단, AI 도구가 받는 날짜가 이 시간대를 기준으로 해요."
-          >
-            <Select id="tz" value={tz} onChange={(e) => setTz(e.target.value)}>
-              {zones.map((z) => (
-                <option key={z} value={z}>
-                  {z}
-                </option>
-              ))}
-            </Select>
-          </SettingsRow>
+            control={
+              <Combobox
+                className={s.field}
+                label="시간대"
+                options={zones}
+                value={tz}
+                onChange={setTz}
+                searchPlaceholder="시간대 검색"
+              />
+            }
+          />
           <div className={s.footer}>
             <span className={s.footerNote} data-dirty={dirty}>
               {dirty ? '저장하지 않은 변경 사항이 있어요' : '바꾸면 저장 버튼이 켜져요'}
@@ -144,51 +153,67 @@ export default function SettingsPage() {
 
         {/* ───────── appearance + keyboard */}
         <SettingsSection title="화면" lead="테마는 바로 적용되고 이 브라우저에 저장돼요.">
-          <SettingsRow label={<span id="theme-label">테마</span>} description="‘시스템’은 기기의 라이트 · 다크 설정을 따라가요.">
-            <SegmentedControl role="group" aria-labelledby="theme-label">
-              {THEMES.map((t) => (
-                <Segment
-                  key={t.value}
-                  type="button"
-                  aria-pressed={theme === t.value}
-                  onClick={(e) => applyTheme(t.value, e.currentTarget)}>
-                  <Icon name={t.icon} size={15} />
-                  {t.label}
-                </Segment>
-              ))}
-            </SegmentedControl>
-          </SettingsRow>
-          <SettingsRow
-            label="키보드 단축키"
-            description={
-              <>
-                <kbd>N</kbd> 새 작업 · <kbd>{searchKey}</kbd> 검색 · <kbd>?</kbd> 전체 목록
-              </>
+          <SettingRow
+            title="테마"
+            description="‘시스템’은 기기의 라이트 · 다크 설정을 따라가요."
+            control={
+              <SegmentedControl role="group">
+                {THEMES.map((t) => (
+                  <Segment
+                    key={t.value}
+                    type="button"
+                    aria-pressed={theme === t.value}
+                    onClick={(e) => applyTheme(t.value, e.currentTarget)}>
+                    <Icon name={t.icon} size={15} />
+                    {t.label}
+                  </Segment>
+                ))}
+              </SegmentedControl>
             }
-          >
-            <Button variant="outline" size="sm" type="button" onClick={() => setUi({ shortcuts: true })}>
-              단축키 보기
-            </Button>
-          </SettingsRow>
+          />
+          <SettingRow
+            title="키보드 단축키"
+            description={
+              <span className={s.keys}>
+                <kbd>N</kbd> 새 작업 · <kbd>{searchKey}</kbd> 검색 · <kbd>?</kbd> 전체 목록
+              </span>
+            }
+            controlName="own"
+            control={
+              <Button variant="outline" size="sm" type="button" onClick={() => setUi({ shortcuts: true })}>
+                단축키 보기
+              </Button>
+            }
+          />
         </SettingsSection>
 
         {/* ───────── account */}
         <SettingsSection title="계정" lead={user?.email ? `${user.email} 계정으로 로그인되어 있어요.` : undefined}>
-          <SettingsRow label="로그아웃" description="이 기기에서 로그아웃해요. 작업은 그대로 남아 있어요.">
-            <Button variant="outline" size="sm"
-              onClick={async () => {
-                await api('POST', '/api/auth/logout').catch(() => {});
-                reset();
-                router.replace('/login');
-              }}>
-              로그아웃
-            </Button>
-          </SettingsRow>
-          <SettingsRow label="계정 삭제" description="계정과 개인 공간의 모든 작업이 영구히 지워져요. 되돌릴 수 없어요.">
-            <Button variant="danger" size="sm" onClick={() => setDeleting(true)}>
-              계정 삭제
-            </Button>
-          </SettingsRow>
+          <SettingRow
+            title="로그아웃"
+            description="이 기기에서 로그아웃해요. 작업은 그대로 남아 있어요."
+            controlName="own"
+            control={
+              <Button variant="outline" size="sm"
+                onClick={async () => {
+                  await api('POST', '/api/auth/logout').catch(() => {});
+                  reset();
+                  router.replace('/login');
+                }}>
+                로그아웃
+              </Button>
+            }
+          />
+          <SettingRow
+            title="계정 삭제"
+            description="계정과 개인 공간의 모든 작업이 영구히 지워져요. 되돌릴 수 없어요."
+            controlName="own"
+            control={
+              <Button variant="danger" size="sm" onClick={() => setDeleting(true)}>
+                계정 삭제
+              </Button>
+            }
+          />
         </SettingsSection>
       </div>
       <DeleteAccountDialog open={deleting} onClose={() => setDeleting(false)} />

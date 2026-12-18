@@ -188,7 +188,7 @@ export function WebhookForm({
                   type="button"
                   role="radio"
                   aria-checked={format === f}
-                  aria-pressed={format === f}
+                  active={format === f}
                   onClick={() => {
                     setFormat(f);
                     setFormatTouched(true);
@@ -291,14 +291,14 @@ export function WebhookForm({
         <Field>
           <Label asChild><span>프로젝트 범위</span></Label>
           <SegmentedControl role="radiogroup" aria-label="프로젝트 범위">
-            <Segment type="button" role="radio" aria-checked={scope === 'all'} aria-pressed={scope === 'all'} onClick={() => setScope('all')}>
+            <Segment type="button" role="radio" aria-checked={scope === 'all'} active={scope === 'all'} onClick={() => setScope('all')}>
               모든 프로젝트
             </Segment>
             <Segment
               type="button"
               role="radio"
               aria-checked={scope === 'some'}
-              aria-pressed={scope === 'some'}
+              active={scope === 'some'}
               disabled={!projects.length}
               onClick={() => setScope('some')}>
               고른 프로젝트만

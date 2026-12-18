@@ -11,7 +11,7 @@ import {
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { CopyField } from '@/components/Copy';
-import { Icon, Avatar, Badge, ConfirmModal, Modal, Popover, Spinner, useDisclosure, type BadgeTone, Alert, AlertDescription, Button, Field, IconButton, Input, Label, MenuItem, MenuSeparator, Segment, SegmentedControl } from 'noon-ui';
+import { Icon, Avatar, Badge, ConfirmModal, DropdownMenu, Modal, Spinner, type BadgeTone, type ContextMenuEntry, type IconName, Alert, AlertDescription, Button, Field, IconButton, Input, Label, Segment, SegmentedControl } from 'noon-ui';
 import { api } from '@/lib/api';
 import { relativeTime } from '@/lib/format';
 import { useApp } from '@/lib/store';
@@ -271,12 +271,28 @@ function UserRow({
   onUnsuspend: () => void;
   onSkipVerification: () => void;
 }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const menu = useDisclosure();
-  const pick = (fn: () => void) => () => {
-    menu.close();
-    fn();
-  };
+  const icon = (name: IconName) => <Icon name={name} size={16} />;
+  const entries = (): ContextMenuEntry[] => [
+    ...(u.state !== 'suspended'
+      ? [{ id: 'reset', label: '비밀번호 재설정 링크', icon: icon('key'), run: () => onDialog({ kind: 'reset', user: u }) }]
+      : []),
+    ...(u.state === 'unverified' ? [{ id: 'verify', label: '메일 확인 없이 허용', icon: icon('mail'), run: onSkipVerification }] : []),
+    ...(u.state === 'active' && !u.admin
+      ? [{ id: 'admin', label: '운영자로 지정', icon: icon('shield'), run: () => onDialog({ kind: 'admin', user: u, admin: true }) }]
+      : []),
+    ...(u.admin
+      ? [{ id: 'unadmin', label: '운영자에서 해제', icon: icon('shield'), run: () => onDialog({ kind: 'admin', user: u, admin: false }) }]
+      : []),
+    ...(!me && !u.admin
+      ? ([
+          'sep',
+          u.state === 'suspended'
+            ? { id: 'unsuspend', label: '정지 풀기', icon: icon('undo'), run: onUnsuspend }
+            : { id: 'suspend', label: '정지', icon: icon('lock'), run: () => onDialog({ kind: 'suspend', user: u }) },
+          { id: 'delete', label: '계정 삭제', icon: icon('trash'), danger: true, run: () => onDialog({ kind: 'delete', user: u }) },
+        ] satisfies ContextMenuEntry[])
+      : []),
+  ];
   const meta = [
     u.email,
     `${dateOnly(u.createdAt)} 가입`,
@@ -321,50 +337,11 @@ function UserRow({
             정지 풀기
           </Button>
         )}
-        <IconButton ref={ref} aria-label={`${u.name} 관리`} aria-haspopup="menu" aria-expanded={menu.open} onClick={menu.toggle}>
-          <Icon name="more" size={16} />
-        </IconButton>
-        <Popover anchor={ref} open={menu.open} onClose={menu.close} align="end" width={240}>
-          <div role="menu" aria-label={`${u.name} 관리`}>
-            {u.state !== 'suspended' && (
-              <MenuItem role="menuitem" onClick={pick(() => onDialog({ kind: 'reset', user: u }))}>
-                <Icon name="key" size={16} /> 비밀번호 재설정 링크
-              </MenuItem>
-            )}
-            {u.state === 'unverified' && (
-              <MenuItem role="menuitem" onClick={pick(onSkipVerification)}>
-                <Icon name="mail" size={16} /> 메일 확인 없이 허용
-              </MenuItem>
-            )}
-            {u.state === 'active' && !u.admin && (
-              <MenuItem role="menuitem" onClick={pick(() => onDialog({ kind: 'admin', user: u, admin: true }))}>
-                <Icon name="shield" size={16} /> 운영자로 지정
-              </MenuItem>
-            )}
-            {u.admin && (
-              <MenuItem role="menuitem" onClick={pick(() => onDialog({ kind: 'admin', user: u, admin: false }))}>
-                <Icon name="shield" size={16} /> 운영자에서 해제
-              </MenuItem>
-            )}
-            {!me && !u.admin && (
-              <>
-                <MenuSeparator />
-                {u.state === 'suspended' ? (
-                  <MenuItem role="menuitem" onClick={pick(onUnsuspend)}>
-                    <Icon name="undo" size={16} /> 정지 풀기
-                  </MenuItem>
-                ) : (
-                  <MenuItem role="menuitem" onClick={pick(() => onDialog({ kind: 'suspend', user: u }))}>
-                    <Icon name="lock" size={16} /> 정지
-                  </MenuItem>
-                )}
-                <MenuItem role="menuitem" className={s.menuDanger} onClick={pick(() => onDialog({ kind: 'delete', user: u }))}>
-                  <Icon name="trash" size={16} /> 계정 삭제
-                </MenuItem>
-              </>
-            )}
-          </div>
-        </Popover>
+        <DropdownMenu label={`${u.name} 관리`} align="end" width={240} entries={entries}>
+          <IconButton aria-label={`${u.name} 관리`}>
+            <Icon name="more" size={16} />
+          </IconButton>
+        </DropdownMenu>
       </div>
     </li>
   );

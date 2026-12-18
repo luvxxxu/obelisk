@@ -23,7 +23,7 @@ import {
 } from '@obelisk/core';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from '@/lib/api';
 import { fetchDependencySuggestions, jevMessage, useJev } from '@/lib/jev';
 import { useClock } from '@/lib/clock';
@@ -54,20 +54,19 @@ import {
   AvatarStack,
   Badge,
   Button,
+  Combobox,
   Dot,
+  DropdownMenu,
   Icon,
   IconButton,
   isEnter,
-  MenuHint,
-  MenuItem,
-  MenuLabel,
-  MenuSeparator,
   Popover,
   Separator,
   Switch,
   tip,
   Truncate,
   useDisclosure,
+  type ComboboxOption,
   type IconName,
 } from 'noon-ui';
 import { Checkbox, shiftSpan } from './TaskRow';
@@ -89,42 +88,6 @@ const PRIORITY_COLOR: Record<Priority, string> = {
 const FIXED_HINT = '회의·출시일처럼 움직일 수 없는 약속. 앞 작업이 늦어져도 밀리지 않고 ‘충돌’로 알려줘요.';
 
 /* ───────── small presentational helpers (UI only) */
-
-/** Focus something inside a just-opened popover. Popovers render hidden for one frame while they
- *  measure, so `autoFocus` alone can miss; this retries once they are visible. Fine pointers only,
- *  so phones don't pop the keyboard over the panel. */
-function useFocusWhenOpen(open: boolean, ref: RefObject<HTMLElement | null>, selector?: string) {
-  useEffect(() => {
-    if (!open || typeof window === 'undefined') return;
-    if (!selector && !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
-    const id = requestAnimationFrame(() => {
-      const root = ref.current;
-      if (!root || root.contains(document.activeElement)) return;
-      const el = selector ? root.querySelector<HTMLElement>(selector) : root;
-      el?.focus();
-    });
-    return () => cancelAnimationFrame(id);
-  }, [open, ref, selector]);
-}
-
-/** Arrow / Home / End move between items of a menu (and keep the global j/k handler out of it). */
-function menuKeys(e: React.KeyboardEvent<HTMLElement>) {
-  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-  const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]:not(:disabled)'));
-  if (!items.length) return;
-  e.preventDefault();
-  e.stopPropagation();
-  const i = items.indexOf(document.activeElement as HTMLElement);
-  const n =
-    e.key === 'Home'
-      ? 0
-      : e.key === 'End'
-        ? items.length - 1
-        : e.key === 'ArrowDown'
-          ? (i + 1) % items.length
-          : (i - 1 + items.length) % items.length;
-  items[n]?.focus();
-}
 
 function Chevron() {
   return <Icon name="chevronDown" size={14} className={s.chev} />;
@@ -205,8 +168,7 @@ function TaskDetailInner({ task }: { task: Task }) {
   const org = app.workspace?.kind === 'org';
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.notes);
-  const more = useDisclosure();
-  const moreRef = useRef<HTMLButtonElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => setTitle(task.title), [task.title]);
   useEffect(() => setNotes(task.notes), [task.notes]);
@@ -277,47 +239,39 @@ function TaskDetailInner({ task }: { task: Task }) {
               <Icon name="eye" size={12} /> 보기 전용
             </Badge>
           )}
-          <IconButton
-            ref={moreRef}
-            disabled={readOnly}
-            onClick={more.toggle}
-            aria-label="더 보기"
-            aria-haspopup="menu"
-            aria-expanded={more.open}
-            active={more.open}
-            {...tip(!more.open && '더 보기', { side: 'bottom' })}
+          <DropdownMenu
+            label={`“${task.title}” 더 보기`}
+            align="end"
+            width={232}
+            onOpenChange={setMoreOpen}
+            entries={() => [
+              {
+                id: 'cancel',
+                label: task.status === 'canceled' ? '취소 해제' : '작업 취소 (보관)',
+                icon: <Icon name="archive" size={15} />,
+                run: () => void updateTask(task.id, { status: task.status === 'canceled' ? 'todo' : 'canceled' }),
+              },
+              'sep',
+              // No question first: it waits in the trash with its links, and the toast's 실행 취소 (or ⌘Z) brings it back.
+              {
+                id: 'trash',
+                label: '휴지통으로 옮기기',
+                hint: isApple() ? '⌫' : 'Del',
+                icon: <Icon name="trash" size={15} />,
+                danger: true,
+                run: () => trashTasks([task.id]),
+              },
+            ]}
           >
-            <Icon name="more" size={18} />
-          </IconButton>
+            <IconButton disabled={readOnly} aria-label="더 보기" {...tip(!moreOpen && '더 보기', { side: 'bottom' })}>
+              <Icon name="more" size={18} />
+            </IconButton>
+          </DropdownMenu>
           <Separator orientation="vertical" className={s.topSep} />
           <IconButton onClick={() => selectTask(null)} aria-label="닫기 (Esc)" {...tip('닫기', { side: 'bottom', kbd: 'Esc' })}>
             <Icon name="x" />
           </IconButton>
         </div>
-        <Popover anchor={moreRef} open={more.open} onClose={more.close} align="end" width={208}>
-          <MenuItem
-            onClick={() => {
-              more.close();
-              void updateTask(task.id, { status: task.status === 'canceled' ? 'todo' : 'canceled' });
-            }}
-          >
-            <Icon name="archive" size={15} />
-            {task.status === 'canceled' ? '취소 해제' : '작업 취소 (보관)'}
-          </MenuItem>
-          <MenuSeparator />
-          {/* No question first: it waits in the trash with its links, and the toast's 실행 취소 (or ⌘Z) brings it back. */}
-          <MenuItem
-            tone="danger"
-            onClick={() => {
-              more.close();
-              trashTasks([task.id]);
-            }}
-          >
-            <Icon name="trash" size={15} />
-            휴지통으로 옮기기
-            <MenuHint>{isApple() ? '⌫' : 'Del'}</MenuHint>
-          </MenuItem>
-        </Popover>
       </div>
 
       <div className={s.scroll}>
@@ -501,7 +455,7 @@ function Prop({ icon, label, hint, children }: { icon: IconName; label: string; 
   );
 }
 
-/** Ghost "select trigger" + radio menu (shadcn Select look). Selecting calls `onSelect` once. */
+/** Ghost "select trigger" + a menu of choices (the current one checked). Selecting calls `onSelect` once. */
 function SelectMenu<T extends string | number>({
   label,
   value,
@@ -513,50 +467,29 @@ function SelectMenu<T extends string | number>({
   options: { value: T; label: string; icon: ReactNode }[];
   onSelect: (v: T) => void;
 }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const d = useDisclosure();
   const current = options.find((o) => o.value === value);
-  useFocusWhenOpen(d.open, menuRef, '[aria-checked="true"]');
-
   return (
-    <>
-      <button
-        ref={ref}
-        type="button"
-        className={s.trigger}
-        data-open={d.open}
-        aria-haspopup="menu"
-        aria-expanded={d.open}
-        aria-label={`${label}: ${current?.label ?? ''}`}
-        onClick={d.toggle}
-      >
+    <DropdownMenu
+      label={label}
+      width={196}
+      entries={() =>
+        options.map((o) => ({
+          id: String(o.value),
+          label: o.label,
+          icon: o.icon,
+          checked: o.value === value,
+          run: () => {
+            if (o.value !== value) onSelect(o.value);
+          },
+        }))
+      }
+    >
+      <button type="button" className={s.trigger} aria-label={`${label}: ${current?.label ?? ''}`}>
         {current?.icon}
         <span className={s.triggerText}>{current?.label}</span>
         <Chevron />
       </button>
-      <Popover anchor={ref} open={d.open} onClose={d.close} width={196}>
-        <div ref={menuRef} role="menu" aria-label={label} onKeyDown={menuKeys}>
-          {options.map((o) => (
-            <MenuItem
-              key={String(o.value)}
-              role="menuitemradio"
-              aria-checked={o.value === value}
-              selected={o.value === value}
-              onClick={() => {
-                d.close();
-                onSelect(o.value);
-                ref.current?.focus();
-              }}
-            >
-              {o.icon}
-              <Truncate>{o.label}</Truncate>
-              {o.value === value && <Icon name="check" size={14} className={s.menuCheck} />}
-            </MenuItem>
-          ))}
-        </div>
-      </Popover>
-    </>
+    </DropdownMenu>
   );
 }
 
@@ -663,47 +596,58 @@ function TimeField({
   );
 }
 
+/** Combobox value for "no project" (options are strings; projects have UUIDs). */
+const INBOX = 'inbox';
+
 function ProjectPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
   const { projects, workspace } = useApp();
   const pathname = usePathname();
-  const ref = useRef<HTMLButtonElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const d = useDisclosure();
-  const [q, setQ] = useState('');
   const current = projects.find((p) => p.id === value);
   // Tasks can only move into projects you may write to.
-  const list = projects.filter((p) => !p.archivedAt && canWriteProject(p.id) && p.name.toLowerCase().includes(q.toLowerCase()));
-  const canCreate =
-    !!q.trim() &&
-    !projects.some((p) => p.name.toLowerCase() === q.trim().toLowerCase()) &&
-    (workspace?.canCreateProjects ?? true);
+  const options: ComboboxOption[] = [
+    { value: INBOX, label: '인박스', icon: <Icon name="inbox" size={15} /> },
+    ...projects
+      .filter((p) => !p.archivedAt && canWriteProject(p.id))
+      .map((p) => ({ value: p.id, label: p.name, icon: <Dot project={p.color} /> })),
+  ];
+  const canCreate = workspace?.canCreateProjects ?? true;
   const href = current ? `/projects/${current.id}` : null;
-  useFocusWhenOpen(d.open, inputRef);
 
   return (
     <>
-      <button
-        ref={ref}
-        type="button"
-        className={s.trigger}
-        data-open={d.open}
-        aria-haspopup="dialog"
-        aria-expanded={d.open}
-        onClick={d.toggle}
+      <Combobox
+        label="프로젝트"
+        options={options}
+        value={value ?? INBOX}
+        onChange={(v) => onChange(v === INBOX ? null : v)}
+        searchPlaceholder={canCreate ? '프로젝트 검색 또는 새로 만들기' : '프로젝트 검색'}
+        emptyText="맞는 프로젝트가 없어요"
+        onCreate={
+          canCreate
+            ? async (name) => {
+                const p = await createProject({ name });
+                if (p) onChange(p.id);
+              }
+            : undefined
+        }
+        createLabel={(q) => `새 프로젝트 “${q}”`}
+        width={260}
       >
-        {current ? (
-          <>
-            <Dot project={current.color} />
-            <span className={s.triggerText}>{current.name}</span>
-          </>
-        ) : (
-          <>
-            <Icon name="inbox" size={14} className={s.triggerIcon} />
-            <span className={s.triggerText}>인박스</span>
-          </>
-        )}
-        <Chevron />
-      </button>
+        <button type="button" className={s.trigger} aria-label={`프로젝트: ${current?.name ?? '인박스'}`}>
+          {current ? (
+            <>
+              <Dot project={current.color} />
+              <span className={s.triggerText}>{current.name}</span>
+            </>
+          ) : (
+            <>
+              <Icon name="inbox" size={14} className={s.triggerIcon} />
+              <span className={s.triggerText}>인박스</span>
+            </>
+          )}
+          <Chevron />
+        </button>
+      </Combobox>
       {href && pathname !== href && (
         <IconButton asChild aria-label="프로젝트 열기" {...tip('프로젝트 열기', { side: 'top' })}>
           <Link href={href}>
@@ -711,63 +655,6 @@ function ProjectPicker({ value, onChange }: { value: string | null; onChange: (i
           </Link>
         </IconButton>
       )}
-      <Popover anchor={ref} open={d.open} onClose={() => (d.close(), setQ(''))} width={260}>
-        <div className={s.cmdInput}>
-          <Icon name="search" size={15} />
-          <input
-            ref={inputRef}
-            placeholder="프로젝트 검색 또는 새로 만들기"
-            aria-label="프로젝트 검색 또는 새로 만들기"
-            autoFocus
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={async (e) => {
-              if (isEnter(e) && q.trim()) {
-                const hit = list[0];
-                if (hit) onChange(hit.id);
-                else {
-                  const p = await createProject({ name: q.trim() });
-                  if (p) onChange(p.id);
-                }
-                d.close();
-                setQ('');
-              }
-            }}
-          />
-        </div>
-        <div className={s.cmdList}>
-          <MenuItem selected={!value} onClick={() => (onChange(null), d.close())}>
-            <Icon name="inbox" size={15} />
-            <Truncate>인박스</Truncate>
-            {!value && <Icon name="check" size={14} className={s.menuCheck} />}
-          </MenuItem>
-          {list.length > 0 && <MenuLabel>프로젝트</MenuLabel>}
-          {list.map((p, i) => (
-            <MenuItem key={p.id} selected={p.id === value} active={!!q.trim() && i === 0} onClick={() => (onChange(p.id), d.close(), setQ(''))}>
-              <Dot project={p.color} />
-              <Truncate>{p.name}</Truncate>
-              {p.id === value && <Icon name="check" size={14} className={s.menuCheck} />}
-            </MenuItem>
-          ))}
-          {canCreate && (
-            <>
-              {list.length > 0 && <MenuSeparator />}
-              <MenuItem
-                active={list.length === 0}
-                onClick={async () => {
-                  const p = await createProject({ name: q.trim() });
-                  if (p) onChange(p.id);
-                  d.close();
-                  setQ('');
-                }}
-              >
-                <Icon name="plus" size={15} />
-                <Truncate>새 프로젝트 “{q.trim()}”</Truncate>
-              </MenuItem>
-            </>
-          )}
-        </div>
-      </Popover>
     </>
   );
 }
@@ -786,29 +673,28 @@ function DependencySection({
   mode: 'blockedBy' | 'blocks';
 }) {
   const { tasks, deps, today, projects } = useApp();
-  const ref = useRef<HTMLButtonElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const d = useDisclosure();
-  const [q, setQ] = useState('');
-  useFocusWhenOpen(d.open, inputRef);
 
-  const candidates = useMemo(() => {
+  // Open tasks that can be linked without a cycle, this project's first, newest first.
+  const options = useMemo<ComboboxOption[]>(() => {
     const existing = new Set(list.map((t) => t.id));
     return Object.values(tasks)
       .filter((t) => t.id !== task.id && !existing.has(t.id) && (t.status === 'todo' || t.status === 'doing'))
       .filter((t) =>
         mode === 'blockedBy' ? !wouldCreateCycle(deps, task.id, t.id) : !wouldCreateCycle(deps, t.id, task.id),
       )
-      .filter((t) => !q || t.title.toLowerCase().includes(q.toLowerCase()) || String(t.number) === q.replace('#', ''))
       .sort((a, b) => (a.projectId === task.projectId ? 0 : 1) - (b.projectId === task.projectId ? 0 : 1) || b.number - a.number)
-      .slice(0, 30);
-  }, [tasks, deps, task, list, mode, q]);
+      .map((t) => ({
+        value: t.id,
+        label: t.title,
+        icon: <span className={s.depNum}>#{t.number}</span>,
+        hint: t.dueDate ? formatRelativeKo(t.dueDate, today) : undefined,
+        keywords: `#${t.number}`,
+      }));
+  }, [tasks, deps, task, list, mode, today]);
 
-  const add = async (other: Task) => {
-    d.close();
-    setQ('');
-    if (mode === 'blockedBy') await addDependency(task.id, other.id);
-    else await addDependency(other.id, task.id);
+  const add = async (otherId: string) => {
+    if (mode === 'blockedBy') await addDependency(task.id, otherId);
+    else await addDependency(otherId, task.id);
   };
 
   return (
@@ -819,18 +705,20 @@ function DependencySection({
           {title}
           {list.length > 0 && <span className={s.count}>{list.length}</span>}
         </h3>
-        <Button
-          ref={ref}
-          variant="ghost"
-          size="xs"
-          className={s.addBtn}
-          onClick={d.toggle}
-          aria-haspopup="dialog"
-          aria-expanded={d.open}
-          aria-label={`${title} 추가`}
+        <Combobox
+          label={`${title} 추가`}
+          options={options}
+          value={null}
+          onChange={(id) => void add(id)}
+          searchPlaceholder="작업 검색 (제목 또는 #번호)"
+          emptyText="연결할 수 있는 작업이 없어요"
+          align="end"
+          width={320}
         >
-          <Icon name="plus" size={14} /> 추가
-        </Button>
+          <Button variant="ghost" size="xs" className={s.addBtn}>
+            <Icon name="plus" size={14} /> 추가
+          </Button>
+        </Combobox>
       </div>
       {list.length === 0 ? (
         <div className={s.depEmpty}>{empty}</div>
@@ -865,32 +753,6 @@ function DependencySection({
           })}
         </ul>
       )}
-      <Popover anchor={ref} open={d.open} onClose={() => (d.close(), setQ(''))} width={320} align="end">
-        <div className={s.cmdInput}>
-          <Icon name="search" size={15} />
-          <input
-            ref={inputRef}
-            placeholder="작업 검색 (제목 또는 #번호)"
-            aria-label="작업 검색 (제목 또는 #번호)"
-            autoFocus
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => {
-              if (isEnter(e) && candidates[0]) void add(candidates[0]);
-            }}
-          />
-        </div>
-        <div className={s.cmdList}>
-          {candidates.length === 0 && <div className={s.noResult}>연결할 수 있는 작업이 없어요</div>}
-          {candidates.map((t, i) => (
-            <MenuItem key={t.id} active={!!q && i === 0} onClick={() => void add(t)}>
-              <span className={s.depNum}>#{t.number}</span>
-              <Truncate>{t.title}</Truncate>
-              {t.dueDate && <MenuHint>{formatRelativeKo(t.dueDate, today)}</MenuHint>}
-            </MenuItem>
-          ))}
-        </div>
-      </Popover>
     </section>
   );
 }
@@ -1086,16 +948,13 @@ function DelaySimulator({ task, dependents }: { task: Task; dependents: Task[] }
 
 function AssigneePicker({ task, onChange }: { task: Task; onChange: (ids: string[]) => void }) {
   const app = useApp();
-  const ref = useRef<HTMLButtonElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const d = useDisclosure();
-  const [q, setQ] = useState('');
+  // Bumped each time the list opens, so who can see the project is read fresh then (not on every task).
+  const [opened, setOpened] = useState(0);
   const [access, setAccess] = useState<ProjectAccessInfo | null>(null);
-  useFocusWhenOpen(d.open, inputRef);
 
   // Who can see this task's project — someone who can't can't be its assignee.
   useEffect(() => {
-    if (!d.open || !task.projectId) return;
+    if (!opened || !task.projectId) return;
     let alive = true;
     api<{ access: ProjectAccessInfo }>('GET', `/api/projects/${task.projectId}/access`)
       .then((r) => alive && setAccess(r.access))
@@ -1103,7 +962,7 @@ function AssigneePicker({ task, onChange }: { task: Task; onChange: (ids: string
     return () => {
       alive = false;
     };
-  }, [d.open, task.projectId]);
+  }, [opened, task.projectId]);
 
   const ids = task.assigneeIds;
   const people = ids.map((id) => {
@@ -1111,28 +970,46 @@ function AssigneePicker({ task, onChange }: { task: Task; onChange: (ids: string
     return { id, name: m?.name ?? '전 멤버', src: m?.avatarUrl ?? null };
   });
   const full = ids.length >= ASSIGNEES_MAX;
-  const ql = q.trim().toLowerCase();
-  const list = app.members
-    .filter((m) => !ql || m.name.toLowerCase().includes(ql) || m.email.toLowerCase().includes(ql))
-    .sort((a, b) => Number(b.id === app.user?.id) - Number(a.id === app.user?.id));
   const canSee = (id: string) => !task.projectId || !access || access.effective.some((e) => e.userId === id && e.level);
   // Taking someone off is always allowed; adding needs room and their access to the project.
-  const canToggle = (id: string) => ids.includes(id) || (!full && canSee(id));
-  const toggle = (id: string) => onChange(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+  const options: ComboboxOption[] = app.members
+    .slice()
+    .sort((a, b) => Number(b.id === app.user?.id) - Number(a.id === app.user?.id))
+    .map((m) => {
+      const on = ids.includes(m.id);
+      const hint = on ? undefined : !canSee(m.id) ? '프로젝트 권한 없음' : full ? `${ASSIGNEES_MAX}명까지` : undefined;
+      return {
+        value: m.id,
+        label: m.id === app.user?.id ? `${m.name} (나)` : m.name,
+        icon: <Avatar name={m.name} src={m.avatarUrl} size="xs" />,
+        hint,
+        keywords: m.email,
+        disabled: !!hint,
+      };
+    });
   const label = people.length === 0 ? '없음' : people.map((p) => p.name).join(', ');
+  const open = (e: { key?: string; type: string }) => {
+    if (e.type === 'click' || e.key === 'ArrowDown' || e.key === 'ArrowUp') setOpened((n) => n + 1);
+  };
 
   return (
-    <>
+    <Combobox
+      label="담당자"
+      multiple
+      options={options}
+      value={ids}
+      onChange={onChange}
+      searchPlaceholder="이름이나 이메일로 찾기"
+      emptyText="일치하는 멤버가 없어요"
+      width={280}
+    >
       <button
-        ref={ref}
         type="button"
         className={s.trigger}
         data-empty={!ids.length}
-        data-open={d.open}
-        aria-haspopup="dialog"
-        aria-expanded={d.open}
         aria-label={`담당자: ${label}`}
-        onClick={d.toggle}
+        onClick={open}
+        onKeyDown={open}
         {...tip(people.length > 1 && label, { side: 'bottom' })}
       >
         {people.length === 1 ? (
@@ -1152,69 +1029,7 @@ function AssigneePicker({ task, onChange }: { task: Task; onChange: (ids: string
         )}
         <Chevron />
       </button>
-      <Popover anchor={ref} open={d.open} onClose={() => (d.close(), setQ(''))} width={280}>
-        <div className={s.cmdInput}>
-          <Icon name="search" size={15} />
-          <input
-            ref={inputRef}
-            placeholder="이름이나 이메일로 찾기"
-            aria-label="멤버 찾기"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter toggles the first match and clears the search, ready for the next name.
-              const hit = list.find((m) => canToggle(m.id));
-              if (isEnter(e) && hit) {
-                toggle(hit.id);
-                setQ('');
-              }
-            }}
-          />
-        </div>
-        <div className={s.cmdList} role="listbox" aria-multiselectable="true" aria-label="담당자">
-          {ids.length > 0 && !ql && (
-            <>
-              <MenuItem onClick={() => (onChange([]), d.close())}>
-                <Icon name="x" size={15} />
-                <Truncate>{ids.length > 1 ? `담당자 ${ids.length}명 모두 해제` : '담당자 해제'}</Truncate>
-              </MenuItem>
-              <MenuSeparator />
-            </>
-          )}
-          {list.map((m, i) => {
-            const on = ids.includes(m.id);
-            const ok = canToggle(m.id);
-            const why = !ok && (full ? `담당자는 ${ASSIGNEES_MAX}명까지 지정할 수 있어요` : '이 프로젝트를 볼 수 없는 멤버예요. 먼저 공유하세요.');
-            return (
-              <MenuItem
-                key={m.id}
-                role="option"
-                aria-selected={on}
-                selected={on}
-                active={!!ql && ok && i === list.findIndex((x) => canToggle(x.id))}
-                disabled={!ok}
-                onClick={() => toggle(m.id)}
-                {...tip(why, { side: 'left' })}
-              >
-                <Avatar name={m.name} src={m.avatarUrl} size="sm" className={s.assigneeAvatar} />
-                <span className={s.memberText}>
-                  <Truncate>
-                    {m.name}
-                    {m.id === app.user?.id && <span className={s.memberMe}> (나)</span>}
-                  </Truncate>
-                  <span className={s.memberMeta}>{ok || full ? m.email : '프로젝트 권한 없음'}</span>
-                </span>
-                <span className={s.menuCheckBox} data-on={on} aria-hidden="true">
-                  {on && <Icon name="check" size={12} />}
-                </span>
-              </MenuItem>
-            );
-          })}
-          {list.length === 0 && <div className={s.cmdEmpty}>일치하는 멤버가 없어요</div>}
-        </div>
-        <div className={s.cmdHint}>여러 명을 고를 수 있어요 · 모두 같은 담당자예요</div>
-      </Popover>
-    </>
+    </Combobox>
   );
 }
 

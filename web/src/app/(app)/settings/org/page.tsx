@@ -15,16 +15,16 @@ import {
 } from '@obelisk/core';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Avatar, Badge, Button, Chip, ConfirmModal, Dot, Field, HelpText, Icon, IconButton, Input, isEnter, Label, MenuItem, MenuSeparator, Modal, Popover, Segment, SegmentedControl, Select, Skeleton, Spinner, Switch, useDisclosure, type IconName } from 'noon-ui';
+import { Avatar, Badge, Button, Chip, ConfirmModal, Dot, DropdownMenu, Field, HelpText, Icon, IconButton, Input, isEnter, Label, MenuItem, Modal, Popover, Segment, SegmentedControl, Select, SettingRow, Skeleton, Spinner, Switch, Tab, TabList, TabPanel, Tabs, useDisclosure, type ContextMenuEntry, type IconName } from 'noon-ui';
 import { CopyField } from '@/components/Copy';
 import { PhotoField } from '@/components/PhotoField';
 import { EmptyState, Page, ViewHeader } from '@/components/View';
 import { WorkspaceMark } from '@/components/WorkspaceSwitcher';
 import { api, upload } from '@/lib/api';
-import { cx, relativeTime } from '@/lib/format';
+import { relativeTime } from '@/lib/format';
 import { refresh, switchWorkspace, useApp } from '@/lib/store';
 import { toast } from '@/lib/toast';
-import { SettingsNav, SettingsRow, SettingsSection } from '../SettingsNav';
+import { SettingsNav, SettingsSection } from '../SettingsNav';
 import base from '../settings.module.css';
 import s from './org.module.css';
 
@@ -73,33 +73,40 @@ function OrgSettings() {
         <SettingsNav />
       </ViewHeader>
 
-      <div className={s.orgHead}>
-        <div className={s.orgIdentity}>
-          <WorkspaceMark ws={ws} size="lg" />
-          <div className={s.orgHeadText}>
-            <p className={s.orgName}>{ws?.name ?? '조직'}</p>
-            {ws && (
-              <p className={s.orgMeta}>
-                {ROLE_LABEL_KO[ws.role]}로 참여 중 · 멤버 {app.members.length}명 · 팀 {app.teams.length}개
-              </p>
-            )}
+      <Tabs value={tab} onValueChange={(t) => setTab(t as Tab)}>
+        <div className={s.orgHead}>
+          <div className={s.orgIdentity}>
+            <WorkspaceMark ws={ws} size="lg" />
+            <div className={s.orgHeadText}>
+              <p className={s.orgName}>{ws?.name ?? '조직'}</p>
+              {ws && (
+                <p className={s.orgMeta}>
+                  {ROLE_LABEL_KO[ws.role]}로 참여 중 · 멤버 {app.members.length}명 · 팀 {app.teams.length}개
+                </p>
+              )}
+            </div>
           </div>
+          <TabList aria-label="조직 설정">
+            {TABS.map((t) => (
+              <Tab key={t.id} value={t.id}>
+                {t.label}
+              </Tab>
+            ))}
+          </TabList>
         </div>
-        <SegmentedControl role="tablist" aria-label="조직 설정">
-          {TABS.map((t) => (
-            <Segment key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
-              {t.label}
-            </Segment>
-          ))}
-        </SegmentedControl>
-      </div>
 
-      <div className={cx(base.stack, s.panel)} key={tab}>
-        {tab === 'members' && <MembersTab openInvite={params.get('invite') === '1'} />}
-        {tab === 'teams' && <TeamsTab />}
-        {tab === 'activity' && <ActivityTab />}
-        {tab === 'general' && <GeneralTab />}
-      </div>
+        {/* Only the chosen panel renders its tab; showing one again replays the fade-in. */}
+        {TABS.map((t) => (
+          <TabPanel key={t.id} value={t.id} className={s.panel}>
+            <div className={base.stack}>
+              {t.id === 'members' && <MembersTab openInvite={params.get('invite') === '1'} />}
+              {t.id === 'teams' && <TeamsTab />}
+              {t.id === 'activity' && <ActivityTab />}
+              {t.id === 'general' && <GeneralTab />}
+            </div>
+          </TabPanel>
+        ))}
+      </Tabs>
     </Page>
   );
 }
@@ -472,35 +479,17 @@ function ReservationMenu({
   label: string;
   actions: { label: string; icon: IconName; onSelect: () => void; danger?: boolean }[];
 }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const d = useDisclosure();
+  const entries = (): ContextMenuEntry[] =>
+    actions.flatMap((a, i): ContextMenuEntry[] => [
+      ...(a.danger && i > 0 ? (['sep'] as const) : []),
+      { id: a.label, label: a.label, icon: <Icon name={a.icon} size={15} />, danger: a.danger, run: a.onSelect },
+    ]);
   return (
-    <>
-      <IconButton ref={ref} type="button" aria-haspopup="menu" aria-expanded={d.open} aria-label={label} onClick={d.toggle}>
+    <DropdownMenu label={label} align="end" width={190} entries={entries}>
+      <IconButton type="button" aria-label={label}>
         <Icon name="more" size={16} />
       </IconButton>
-      <Popover anchor={ref} open={d.open} onClose={d.close} align="end" width={190}>
-        <div role="menu" aria-label={label}>
-          {actions.map((a, i) => (
-            <div key={a.label}>
-              {a.danger && i > 0 && <MenuSeparator />}
-              <MenuItem
-                type="button"
-                role="menuitem"
-                tone={a.danger ? 'danger' : undefined}
-                onClick={() => {
-                  d.close();
-                  a.onSelect();
-                }}
-              >
-                <Icon name={a.icon} size={15} />
-                {a.label}
-              </MenuItem>
-            </div>
-          ))}
-        </div>
-      </Popover>
-    </>
+    </DropdownMenu>
   );
 }
 
@@ -1114,23 +1103,28 @@ function GeneralTab() {
   return (
     <>
       <SettingsSection title="조직 정보" lead="공간 전환 메뉴와 초대 화면에 보이는 사진과 이름이에요.">
-        <SettingsRow
-          label="사진"
+        <SettingRow
+          title="사진"
           description={admin ? '로고나 팀 사진을 원 안에 맞춰 잘라 저장해요. 없으면 이름의 첫 글자가 보여요.' : '소유자와 관리자만 바꿀 수 있어요.'}
-        >
-          <PhotoField
-            preview={<WorkspaceMark ws={ws} size="xl" />}
-            hasPhoto={!!ws.avatarUrl}
-            editable={admin}
-            editorTitle="조직 사진"
-            editorDescription="원 안에 보이는 부분만 저장돼요. 모든 멤버에게 보여요."
-            onSave={savePhoto}
-            onRemove={removePhoto}
-          />
-        </SettingsRow>
-        <SettingsRow label="이름" htmlFor="org-name" field description={admin ? undefined : '소유자와 관리자만 바꿀 수 있어요.'}>
-          <Input id="org-name" value={name} disabled={!admin} maxLength={80} onChange={(e) => setName(e.target.value)} />
-        </SettingsRow>
+          control={
+            <div role="group">
+              <PhotoField
+                preview={<WorkspaceMark ws={ws} size="xl" />}
+                hasPhoto={!!ws.avatarUrl}
+                editable={admin}
+                editorTitle="조직 사진"
+                editorDescription="원 안에 보이는 부분만 저장돼요. 모든 멤버에게 보여요."
+                onSave={savePhoto}
+                onRemove={removePhoto}
+              />
+            </div>
+          }
+        />
+        <SettingRow
+          title="이름"
+          description={admin ? undefined : '소유자와 관리자만 바꿀 수 있어요.'}
+          control={<Input className={base.field} value={name} disabled={!admin} maxLength={80} onChange={(e) => setName(e.target.value)} />}
+        />
         {admin && (
           <div className={base.footer}>
             <span className={base.footerNote} data-dirty={name.trim() !== ws.name}>
@@ -1146,31 +1140,44 @@ function GeneralTab() {
       </SettingsSection>
 
       <SettingsSection title="권한 기본값" lead="새 프로젝트는 항상 비공개로 시작해요. 만든 사람이 관리 권한을 갖고 필요한 사람에게 공유해요.">
-        <SettingsRow label="멤버도 프로젝트를 만들 수 있어요" description="끄면 소유자와 관리자만 새 프로젝트를 만들 수 있어요.">
-          <Switch
-            checked={ws.membersCanCreateProjects}
-            label="멤버 프로젝트 생성 허용"
-            onChange={(v) =>
-              admin
-                ? void patch({ membersCanCreateProjects: v }, v ? '멤버도 프로젝트를 만들 수 있어요' : '이제 관리자만 프로젝트를 만들 수 있어요')
-                : toast.error('관리자만 바꿀 수 있어요')
-            }
-          />
-        </SettingsRow>
+        <SettingRow
+          title="멤버도 프로젝트를 만들 수 있어요"
+          description="끄면 소유자와 관리자만 새 프로젝트를 만들 수 있어요."
+          control={
+            <Switch
+              checked={ws.membersCanCreateProjects}
+              onChange={(v) =>
+                admin
+                  ? void patch({ membersCanCreateProjects: v }, v ? '멤버도 프로젝트를 만들 수 있어요' : '이제 관리자만 프로젝트를 만들 수 있어요')
+                  : toast.error('관리자만 바꿀 수 있어요')
+              }
+            />
+          }
+        />
       </SettingsSection>
 
       <SettingsSection title="조직 나가기 · 삭제">
-        <SettingsRow label="조직 나가기" description="이 조직의 프로젝트에 더 이상 접근할 수 없어요. 마지막 소유자는 나갈 수 없어요.">
-          <Button variant="outline" size="sm" onClick={() => leave.setOpen(true)}>
-            나가기
-          </Button>
-        </SettingsRow>
-        {owner && (
-          <SettingsRow label="조직 삭제" description="모든 프로젝트·작업·활동 기록이 영구히 지워져요. 되돌릴 수 없어요.">
-            <Button variant="danger" size="sm" onClick={() => (setConfirm(''), del.setOpen(true))}>
-              조직 삭제
+        <SettingRow
+          title="조직 나가기"
+          description="이 조직의 프로젝트에 더 이상 접근할 수 없어요. 마지막 소유자는 나갈 수 없어요."
+          controlName="own"
+          control={
+            <Button variant="outline" size="sm" onClick={() => leave.setOpen(true)}>
+              나가기
             </Button>
-          </SettingsRow>
+          }
+        />
+        {owner && (
+          <SettingRow
+            title="조직 삭제"
+            description="모든 프로젝트·작업·활동 기록이 영구히 지워져요. 되돌릴 수 없어요."
+            controlName="own"
+            control={
+              <Button variant="danger" size="sm" onClick={() => (setConfirm(''), del.setOpen(true))}>
+                조직 삭제
+              </Button>
+            }
+          />
         )}
       </SettingsSection>
 

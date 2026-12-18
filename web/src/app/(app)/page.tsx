@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { JevStrip } from '@/components/JevStrip';
-import { Button, Icon, MenuItem, Popover, Spinner, tip, useDisclosure, type IconName } from 'noon-ui';
+import { Button, DropdownMenu, Icon, Spinner, tip, type IconName } from 'noon-ui';
 import { Page, ViewHeader } from '@/components/View';
 import { cx, longDateKo } from '@/lib/format';
 import { useTasks } from '@/lib/hooks';
@@ -340,40 +340,39 @@ export default function HomePage() {
 
 /** "위젯 추가": hidden widgets for the layout being edited. */
 function AddWidget({ defs, hidden, onAdd }: { defs: WidgetDef[]; hidden: string[]; onAdd: (id: string) => void }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const menu = useDisclosure();
+  const [open, setOpen] = useState(false);
   const items = defs.filter((w) => hidden.includes(w.id));
   return (
-    <>
-      <Button ref={ref} variant="outline" size="sm" onClick={menu.toggle} aria-expanded={menu.open} aria-haspopup="menu">
+    <DropdownMenu
+      label="위젯 추가"
+      align="end"
+      width={232}
+      onOpenChange={setOpen}
+      entries={() =>
+        items.length
+          ? items.map((w) => ({
+              id: w.id,
+              label: w.name,
+              icon: (
+                <span className={d.addIcon}>
+                  <Icon name={w.icon} size={15} />
+                </span>
+              ),
+              run: () => onAdd(w.id),
+            }))
+          : [{ id: 'none', label: '숨긴 위젯이 없어요', disabled: true }]
+      }
+    >
+      <Button
+        variant="outline"
+        size="sm"
+        {...tip(!open && !items.length && '위젯의 눈 모양 버튼으로 숨긴 위젯이 여기에 모여요', { side: 'bottom' })}
+      >
         <Icon name="plus" size={14} />
         위젯 추가
         {items.length > 0 && <span className={s.addCount}>{items.length}</span>}
       </Button>
-      <Popover anchor={ref} open={menu.open} onClose={menu.close} align="end" width={232}>
-        <div className={d.addMenu} role="menu">
-          {items.length ? (
-            items.map((w) => (
-              <MenuItem
-                key={w.id}
-                role="menuitem"
-                onClick={() => {
-                  menu.close();
-                  onAdd(w.id);
-                }}
-              >
-                <span className={d.addIcon}>
-                  <Icon name={w.icon} size={15} />
-                </span>
-                {w.name}
-              </MenuItem>
-            ))
-          ) : (
-            <p className={d.addEmpty}>숨긴 위젯이 없어요. 위젯의 눈 모양 버튼으로 숨길 수 있어요.</p>
-          )}
-        </div>
-      </Popover>
-    </>
+    </DropdownMenu>
   );
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, AlertDescription, AlertTitle, Button, ConfirmModal, Icon, Input, isEnter, Segment, SegmentedControl, Skeleton, Table, TableCell, TableHead, TableRow, TableWrap } from 'noon-ui';
+import { Alert, AlertDescription, AlertTitle, Button, ConfirmModal, Icon, Input, isEnter, Radio, RadioGroup, Skeleton, Tab, Table, TableCell, TableHead, TableRow, TableWrap, TabList, TabPanel, Tabs } from 'noon-ui';
 import { Code, CopyField } from '@/components/Copy';
 import { Page, ViewHeader } from '@/components/View';
 import { api } from '@/lib/api';
@@ -92,25 +92,21 @@ function AiWorkspaceCard() {
       title="AI 기본 공간"
       lead="연결 하나로 개인 공간과 모든 조직을 다뤄요. AI가 공간을 따로 말하지 않으면 여기서 고른 곳에서 일해요. 조직에서는 내 계정 권한(보기·쓰기·관리)이 그대로 적용돼요."
     >
-      <div className={s.wsList} role="radiogroup" aria-label="AI 기본 공간">
+      <RadioGroup className={s.wsList} aria-label="AI 기본 공간" value={current ?? null} onValueChange={(id) => void choose(id)}>
         {app.workspaces.map((w) => (
-          <button
+          <Radio
             key={w.id}
-            role="radio"
-            aria-checked={current === w.id}
-            className={s.wsOption}
-            data-selected={current === w.id}
-            onClick={() => current !== w.id && void choose(w.id)}
-          >
-            <WorkspaceMark ws={w} size="sm" />
-            <span className={s.wsText}>
-              <span className={s.wsName}>{workspaceLabel(w)}</span>
-              <span className={s.wsMeta}>{w.kind === 'personal' ? '나만 보는 공간' : `조직 · 멤버 ${w.memberCount}명`}</span>
-            </span>
-            {current === w.id && <Icon name="check" size={16} className={s.wsCheck} />}
-          </button>
+            value={w.id}
+            label={
+              <span className={s.wsName}>
+                <WorkspaceMark ws={w} size="sm" />
+                {workspaceLabel(w)}
+              </span>
+            }
+            description={w.kind === 'personal' ? '나만 보는 공간' : `조직 · 멤버 ${w.memberCount}명`}
+          />
         ))}
-      </div>
+      </RadioGroup>
       <p className={s.footnote}>
         AI에게 “에이컴퍼니에서 할 일 보여줘”처럼 공간을 말하면 그 공간을 써요. <code>list_workspaces</code> 도구로 목록을 확인할 수 있어요.
       </p>
@@ -204,16 +200,16 @@ export default function AiSettingsPage() {
 
         {/* ───────── how to connect */}
         <SettingsSection title="연결 방법" lead="쓰고 있는 AI 도구를 고르고 순서대로 따라 하세요.">
-          <div className={base.body}>
-            <SegmentedControl className={s.clientTabs} role="group" aria-label="AI 도구">
+          <Tabs className={base.body} value={tab} onValueChange={(v) => setTab(v as Client)}>
+            <TabList className={s.clientTabs} aria-label="AI 도구">
               {CLIENTS.map(([k, label]) => (
-                <Segment key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>
+                <Tab key={k} value={k}>
                   {label}
-                </Segment>
+                </Tab>
               ))}
-            </SegmentedControl>
+            </TabList>
 
-            {tab === 'claude' && (
+            <TabPanel value="claude">
               <ol className={s.steps}>
                 <li>
                   Claude(웹·데스크톱)에서 <b>Customize → Connectors</b>를 열고 <b>Add → Add custom connector</b>를 눌러요.
@@ -230,8 +226,8 @@ export default function AiSettingsPage() {
                   아래 <b>Agent Skill</b>도 함께 올리면 Claude가 지연 예측을 언제 써야 하는지까지 알게 돼요.
                 </li>
               </ol>
-            )}
-            {tab === 'chatgpt' && (
+            </TabPanel>
+            <TabPanel value="chatgpt">
               <ol className={s.steps}>
                 <li>
                   ChatGPT <b>Plugins</b>에서 <b>+ → Add custom MCP server</b>를 눌러요. Codex에 추가한 MCP 서버는 ChatGPT
@@ -246,8 +242,8 @@ export default function AiSettingsPage() {
                   <b>@Obelisk</b>를 골라 물어보면 돼요. Obelisk 승인 화면이 뜨면 로그인 후 허용해요.
                 </li>
               </ol>
-            )}
-            {tab === 'claude-code' && (
+            </TabPanel>
+            <TabPanel value="claude-code">
               <ol className={s.steps}>
                 <li>
                   OAuth로 연결(권장). 실행 후 <b>/mcp</b>에서 Obelisk를 선택해 로그인해요.
@@ -261,8 +257,8 @@ export default function AiSettingsPage() {
                   Skill 설치: 아래에서 받은 zip을 풀어 <b>~/.claude/skills/obelisk</b>에 넣어요.
                 </li>
               </ol>
-            )}
-            {tab === 'codex' && (
+            </TabPanel>
+            <TabPanel value="codex">
               <ol className={s.steps}>
                 <li>
                   <b>~/.codex/config.toml</b>에 추가해요.
@@ -276,8 +272,8 @@ export default function AiSettingsPage() {
                   Skill 설치: zip을 풀어 <b>~/.codex/skills/obelisk</b>에 넣어요.
                 </li>
               </ol>
-            )}
-            {tab === 'other' && (
+            </TabPanel>
+            <TabPanel value="other">
               <ol className={s.steps}>
                 <li>Streamable HTTP를 지원하는 모든 MCP 클라이언트에서 사용할 수 있어요 (Cursor, Windsurf, VS Code 등).</li>
                 <li>
@@ -288,8 +284,8 @@ export default function AiSettingsPage() {
                   MCP가 없는 환경에서는 REST API를 직접 쓸 수 있어요. Skill 안의 <b>references/rest-api.md</b>를 참고하세요.
                 </li>
               </ol>
-            )}
-          </div>
+            </TabPanel>
+          </Tabs>
         </SettingsSection>
 
         {/* ───────── agent skill */}

@@ -254,7 +254,7 @@
 }
 
 .trigger:hover,
-.trigger[data-open='true'] {
+.trigger[aria-expanded='true'] {
   background: var(--surface-2);
 }
 
@@ -312,7 +312,7 @@
 
 .trigger:hover .chev,
 .trigger:focus-visible .chev,
-.trigger[data-open='true'] .chev {
+.trigger[aria-expanded='true'] .chev {
   opacity: 1;
 }
 
@@ -320,10 +320,6 @@
   .chev {
     opacity: 1;
   }
-}
-
-.menuCheck {
-  margin-left: auto;
 }
 
 .switchText {
@@ -543,46 +539,6 @@
   }
 }
 
-/* ───────── command-style popover (search + list) */
-
-.cmdInput {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  margin: -4px -4px 4px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-3);
-}
-
-.cmdInput svg {
-  flex-shrink: 0;
-}
-
-.cmdInput input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  font-size: var(--fs-sm);
-  color: var(--text);
-  outline: none;
-}
-
-.cmdList {
-  max-height: 300px;
-  overflow-y: auto;
-}
-
-.noResult {
-  padding: 20px 8px;
-  text-align: center;
-  font-size: var(--fs-sm);
-  color: var(--text-3);
-}
-
 /* ───────── delay simulator */
 
 .sim {
@@ -781,72 +737,6 @@ span.assigneeAvatar {
   height: 18px;
   border-radius: 50%;
   font-size: var(--fs-2xs);
-}
-
-.memberText {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-  line-height: 1.25;
-}
-
-.memberMe {
-  color: var(--text-3);
-}
-
-.memberMeta {
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Multi-select: a square tick box at the end of each member row. */
-.menuCheckBox {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  color: var(--bg);
-  transition:
-    background-color var(--dur-fast) var(--ease),
-    box-shadow var(--dur-fast) var(--ease);
-}
-
-.menuCheckBox[data-on='true'] {
-  background: var(--text);
-  box-shadow: none;
-}
-
-.menuCheckBox[data-on='true'] > svg {
-  animation: checkPop var(--dur-fast) var(--ease);
-}
-
-@keyframes checkPop {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
-}
-
-.cmdHint {
-  padding: 8px 10px;
-  border-top: 1px solid var(--border);
-  font-size: var(--fs-2xs);
-  color: var(--text-3);
-}
-
-.cmdEmpty {
-  padding: 10px 8px;
-  font-size: var(--fs-sm);
-  color: var(--text-3);
 }
 
 .activity {

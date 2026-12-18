@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { moveProject, switchWorkspace, useApp } from '@/lib/store';
 import { toast } from '@/lib/toast';
-import { Button, Icon, Modal } from 'noon-ui';
+import { Button, Icon, Modal, Radio, RadioGroup } from 'noon-ui';
 import { workspaceLabel, WorkspaceMark } from './WorkspaceSwitcher';
 import s from './MoveProjectDialog.module.css';
 
@@ -67,25 +67,21 @@ export function MoveProjectDialog({
       {targets.length === 0 ? (
         <p className={s.empty}>옮길 수 있는 다른 공간이 없어요. 맨 위의 공간 이름을 눌러 조직을 먼저 만들어 보세요.</p>
       ) : (
-        <div className={s.targets} role="radiogroup" aria-label="옮길 공간">
+        <RadioGroup aria-label="옮길 공간" value={target} onValueChange={setTarget}>
           {targets.map((w) => (
-            <button
+            <Radio
               key={w.id}
-              role="radio"
-              aria-checked={target === w.id}
-              className={s.target}
-              data-selected={target === w.id}
-              onClick={() => setTarget(w.id)}
-            >
-              <WorkspaceMark ws={w} size="sm" />
-              <span className={s.targetText}>
-                <span className={s.targetName}>{workspaceLabel(w)}</span>
-                <span className={s.targetMeta}>{w.kind === 'personal' ? '나만 보는 공간' : `멤버 ${w.memberCount}명`}</span>
-              </span>
-              <span className={s.radio} aria-hidden="true" />
-            </button>
+              value={w.id}
+              label={
+                <span className={s.target}>
+                  <WorkspaceMark ws={w} size="sm" />
+                  <span className={s.targetName}>{workspaceLabel(w)}</span>
+                </span>
+              }
+              description={w.kind === 'personal' ? '나만 보는 공간' : `멤버 ${w.memberCount}명`}
+            />
           ))}
-        </div>
+        </RadioGroup>
       )}
       <ul className={s.notes}>
         <li>작업 번호(#)는 옮긴 공간에서 새로 매겨져요.</li>

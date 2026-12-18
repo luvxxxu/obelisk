@@ -81,12 +81,21 @@
 
 /* ───────── link (export) */
 
+/* The link the row above just made: part of that row, so no hairline of its own. */
 .linkBlock {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+  padding-bottom: 14px;
   animation: migrate-in var(--dur) var(--ease-out);
+}
+
+/* Muted line under a link field (expired, made on this server). */
+.linkNote {
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--text-2);
 }
 
 .linkMeta {
@@ -165,6 +174,15 @@
   font-size: var(--fs-xs);
   line-height: 1.5;
   color: var(--text-3);
+}
+
+/* The link field with its button, and the note under it. */
+.linkGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
 }
 
 .linkForm {

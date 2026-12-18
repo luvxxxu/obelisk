@@ -1,8 +1,8 @@
 'use client';
 
 import type { Webhook, WebhookDelivery } from '@obelisk/core';
-import { useRef, type ReactNode } from 'react';
-import { Icon, IconButton, MenuItem, MenuSeparator, Popover, useDisclosure, type IconName } from 'noon-ui';
+import type { ReactNode } from 'react';
+import { DropdownMenu, Icon, IconButton, type ContextMenuEntry, type IconName } from 'noon-ui';
 import { cx, relativeTime } from '@/lib/format';
 import s from './webhooks.module.css';
 
@@ -37,38 +37,24 @@ export interface MenuAction {
   hidden?: boolean;
 }
 
+/** Menu entries for a row's actions: a hairline before each dangerous one. */
+export function actionEntries(actions: MenuAction[]): ContextMenuEntry[] {
+  return actions
+    .filter((a) => !a.hidden)
+    .flatMap((a, i): ContextMenuEntry[] => [
+      ...(a.danger && i > 0 ? (['sep'] as const) : []),
+      { id: a.label, label: a.label, icon: <Icon name={a.icon} size={15} />, danger: a.danger, run: a.onSelect },
+    ]);
+}
+
 /** "⋯" button with a small action menu. */
 export function RowMenu({ label, actions }: { label: string; actions: MenuAction[] }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const d = useDisclosure();
-  const shown = actions.filter((a) => !a.hidden);
   return (
-    <>
-      <IconButton ref={ref} type="button" aria-haspopup="menu" aria-expanded={d.open} aria-label={label} onClick={d.toggle}>
+    <DropdownMenu label={label} align="end" width={210} entries={() => actionEntries(actions)}>
+      <IconButton type="button" aria-label={label}>
         <Icon name="more" size={16} />
       </IconButton>
-      <Popover anchor={ref} open={d.open} onClose={d.close} align="end" width={210}>
-        <div role="menu" aria-label={label}>
-          {shown.map((a, i) => (
-            <div key={a.label}>
-              {a.danger && i > 0 && <MenuSeparator />}
-              <MenuItem
-                type="button"
-                role="menuitem"
-                tone={a.danger ? 'danger' : undefined}
-                onClick={() => {
-                  d.close();
-                  a.onSelect();
-                }}
-              >
-                <Icon name={a.icon} size={15} />
-                {a.label}
-              </MenuItem>
-            </div>
-          ))}
-        </div>
-      </Popover>
-    </>
+    </DropdownMenu>
   );
 }
 
