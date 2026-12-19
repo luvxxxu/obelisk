@@ -15,22 +15,22 @@
 
   /* meaning — the app's semantic colours */
   --c-gray: #a3a3a3;
-  --c-red: #dc2626;
-  --c-orange: #c2410c;
-  --c-green: #15803d;
-  --c-blue: #2563eb;
+  --c-red: #f0233b;
+  --c-orange: #f76300;
+  --c-green: #17a94a;
+  --c-blue: #0a6cff;
 
   /* project colours (same names and values as the app) */
-  --p-slate: #71717a;
-  --p-red: #dc2626;
-  --p-orange: #ea580c;
-  --p-amber: #ca8a04;
-  --p-green: #16a34a;
-  --p-teal: #0d9488;
-  --p-blue: #2563eb;
-  --p-indigo: #4f46e5;
-  --p-violet: #7c3aed;
-  --p-pink: #db2777;
+  --p-slate: #6b6b78;
+  --p-red: #f0233b;
+  --p-orange: #f76300;
+  --p-amber: #d99400;
+  --p-green: #17a94a;
+  --p-teal: #00a4a0;
+  --p-blue: #0a6cff;
+  --p-indigo: #5747ff;
+  --p-violet: #9b3df5;
+  --p-pink: #f02d8c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -43,20 +43,20 @@
     --o-ink: 255, 255, 255;
     --o-on-text: #000000;
     --c-gray: #737373;
-    --c-red: #f87171;
-    --c-orange: #fb923c;
-    --c-green: #4ade80;
-    --c-blue: #60a5fa;
-    --p-slate: #a1a1aa;
-    --p-red: #f87171;
-    --p-orange: #fb923c;
-    --p-amber: #facc15;
-    --p-green: #4ade80;
-    --p-teal: #2dd4bf;
-    --p-blue: #60a5fa;
-    --p-indigo: #818cf8;
-    --p-violet: #a78bfa;
-    --p-pink: #f472b6;
+    --c-red: #ff453a;
+    --c-orange: #ff9500;
+    --c-green: #30d158;
+    --c-blue: #0a84ff;
+    --p-slate: #9d9daa;
+    --p-red: #ff453a;
+    --p-orange: #ff9500;
+    --p-amber: #ffcc00;
+    --p-green: #30d158;
+    --p-teal: #40d9d0;
+    --p-blue: #0a84ff;
+    --p-indigo: #6e6bff;
+    --p-violet: #bf5af2;
+    --p-pink: #ff4fa3;
   }
 }
 
@@ -69,20 +69,20 @@
   --o-ink: 255, 255, 255;
   --o-on-text: #000000;
   --c-gray: #737373;
-  --c-red: #f87171;
-  --c-orange: #fb923c;
-  --c-green: #4ade80;
-  --c-blue: #60a5fa;
-  --p-slate: #a1a1aa;
-  --p-red: #f87171;
-  --p-orange: #fb923c;
-  --p-amber: #facc15;
-  --p-green: #4ade80;
-  --p-teal: #2dd4bf;
-  --p-blue: #60a5fa;
-  --p-indigo: #818cf8;
-  --p-violet: #a78bfa;
-  --p-pink: #f472b6;
+  --c-red: #ff453a;
+  --c-orange: #ff9500;
+  --c-green: #30d158;
+  --c-blue: #0a84ff;
+  --p-slate: #9d9daa;
+  --p-red: #ff453a;
+  --p-orange: #ff9500;
+  --p-amber: #ffcc00;
+  --p-green: #30d158;
+  --p-teal: #40d9d0;
+  --p-blue: #0a84ff;
+  --p-indigo: #6e6bff;
+  --p-violet: #bf5af2;
+  --p-pink: #ff4fa3;
 }
 
 *,

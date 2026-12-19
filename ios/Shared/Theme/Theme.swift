@@ -82,22 +82,22 @@ enum Ob {
     static let segmentBg = Color(lightRGBA: (255, 255, 255, 1), darkRGBA: (255, 255, 255, 0.14))
     static let segmentShadow = Color(lightRGBA: (0, 0, 0, 0.06), darkRGBA: (0, 0, 0, 0.4))
 
-    // semantic
-    static let info = Color(light: 0x2563EB, dark: 0x60A5FA)
-    static let infoText = Color(light: 0x1D4ED8, dark: 0x93C5FD)
-    static let infoSoft = Color(lightRGBA: (37, 99, 235, 0.07), darkRGBA: (96, 165, 250, 0.1))
-    static let danger = Color(light: 0xDC2626, dark: 0xF87171)
-    static let dangerText = Color(light: 0xC42020, dark: 0xFCA5A5)
-    static let dangerSoft = Color(lightRGBA: (220, 38, 38, 0.06), darkRGBA: (248, 113, 113, 0.1))
-    static let dangerSolid = Color(light: 0xDC2626, dark: 0xDC2626)
-    static let warn = Color(light: 0xC2410C, dark: 0xFB923C)
-    static let warnText = Color(light: 0xB23A0A, dark: 0xFDBA74)
-    static let warnSoft = Color(lightRGBA: (194, 65, 12, 0.06), darkRGBA: (251, 146, 60, 0.09))
-    static let ok = Color(light: 0x15803D, dark: 0x4ADE80)
-    static let okText = Color(light: 0x166534, dark: 0x86EFAC)
-    static let okSoft = Color(lightRGBA: (21, 128, 61, 0.06), darkRGBA: (74, 222, 128, 0.08))
+    // semantic — vivid inks (≥3:1 on the base, for dots, icons, bars); -Text stays ≥4.5:1 on its own tint
+    static let info = Color(light: 0x0A6CFF, dark: 0x0A84FF)
+    static let infoText = Color(light: 0x0051D6, dark: 0x7CBCFF)
+    static let infoSoft = Color(lightRGBA: (10, 108, 255, 0.08), darkRGBA: (10, 132, 255, 0.16))
+    static let danger = Color(light: 0xF0233B, dark: 0xFF453A)
+    static let dangerText = Color(light: 0xC8102E, dark: 0xFF8A82)
+    static let dangerSoft = Color(lightRGBA: (240, 35, 59, 0.07), darkRGBA: (255, 69, 58, 0.15))
+    static let dangerSolid = Color(light: 0xE0162F, dark: 0xE0162F)
+    static let warn = Color(light: 0xF76300, dark: 0xFF9500)
+    static let warnText = Color(light: 0xB84200, dark: 0xFFBB5C)
+    static let warnSoft = Color(lightRGBA: (247, 99, 0, 0.08), darkRGBA: (255, 149, 0, 0.14))
+    static let ok = Color(light: 0x17A94A, dark: 0x30D158)
+    static let okText = Color(light: 0x0B7A33, dark: 0x7AE895)
+    static let okSoft = Color(lightRGBA: (23, 169, 74, 0.08), darkRGBA: (48, 209, 88, 0.14))
 
-    static let selection = Color(lightRGBA: (37, 99, 235, 0.16), darkRGBA: (96, 165, 250, 0.3))
+    static let selection = Color(lightRGBA: (10, 108, 255, 0.18), darkRGBA: (10, 132, 255, 0.38))
 }
 
 // MARK: - Semantic tones
@@ -149,51 +149,50 @@ extension ProjectColor {
     var palette: ProjectPalette {
         switch self {
         case .slate:
-            ProjectPalette(ink: Color(light: 0x71717A, dark: 0xA1A1AA),
-                           bg: Color(lightRGBA: (113, 113, 122, 0.1), darkRGBA: (161, 161, 170, 0.14)),
-                           text: Color(light: 0x3F3F46, dark: 0xD4D4D8), soft: Ob.tint)
+            ProjectPalette(ink: Color(light: 0x6B6B78, dark: 0x9D9DAA),
+                           bg: Color(lightRGBA: (107, 107, 120, 0.12), darkRGBA: (157, 157, 170, 0.2)),
+                           text: Color(light: 0x3B3B45, dark: 0xDADAE2), soft: Ob.tint)
         case .red:
-            ProjectPalette(ink: Color(light: 0xDC2626, dark: 0xF87171),
-                           bg: Color(lightRGBA: (220, 38, 38, 0.08), darkRGBA: (248, 113, 113, 0.14)),
-                           text: Color(light: 0xB91C1C, dark: 0xFCA5A5), soft: Ob.dangerSoft)
+            ProjectPalette(ink: Color(light: 0xF0233B, dark: 0xFF453A),
+                           bg: Color(lightRGBA: (240, 35, 59, 0.12), darkRGBA: (255, 69, 58, 0.2)),
+                           text: Color(light: 0xC8102E, dark: 0xFF8A82), soft: Ob.dangerSoft)
         case .orange:
-            ProjectPalette(ink: Color(light: 0xEA580C, dark: 0xFB923C),
-                           bg: Color(lightRGBA: (234, 88, 12, 0.08), darkRGBA: (251, 146, 60, 0.14)),
-                           text: Color(light: 0xC2410C, dark: 0xFDBA74),
-                           soft: Color(lightRGBA: (234, 88, 12, 0.06), darkRGBA: (251, 146, 60, 0.08)))
+            ProjectPalette(ink: Color(light: 0xF76300, dark: 0xFF9500),
+                           bg: Color(lightRGBA: (247, 99, 0, 0.12), darkRGBA: (255, 149, 0, 0.2)),
+                           text: Color(light: 0xB84200, dark: 0xFFBB5C), soft: Ob.warnSoft)
         case .amber:
-            ProjectPalette(ink: Color(light: 0xCA8A04, dark: 0xFACC15),
-                           bg: Color(lightRGBA: (202, 138, 4, 0.1), darkRGBA: (250, 204, 21, 0.12)),
-                           text: Color(light: 0xA16207, dark: 0xFDE047),
-                           soft: Color(lightRGBA: (202, 138, 4, 0.07), darkRGBA: (250, 204, 21, 0.08)))
+            ProjectPalette(ink: Color(light: 0xD99400, dark: 0xFFCC00),
+                           bg: Color(lightRGBA: (217, 148, 0, 0.16), darkRGBA: (255, 204, 0, 0.18)),
+                           text: Color(light: 0x8F5C00, dark: 0xFFDC5C),
+                           soft: Color(lightRGBA: (217, 148, 0, 0.07), darkRGBA: (255, 204, 0, 0.13)))
         case .green:
-            ProjectPalette(ink: Color(light: 0x16A34A, dark: 0x4ADE80),
-                           bg: Color(lightRGBA: (22, 163, 74, 0.08), darkRGBA: (74, 222, 128, 0.12)),
-                           text: Color(light: 0x15803D, dark: 0x86EFAC), soft: Ob.okSoft)
+            ProjectPalette(ink: Color(light: 0x17A94A, dark: 0x30D158),
+                           bg: Color(lightRGBA: (23, 169, 74, 0.12), darkRGBA: (48, 209, 88, 0.2)),
+                           text: Color(light: 0x0B7A33, dark: 0x7AE895), soft: Ob.okSoft)
         case .teal:
-            ProjectPalette(ink: Color(light: 0x0D9488, dark: 0x2DD4BF),
-                           bg: Color(lightRGBA: (13, 148, 136, 0.08), darkRGBA: (45, 212, 191, 0.12)),
-                           text: Color(light: 0x0F766E, dark: 0x5EEAD4),
-                           soft: Color(lightRGBA: (13, 148, 136, 0.06), darkRGBA: (45, 212, 191, 0.08)))
+            ProjectPalette(ink: Color(light: 0x00A4A0, dark: 0x40D9D0),
+                           bg: Color(lightRGBA: (0, 164, 160, 0.12), darkRGBA: (64, 217, 208, 0.18)),
+                           text: Color(light: 0x00716D, dark: 0x86F0EA),
+                           soft: Color(lightRGBA: (0, 164, 160, 0.07), darkRGBA: (64, 217, 208, 0.13)))
         case .blue:
-            ProjectPalette(ink: Color(light: 0x2563EB, dark: 0x60A5FA),
-                           bg: Color(lightRGBA: (37, 99, 235, 0.08), darkRGBA: (96, 165, 250, 0.14)),
-                           text: Color(light: 0x1D4ED8, dark: 0x93C5FD), soft: Ob.infoSoft)
+            ProjectPalette(ink: Color(light: 0x0A6CFF, dark: 0x0A84FF),
+                           bg: Color(lightRGBA: (10, 108, 255, 0.12), darkRGBA: (10, 132, 255, 0.24)),
+                           text: Color(light: 0x0051D6, dark: 0x7CBCFF), soft: Ob.infoSoft)
         case .indigo:
-            ProjectPalette(ink: Color(light: 0x4F46E5, dark: 0x818CF8),
-                           bg: Color(lightRGBA: (79, 70, 229, 0.08), darkRGBA: (129, 140, 248, 0.15)),
-                           text: Color(light: 0x4338CA, dark: 0xA5B4FC),
-                           soft: Color(lightRGBA: (79, 70, 229, 0.06), darkRGBA: (129, 140, 248, 0.08)))
+            ProjectPalette(ink: Color(light: 0x5747FF, dark: 0x6E6BFF),
+                           bg: Color(lightRGBA: (87, 71, 255, 0.12), darkRGBA: (110, 107, 255, 0.24)),
+                           text: Color(light: 0x3F2FE0, dark: 0xB0AEFF),
+                           soft: Color(lightRGBA: (87, 71, 255, 0.07), darkRGBA: (110, 107, 255, 0.13)))
         case .violet:
-            ProjectPalette(ink: Color(light: 0x7C3AED, dark: 0xA78BFA),
-                           bg: Color(lightRGBA: (124, 58, 237, 0.08), darkRGBA: (167, 139, 250, 0.15)),
-                           text: Color(light: 0x6D28D9, dark: 0xC4B5FD),
-                           soft: Color(lightRGBA: (124, 58, 237, 0.06), darkRGBA: (167, 139, 250, 0.08)))
+            ProjectPalette(ink: Color(light: 0x9B3DF5, dark: 0xBF5AF2),
+                           bg: Color(lightRGBA: (155, 61, 245, 0.12), darkRGBA: (191, 90, 242, 0.22)),
+                           text: Color(light: 0x7A1FD0, dark: 0xDCA6FF),
+                           soft: Color(lightRGBA: (155, 61, 245, 0.07), darkRGBA: (191, 90, 242, 0.13)))
         case .pink:
-            ProjectPalette(ink: Color(light: 0xDB2777, dark: 0xF472B6),
-                           bg: Color(lightRGBA: (219, 39, 119, 0.08), darkRGBA: (244, 114, 182, 0.14)),
-                           text: Color(light: 0xBE185D, dark: 0xF9A8D4),
-                           soft: Color(lightRGBA: (219, 39, 119, 0.06), darkRGBA: (244, 114, 182, 0.08)))
+            ProjectPalette(ink: Color(light: 0xF02D8C, dark: 0xFF4FA3),
+                           bg: Color(lightRGBA: (240, 45, 140, 0.12), darkRGBA: (255, 79, 163, 0.2)),
+                           text: Color(light: 0xC4106A, dark: 0xFFA3CF),
+                           soft: Color(lightRGBA: (240, 45, 140, 0.07), darkRGBA: (255, 79, 163, 0.13)))
         }
     }
 }
