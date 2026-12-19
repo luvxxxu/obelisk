@@ -38,6 +38,11 @@
 .btn:disabled,
 .btn[aria-disabled='true'] {
   opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* aria-disabled (a link dressed as a button, or a button kept focusable) has no native block: stop the press */
+.btn[aria-disabled='true'] {
   pointer-events: none;
 }
 
@@ -124,7 +129,7 @@
   transition: text-decoration-color var(--dur-fast) var(--ease);
 }
 
-.link:hover {
+.link:hover:not(:disabled) {
   text-decoration-color: currentColor;
 }
 
@@ -192,7 +197,7 @@
   flex-shrink: 0;
 }
 
-.iconBtn:hover {
+.iconBtn:hover:not(:disabled) {
   background: var(--surface-2);
   color: var(--text);
 }
@@ -209,5 +214,5 @@
 
 .iconBtn:disabled {
   opacity: 0.5;
-  pointer-events: none;
+  cursor: not-allowed;
 }

@@ -21,6 +21,10 @@
   background: var(--surface-2);
 }
 
+.menuItem:active:not(:disabled) {
+  background: var(--surface-3);
+}
+
 .menuItem:disabled {
   opacity: 0.5;
   pointer-events: none;

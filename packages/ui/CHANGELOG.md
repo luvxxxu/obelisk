@@ -2,6 +2,18 @@
 
 이 패키지의 변경 기록입니다. 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다. 컴포넌트의 props나 모습이 바뀌면 여기에 적고 `package.json`의 `version`을 올립니다.
 
+## 0.6.0 — 2026-12-18
+
+- 색: 의미 색 4종과 프로젝트 색 10종을 채도가 높은 선명한 색으로 바꿈. 잉크는 바탕 위에서 3:1 이상(amber만 조금 낮음), 태그 글자는 태그 바탕 위에서 4.5:1 이상. 다크는 흐린 파스텔 대신 밝고 선명한 색. 태그 바탕(`-bg`)과 옅은 바탕(`-soft`, 의미 색의 `-soft`)을 조금 진하게 해 흰·검은 바탕 위에서도 보이게 함. `--danger-solid`는 `#e0162f`, `--selection`은 새 파랑. 무채색 잉크·면·선과 주 색은 그대로
+- 커서: `base.css`가 누르면 동작하는 것(버튼, 링크, 탭, 옵션, 메뉴 항목, 스위치, 체크박스·라디오와 그 라벨, select, range)에 pointer, 끌어 옮기는 것(`draggable`)에 grab/grabbing, 지금 쓸 수 없는 컨트롤에 not-allowed, `aria-busy`에 progress를 줌. pointer 규칙은 명시도가 0이라 컴포넌트의 커서가 늘 이김
+- Button·IconButton: 비활성(`disabled`)이면 커서가 not-allowed (전에는 `pointer-events: none`이라 뒤의 커서가 보였음). `aria-disabled`는 전처럼 누름을 막음
+- Timeline: 막대를 끄는 동안 커서가 다른 막대나 손잡이 위를 지나도 바뀌지 않음(옮기기 grabbing, 길이 바꾸기 ew-resize). 확대 버튼, QuickAdd 보내기, PhotoEditor 확대 막대의 비활성 커서는 not-allowed
+- SegmentedControl·Tabs: 고른 칸의 흰 바탕이 하나의 손잡이가 되어 새로 고른 칸으로 미끄러짐. 고른 칸을 누르는 동안 살짝 작아짐. 고른 상태는 전처럼 `aria-pressed`·`aria-selected`·`aria-checked`·`data-active` 중 하나로 정함 (`aria-checked`도 이제 고른 칸으로 그림)
+- TabPanel: 탭을 바꿨을 때 새 패널이 옅게 나타나며 4px 올라옴. 처음 그려질 때는 움직이지 않음
+- Radio: 고르면 테두리선이 안쪽으로 두꺼워져 가운데 작은 구멍만 남는 모양으로 바뀜(전에는 테두리 안의 점). 누르는 동안 살짝 작아짐
+- Checkbox(작업): 완료하면 잉크가 가장자리에서 가운데로 차오른 뒤 체크가 그려짐
+- Combobox: 고른 항목의 체크가 작게 시작해 자리를 잡음. MenuItem은 누르는 동안 한 단계 진한 바탕. DatePicker 날짜 칸은 누르는 동안 살짝 작아짐
+
 ## 0.5.0 — 2026-12-11
 
 - Tabs · TabList · Tab · TabPanel: 패널을 바꿔 보이는 탭. 모습은 SegmentedControl과 같고, 역할과 id(`aria-controls`, `aria-labelledby`)를 저절로 잇고, ← → Home End로 옮기며 Tab 키는 고른 탭에서 바로 패널로 감. `activation="manual"`이면 Enter나 Space로 골라야 바뀜. 숨긴 패널은 안을 그리지 않고, `keepMounted`면 숨기기만 함

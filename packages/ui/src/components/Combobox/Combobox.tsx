@@ -339,7 +339,9 @@ export function Combobox(props: ComboboxProps) {
                   {o.icon}
                   <span className={s.label}>{o.label}</span>
                   {o.hint && <MenuHint>{o.hint}</MenuHint>}
-                  <span className={s.check}>{on && <Icon name="check" size={15} />}</span>
+                  <span className={s.check} data-on={on || undefined}>
+                    <Icon name="check" size={15} />
+                  </span>
                 </div>
               </MenuItem>
             );

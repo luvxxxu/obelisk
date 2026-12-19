@@ -25,6 +25,8 @@ interface TabsState {
   idOf: (part: Part, value: string) => string;
   hasPanel: (value: string) => boolean;
   addPanel: (value: string) => () => void;
+  /** Another tab has been chosen since the first render: panels fade in from then on. */
+  moved: boolean;
 }
 
 const TabsContext = createContext<TabsState | null>(null);
@@ -59,6 +61,10 @@ export function Tabs({ value: valueProp, defaultValue = '', onValueChange, activ
   const [own, setOwn] = useState(defaultValue);
   const value = valueProp ?? own;
   const base = useId();
+  // The first panel is simply there; only a panel the user switched to fades in.
+  const first = useRef(value);
+  const moved = useRef(false);
+  if (value !== first.current) moved.current = true;
   const [panels, setPanels] = useState<ReadonlySet<string>>(() => new Set());
 
   const select = useCallback(
@@ -90,7 +96,10 @@ export function Tabs({ value: valueProp, defaultValue = '', onValueChange, activ
       idOf: (part, v) => `${base}-${part}-${encodeURIComponent(v)}`,
       hasPanel: (v) => panels.has(v),
       addPanel,
+      moved: moved.current,
     }),
+    // moved.current only flips together with value
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [value, select, activation, base, panels, addPanel],
   );
 
@@ -207,7 +216,7 @@ export type TabPanelProps = ComponentProps<'div'> & {
 
 /** What a tab shows. Only the chosen tab's panel is visible; it takes focus with Tab after the row. */
 export function TabPanel({ value, keepMounted = false, className, children, ...rest }: TabPanelProps) {
-  const { value: chosen, idOf, addPanel } = useTabs('TabPanel');
+  const { value: chosen, idOf, addPanel, moved } = useTabs('TabPanel');
   const selected = chosen === value;
   useLayoutEffect(() => addPanel(value), [addPanel, value]);
   return (
@@ -217,6 +226,7 @@ export function TabPanel({ value, keepMounted = false, className, children, ...r
       aria-labelledby={idOf('tab', value)}
       tabIndex={0}
       hidden={!selected}
+      data-enter={selected && moved ? 'true' : undefined}
       className={cx(s.panel, className)}
       {...rest}
     >

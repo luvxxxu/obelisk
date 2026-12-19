@@ -95,7 +95,7 @@ export const Large: Story = {
 
 export const Completing: Story = {
   name: '완료 애니메이션',
-  parameters: { docs: { description: { story: '눌러서 완료하면 원이 채워지고 체크가 한 번 그려집니다. 튀거나 반복되지 않습니다.' } } },
+  parameters: { docs: { description: { story: '눌러서 완료하면 잉크가 가장자리에서 가운데로 차오르고, 이어서 체크가 한 번 그려집니다. 튀거나 반복되지 않습니다.' } } },
   render: function Render(args) {
     const [status, setStatus] = useState<CheckboxStatus>('todo');
     return (

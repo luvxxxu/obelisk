@@ -256,11 +256,17 @@
   outline: none;
   transition:
     background-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
 }
 
 .day:hover:not(:disabled) {
   background: var(--surface-2);
+}
+
+/* pressed: the day gives a little, then the pick fills it */
+.day:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
 .day:focus-visible {
