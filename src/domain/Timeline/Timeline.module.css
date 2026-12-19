@@ -17,6 +17,18 @@
   cursor: grabbing;
 }
 
+/* while a drag is on, its cursor holds everywhere: passing over another bar or a handle doesn't flip it */
+.wrap[data-drag-mode='move'] * {
+  cursor: grabbing;
+}
+
+.wrap[data-drag-mode='start'],
+.wrap[data-drag-mode='start'] *,
+.wrap[data-drag-mode='end'],
+.wrap[data-drag-mode='end'] * {
+  cursor: ew-resize;
+}
+
 .viewport {
   position: relative;
 }
@@ -138,7 +150,7 @@
 
 .zoomBtn:disabled {
   color: var(--text-4);
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .zoomBtn:focus-visible {

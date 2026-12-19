@@ -62,14 +62,62 @@ select {
 }
 
 button {
-  cursor: pointer;
   background: none;
   border: 0;
   padding: 0;
 }
 
-button:disabled {
-  cursor: default;
+/* ───────────────────────────── cursors
+   The pointer says what a press will do. Components refine it in their own modules
+   (grab on a bar you can drag, ew-resize on its ends, text on an inline title field).
+     pointer      anything that acts when pressed: buttons, links, options, tabs, toggles
+     text         where you type (the browser default for fields; contenteditable too)
+     not-allowed  a control that is there but can't be used right now
+     progress     a control that is busy (aria-busy)
+   The pointer rule has no specificity (:where), so a module's own cursor always wins; the
+   not-allowed rule outranks a plain class, so a disabled control loses its pointer. */
+
+:where(
+  a[href],
+  button,
+  summary,
+  select,
+  label:has(> input:is([type='checkbox'], [type='radio'])),
+  input:is([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='button'], [type='submit'], [type='reset']),
+  [role='button'],
+  [role='link'],
+  [role='tab'],
+  [role='option'],
+  [role='menuitem'],
+  [role='menuitemcheckbox'],
+  [role='menuitemradio'],
+  [role='switch'],
+  [role='checkbox'],
+  [role='radio']
+) {
+  cursor: pointer;
+}
+
+:where([contenteditable]:not([contenteditable='false'])) {
+  cursor: text;
+}
+
+/* something you pick up and move (native drag and drop) */
+:where([draggable='true']) {
+  cursor: grab;
+}
+
+:where([draggable='true']:active) {
+  cursor: grabbing;
+}
+
+:is(button, input, select, textarea, summary, [role]):is(:disabled, [aria-disabled='true']),
+fieldset:disabled * {
+  cursor: not-allowed;
+}
+
+[aria-busy='true'] {
+  cursor: progress;
 }
 
 input,

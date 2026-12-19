@@ -103,6 +103,17 @@
 
 .option .check svg {
   color: var(--text);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    transform var(--dur) var(--ease-out);
+}
+
+/* picked: the tick settles in (a transition, so rows that are already picked when the list opens just show it) */
+.option .check[data-on] svg {
+  opacity: 1;
+  transform: none;
 }
 
 .empty {

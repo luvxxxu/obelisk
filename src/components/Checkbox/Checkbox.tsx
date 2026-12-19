@@ -49,7 +49,8 @@ export function Checkbox({
       data-done={done}
       data-doing={status === 'doing'}
       data-animate={animate}
-      style={{ width: size, height: size, ...style }}
+      // --fill: the inset that exactly covers the disc, so the fill uses its whole transition
+      style={{ width: size, height: size, ['--fill' as string]: `${size / 2}px`, ...style }}
       disabled={disabled}
       onClick={(e) => {
         e.stopPropagation();

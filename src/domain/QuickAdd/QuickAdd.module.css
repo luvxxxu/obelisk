@@ -149,7 +149,7 @@
 }
 
 .submit:disabled {
-  cursor: default;
+  cursor: not-allowed;
   background: var(--surface-3);
   color: var(--text-3);
 }

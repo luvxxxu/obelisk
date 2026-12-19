@@ -26,8 +26,12 @@
   opacity: 0.5;
 }
 
-/* 18px round mark: a hairline ring, a filled ink dot when chosen. Same size as the task checkbox. */
+/* 18px round mark, the same size as the task checkbox. Unchosen: a hairline ring. Chosen: the ring
+   closes in to a thick ink band around a small open centre, one smooth motion (an inset shadow
+   growing), so the change reads at a glance without anything popping. */
 .radio {
+  --band: 1.5px;
+  --mark: var(--border-strong);
   appearance: none;
   -webkit-appearance: none;
   position: relative;
@@ -36,40 +40,35 @@
   height: 18px;
   /* line up with the first line of the 14px label */
   margin: 1px 0 0;
+  border: 0;
   border-radius: 50%;
-  border: 1.5px solid var(--border-strong);
   background: transparent;
+  box-shadow: inset 0 0 0 var(--band) var(--mark);
   cursor: inherit;
   transition:
-    border-color var(--dur-fast) var(--ease),
-    box-shadow var(--dur-fast) var(--ease);
-}
-
-.radio::after {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-  background: var(--primary);
-  transform: scale(0);
-  transition: transform var(--dur-fast) var(--ease);
+    box-shadow var(--dur) var(--ease-out),
+    transform var(--dur-fast) var(--ease);
 }
 
 .option:hover .radio:not(:disabled):not(:checked) {
-  border-color: var(--text-3);
+  --mark: var(--text-3);
 }
 
 .radio:checked {
-  border-color: var(--primary);
+  --band: 5.5px;
+  --mark: var(--primary);
 }
 
-.radio:checked::after {
-  transform: scale(1);
+/* pressed: the mark gives a little, like a button */
+.option:active .radio:not(:disabled) {
+  transform: scale(0.9);
 }
 
 .radio:focus-visible {
   outline: none;
-  box-shadow: var(--focus-ring);
+  box-shadow:
+    inset 0 0 0 var(--band) var(--mark),
+    var(--focus-ring);
 }
 
 .radio:disabled {
@@ -77,8 +76,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .radio,
-  .radio::after {
+  .radio {
     transition: none;
   }
 }

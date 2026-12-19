@@ -670,6 +670,7 @@ export function Timeline({
       // The app's list gestures (sweep, box, drag to the sidebar) stay out: bars and the Shift+box live here.
       data-gesture="off"
       data-dragging={drag?.moved ? 'true' : undefined}
+      data-drag-mode={drag?.moved ? drag.mode : undefined}
       data-scale={hourMode ? 'hour' : 'day'}
       data-zooming={zooming || undefined}
       data-marquee={marquee ? 'true' : undefined}
